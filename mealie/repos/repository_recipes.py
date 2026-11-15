@@ -293,12 +293,14 @@ class RepositoryRecipes(RecipeSuggestionMixin, HouseholdRepositoryGeneric[Recipe
                     "slug": existing.slug,
                 }
 
-            new_obj = model(session=self.session, name=normalized_name, group_id=self.group_id)
-            self.session.add(new_obj)
             try:
-                self.session.flush()
+                # A concurrent insert must only roll back this organizer, retaining the recipe lock
+                # and any organizers already created in the outer transaction.
+                with self.session.begin_nested():
+                    new_obj = model(session=self.session, name=normalized_name, group_id=self.group_id)
+                    self.session.add(new_obj)
+                    self.session.flush()
             except IntegrityError:
-                self.session.rollback()
                 if attempt >= max_attempts:
                     raise
                 continue
@@ -344,6 +346,8 @@ class RepositoryRecipes(RecipeSuggestionMixin, HouseholdRepositoryGeneric[Recipe
     def update(self, match_value: str | int | UUID4, new_data: dict | RecipeOut | RecipeDraft) -> RecipeOut:  # type: ignore[override]
         new_data = new_data if isinstance(new_data, dict) else new_data.model_dump()
         entry = self._query_one(match_value=match_value)
+        # Like PATCH, acquire the recipe lock before touching any organizer's unique index.
+        self._lock_for_update(entry)
 
         if new_name := new_data.get("name"):
             new_data["slug"] = entry.slug if new_name == entry.name else create_recipe_slug(new_name)
@@ -395,7 +399,6 @@ class RepositoryRecipes(RecipeSuggestionMixin, HouseholdRepositoryGeneric[Recipe
                     resolved.append(self._resolve_organizer(model, organizer["name"]))
             new_data[field] = resolved
 
-        self._lock_for_update(entry)
         entry.update(session=self.session, **new_data)
         self.session.commit()
         return self.schema.model_validate(entry)
