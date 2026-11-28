@@ -248,3 +248,39 @@ describe("query filter JSON", () => {
     await expect(fieldsFromJSON({ parts: [part] }, [FOOD_LABEL_FIELD_DEF, RATING_FIELD_DEF], {})).rejects.toThrow(message);
   });
 });
+
+describe("parseQueryFilterString", () => {
+  test("reads back a string built from fields", async () => {
+    const { fieldsFromJSON, buildQueryFilterString, parseQueryFilterString } = useQueryFilterBuilder();
+    const queryFilter = {
+      parts: [
+        { attributeName: "recipe_ingredient.food.label_id", relationalOperator: "NOT IN" as const, value: [LABEL_ID, OTHER_LABEL_ID], leftParenthesis: "(" },
+        { attributeName: "rating", logicalOperator: "OR" as const, relationalOperator: ">=" as const, value: "4", rightParenthesis: ")" },
+        { attributeName: "total_time_seconds", logicalOperator: "AND" as const, relationalOperator: "IS NOT" as const, value: null },
+      ],
+    };
+    const fields = await fieldsFromJSON(queryFilter, [FOOD_LABEL_FIELD_DEF, RATING_FIELD_DEF, TOTAL_TIME_FIELD_DEF], {});
+
+    expect(parseQueryFilterString(buildQueryFilterString(fields, true))).toEqual(queryFilter);
+  });
+
+  test("accepts hand-written spacing and case", () => {
+    const { parseQueryFilterString } = useQueryFilterBuilder();
+    expect(parseQueryFilterString(`(tags.id contains all ["a", "b"]) and last_made <= "$NOW-30d"`)).toEqual({
+      parts: [
+        { attributeName: "tags.id", relationalOperator: "CONTAINS ALL", value: ["a", "b"], leftParenthesis: "(", rightParenthesis: ")" },
+        { attributeName: "last_made", logicalOperator: "AND", relationalOperator: "<=", value: "$NOW-30d" },
+      ],
+    });
+  });
+
+  test.each([
+    ["tags.id IN [\"a\"", "unclosed"],
+    ["tags.id ~ 4", "unknown operator"],
+    ["rating >= 4 rating", "expected AND or OR"],
+    ["rating >=", "missing value"],
+  ])("rejects %s", (filter, message) => {
+    const { parseQueryFilterString } = useQueryFilterBuilder();
+    expect(() => parseQueryFilterString(filter)).toThrow(message);
+  });
+});

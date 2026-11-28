@@ -138,7 +138,6 @@
 
 <script setup lang="ts">
 import RecipeExplorerPageFilters from "./RecipeExplorerPageFilters.vue";
-import { useRecipeFilterFields } from "~/composables/use-recipe-filter-fields";
 import { useRecipeExplorerSearch, clearRecipeExplorerSearchState } from "~/composables/use-recipe-explorer-search";
 
 const emit = defineEmits<{
@@ -156,6 +155,7 @@ const groupSlug = computed(() => route.params.groupSlug as string || auth.user.v
 
 const {
   state,
+  fieldDefs,
   filterFields,
   passedQueryWithSeed,
   search,
@@ -166,8 +166,6 @@ const {
   filterItems,
   initialize,
 } = useRecipeExplorerSearch(groupSlug);
-
-const fieldDefs = useRecipeFilterFields({ exclude: isOwnGroup.value ? [] : ["user_id"] });
 
 defineExpose({
   passedQueryWithSeed,

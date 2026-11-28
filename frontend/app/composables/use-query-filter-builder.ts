@@ -75,6 +75,50 @@ export interface Field extends FieldDefinition {
   organizers: OrganizerBase[];
 }
 
+function tokenizeQueryFilter(filter: string): string[] {
+  const tokens: string[] = [];
+  let i = 0;
+  while (i < filter.length) {
+    const char = filter[i]!;
+    if (/\s/.test(char)) {
+      i++;
+    }
+    else if (char === "(" || char === ")") {
+      tokens.push(char);
+      i++;
+    }
+    else if (char === "\"" || char === "[") {
+      const close = char === "[" ? "]" : "\"";
+      let end = i + 1;
+      let inQuotes = false;
+      while (end < filter.length && (filter[end] !== close || inQuotes)) {
+        if (char === "[" && filter[end] === "\"") {
+          inQuotes = !inQuotes;
+        }
+        end++;
+      }
+      if (end >= filter.length) {
+        throw new Error(`Invalid query filter; unclosed ${char}`);
+      }
+      tokens.push(filter.slice(i, end + 1));
+      i = end + 1;
+    }
+    else {
+      let end = i;
+      while (end < filter.length && !/[\s()"[]/.test(filter[end]!)) {
+        end++;
+      }
+      tokens.push(filter.slice(i, end));
+      i = end;
+    }
+  }
+  return tokens;
+}
+
+function unquote(value: string): string {
+  return value.length >= 2 && value.startsWith("\"") && value.endsWith("\"") ? value.slice(1, -1) : value;
+}
+
 /**
  * Parse a date, falling back to today at midnight when the input isn't a valid date.
  */
@@ -553,6 +597,75 @@ export function useQueryFilterBuilder() {
   }
 
   /**
+   * Parse a query filter string, such as one built by `buildQueryFilterString`, back into its parts.
+   *
+   * Throws if the string isn't a valid query filter.
+   */
+  function parseQueryFilterString(filter: string): QueryFilterJSON {
+    const tokens = tokenizeQueryFilter(filter);
+    const parts: QueryFilterJSONPart[] = [];
+    let i = 0;
+
+    while (i < tokens.length) {
+      const part: QueryFilterJSONPart = {};
+
+      if (parts.length) {
+        const logical = tokens[i]?.toUpperCase();
+        if (logical !== "AND" && logical !== "OR") {
+          throw new Error(`Invalid query filter; expected AND or OR, got "${tokens[i]}"`);
+        }
+        part.logicalOperator = logical;
+        i++;
+      }
+
+      while (tokens[i] === "(") {
+        part.leftParenthesis = (part.leftParenthesis || "") + "(";
+        i++;
+      }
+
+      part.attributeName = tokens[i++];
+      if (!part.attributeName) {
+        throw new Error("Invalid query filter; missing attribute name");
+      }
+
+      const operators = Object.keys(relOps.value) as (RelationalKeyword | RelationalOperator)[];
+      const twoWords = `${tokens[i] ?? ""} ${tokens[i + 1] ?? ""}`.toUpperCase();
+      const operator = operators.find(op => op === twoWords)
+        ?? operators.find(op => op === tokens[i]?.toUpperCase());
+      if (!operator) {
+        throw new Error(`Invalid query filter; unknown operator "${tokens[i]}"`);
+      }
+      part.relationalOperator = operator;
+      i += operator.includes(" ") ? 2 : 1;
+
+      const value = tokens[i++];
+      if (value === undefined) {
+        throw new Error(`Invalid query filter; missing value for "${part.attributeName}"`);
+      }
+      if (value.startsWith("[")) {
+        part.value = (value.slice(1, -1).match(/"[^"]*"|[^,]+/g) ?? [])
+          .map(item => unquote(item.trim()))
+          .filter(item => item);
+      }
+      else if (value.toUpperCase() === "NULL") {
+        part.value = null;
+      }
+      else {
+        part.value = unquote(value);
+      }
+
+      while (tokens[i] === ")") {
+        part.rightParenthesis = (part.rightParenthesis || "") + ")";
+        i++;
+      }
+
+      parts.push(part);
+    }
+
+    return { parts };
+  }
+
+  /**
    * Format a single saved value for display, e.g. "$NOW-30d" becomes "30 days ago".
    */
   function formatFieldValue(fieldDef: FieldDefinition | undefined, value: string): string {
@@ -588,6 +701,7 @@ export function useQueryFilterBuilder() {
     buildQueryFilterString,
     fieldsFromJSON,
     fieldsToJSON,
+    parseQueryFilterString,
     getFieldFromFieldDef,
     isOrganizerType,
     isNullOperator,
