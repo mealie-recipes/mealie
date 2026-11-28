@@ -27,7 +27,7 @@ class TagController(BaseCrudController):
         return HttpRepo(self.repo, self.logger)
 
     @router.get("", response_model=TagPagination)
-    async def get_all(self, q: PaginationQuery = Depends(PaginationQuery), search: str | None = None):
+    def get_all(self, q: PaginationQuery = Depends(PaginationQuery), search: str | None = None):
         """Returns a list of available tags in the database"""
         response = self.repo.page_all(
             pagination=q,
@@ -59,7 +59,10 @@ class TagController(BaseCrudController):
     @router.get("/{item_id}", response_model=TagWithRecipes)
     def get_one(self, item_id: UUID4):
         """Returns a list of recipes associated with the provided tag."""
-        return self.mixins.get_one(item_id)
+        tag = self.repo.get_one(item_id, override_schema=TagWithRecipes)
+        if not tag:
+            raise HTTPException(status.HTTP_404_NOT_FOUND, "tag not found")
+        return tag
 
     @router.post("", response_model=TagOut, status_code=201, dependencies=[require(Perm.GROUP_ORGANIZE)])
     def create_one(self, tag: TagCreate):
@@ -125,5 +128,5 @@ class TagController(BaseCrudController):
             )
 
     @router.get("/slug/{tag_slug}", response_model=TagWithRecipes)
-    async def get_one_by_slug(self, tag_slug: str):
+    def get_one_by_slug(self, tag_slug: str):
         return self.repo.get_one(tag_slug, "slug", override_schema=TagWithRecipes)

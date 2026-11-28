@@ -6,6 +6,7 @@ import numbers
 import re
 import typing
 from datetime import datetime, timedelta
+from urllib.parse import urlparse
 
 import isodate
 from slugify import slugify
@@ -19,6 +20,10 @@ logger = get_logger("recipe-scraper")
 
 NO_IMAGE = "no image"
 """Placeholder stored on a recipe that has no image. Not a URL, and must never be fetched."""
+
+
+MATCH_CLOUDINARY_TRANSFORM = re.compile(r"^[a-z]{1,3}_[^,]+(,[a-z]{1,3}_[^,]+)*$")
+""" Matches a Cloudinary transformation path segment `f_auto,q_auto,w_1200,h_640` (parameter names are 1-3 letters) """
 
 
 MATCH_NUMBER = re.compile(r"\d+(?:\.\d+)?")
@@ -58,10 +63,11 @@ def clean(recipe_data: RecipeDraft | dict, translator: Translator, url=None) -> 
     """
     if not isinstance(recipe_data, dict):
         # format the recipe like a scraped dictionary. Ingredients are flattened to their display
-        # text, but keep their section titles, which are otherwise lost on the way through
+        # text, but keep their section titles and the reference ids instruction steps link to,
+        # which are otherwise lost on the way through
         recipe_data_dict = recipe_data.model_dump(by_alias=True)
         recipe_data_dict["recipeIngredient"] = [
-            {"title": ing.title, "note": ing.display} if ing.title else {"note": ing.display}
+            {"note": ing.display, "referenceId": ing.reference_id} | ({"title": ing.title} if ing.title else {})
             for ing in recipe_data.recipe_ingredient
         ]
 
@@ -144,19 +150,47 @@ def clean_image(image: str | list | dict | None = None, default: str = NO_IMAGE)
 
     match image:
         case str(image):
-            return [image]
+            urls = [image]
         case [str(_), *_]:
             # Only return non-null strings in list
-            return [x for x in image if x]
+            urls = [x for x in image if x]
         case [{"url": str(_)}, *_]:
-            return [x["url"] for x in image if "url" in x]
+            urls = [x["url"] for x in image if "url" in x]
         case {"url": str(image)}:
-            return [image]
+            urls = [image]
         case [{"@id": str(_)}, *_]:
-            return [x["@id"] for x in image if "@id" in x]
+            urls = [x["@id"] for x in image if "@id" in x]
         case _:
             logger.exception(f"Unexpected type for image: {type(image)}, {image}")
             return [default]
+
+    return [clean_image_url(url) for url in urls]
+
+
+def clean_image_url(url: str) -> str:
+    """
+    Removes resizing from an image url that would distort the image.
+
+    Cloudinary scales an image to exactly the requested size when both a width and a height
+    are given without a crop mode, so e.g. a 3:2 photo requested as `w_1200,h_640` comes back
+    stretched. Dropping the height keeps the requested width and the original aspect ratio.
+
+    Cloudinary is served from `res.cloudinary.com` and from many sites' own domains, so this
+    goes by the URL's path rather than its host.
+    """
+    parsed = urlparse(url)
+    segments = parsed.path.split("/")
+    # the last segment is the file name, never a transformation
+    for i, segment in enumerate(segments[:-1]):
+        if not MATCH_CLOUDINARY_TRANSFORM.match(segment):
+            continue
+
+        params = segment.split(",")
+        keys = {param.split("_", 1)[0] for param in params}
+        if {"w", "h"} <= keys and "c" not in keys:
+            segments[i] = ",".join(param for param in params if not param.startswith("h_"))
+
+    return parsed._replace(path="/".join(segments)).geturl()
 
 
 def is_how_to_section(entry: typing.Any) -> bool:
@@ -206,7 +240,8 @@ def clean_instructions(steps_object: list | dict | str, default: list | None = N
 
     Returns:
         list[dict]: An ordered list of dictionaries with the key `text`, plus `title` on the
-        first step of a named HowToSection, which is where Mealie stores a section heading
+        first step of a named HowToSection, which is where Mealie stores a section heading.
+        Steps from a recipe being cleaned again also keep their links and duration
     """
     if not steps_object:
         return default or []
@@ -262,6 +297,9 @@ def clean_instructions(steps_object: list | dict | str, default: list | None = N
                 {"text": _sanitize_instruction_text(instruction["text"])}
                 | ({"title": instruction["title"]} if instruction.get("title") else {})
                 | ({"summary": heading} if (heading := _step_heading(instruction)) else {})
+                | ({"ingredientReferences": refs} if (refs := instruction.get("ingredientReferences")) else {})
+                | ({"noteReferences": refs} if (refs := instruction.get("noteReferences")) else {})
+                | ({"durationSeconds": seconds} if (seconds := instruction.get("durationSeconds")) else {})
                 for instruction in steps_object
                 if "text" in instruction and instruction["text"].strip()
             ]
@@ -665,6 +703,20 @@ def clean_categories(category: str | list) -> list[str]:
             return []
         case _:
             raise TypeError(f"Unexpected type for category: {type(category)}, {category}")
+
+
+def clean_tools(data: typing.Any) -> list[str]:
+    if not isinstance(data, list):
+        data = [data]
+
+    tools = []
+    for tool in data:
+        if isinstance(tool, dict):
+            tool = tool.get("name")
+        if isinstance(tool, str) and tool.strip():
+            tools.append(clean_string(tool))
+
+    return tools
 
 
 def clean_tags(data: str | list[str]) -> list[str]:

@@ -10,7 +10,6 @@ from sqlalchemy.orm import selectinload
 from sqlalchemy.orm.interfaces import LoaderOption
 
 from mealie.db.models.household import GroupMealPlan
-from mealie.db.models.recipe import RecipeModel
 from mealie.db.models.users.users import User
 from mealie.schema._mealie import MealieModel
 from mealie.schema._mealie.mealie_model import MealieOutModel, UpdatedAtField
@@ -49,6 +48,14 @@ class RandomPlanEntryCreate(MealieModel):
     _validate_end_date = field_validator("end_date")(validate_end_date)
 
 
+class PlanEntryReorderUpdate(MealieModel):
+    date: date
+    end_date: datetime.date | None = None
+    entry_ids: list[int]
+
+    _validate_end_date = field_validator("end_date")(validate_end_date)
+
+
 class PlanEntryCreate(MealieModel):
     date: date
     end_date: datetime.date | None = None
@@ -83,6 +90,7 @@ class PlanEntrySave(PlanEntryCreate):
 
 class PlanEntryOut(PlanEntryUpdate, MealieOutModel):
     household_id: UUID
+    position: int = 0
     recipe: RecipeSummary | None = None
     updated_at: datetime.datetime | None = UpdatedAtField(None)
     model_config = ConfigDict(from_attributes=True)
@@ -90,9 +98,7 @@ class PlanEntryOut(PlanEntryUpdate, MealieOutModel):
     @classmethod
     def loader_options(cls) -> list[LoaderOption]:
         return [
-            selectinload(GroupMealPlan.recipe).joinedload(RecipeModel.recipe_category),
-            selectinload(GroupMealPlan.recipe).joinedload(RecipeModel.tags),
-            selectinload(GroupMealPlan.recipe).joinedload(RecipeModel.tools),
+            selectinload(GroupMealPlan.recipe).options(*RecipeSummary.loader_options()),
             selectinload(GroupMealPlan.user).load_only(User.household_id),
         ]
 

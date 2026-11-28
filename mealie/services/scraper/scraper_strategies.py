@@ -109,6 +109,12 @@ class ABCScraperStrategy(ABC):
     url: str
     resolved_url: str | None
 
+    is_fallback: bool = False
+    """Fallback strategies accept any page, so they run only after a FlareSolverr retry has been tried."""
+
+    uses_ai: bool = False
+    """Whether the strategy builds the recipe with an AI provider. Recipes from other strategies may be enriched."""
+
     def __init__(
         self,
         url: str,
@@ -294,6 +300,7 @@ class RecipeScraperPackage(ABCScraperStrategy):
 
         extras.set_tags(try_get_default(scraped_data.keywords, "keywords", "", cleaner.clean_tags))
         extras.set_categories(try_get_default(scraped_data.category, "recipeCategory", "", cleaner.clean_categories))
+        extras.set_tools(try_get_default(None, "tool", [], cleaner.clean_tools))
 
         recipe = RecipeDraft(
             name=try_get_default(scraped_data.title, "name", "No Name Found", cleaner.clean_string),
@@ -375,6 +382,9 @@ class RecipeScraperOpenAI(ABCScraperStrategy):
     page's contents rather than trying to scrape it directly.
     """
 
+    is_fallback = True
+    uses_ai = True
+
     def can_scrape(self) -> bool:
         group_id = self.repos.scoped_group_id
         settings = self.repos.group_ai_provider_settings.get_one(group_id) if group_id else None
@@ -416,6 +426,8 @@ class RecipeScraperOpenAI(ABCScraperStrategy):
 
 
 class RecipeScraperOpenAITranscription(ABCScraperStrategy):
+    uses_ai = True
+
     def can_scrape(self) -> bool:
         if not self.url:
             return False
@@ -506,6 +518,8 @@ class RecipeScraperOpenAITranscription(ABCScraperStrategy):
 
 
 class RecipeScraperOpenGraph(ABCScraperStrategy):
+    is_fallback = True
+
     def can_scrape(self) -> bool:
         return bool(self.url or self.raw_html)
 
