@@ -18,8 +18,10 @@
             :key="fieldDef.name"
             :title="fieldDef.label"
             :prepend-icon="fieldDef.icon"
+            :append-icon="fieldIndex(fieldDef) >= 0 ? $globals.icons.check : undefined"
+            :active="fieldIndex(fieldDef) >= 0"
             slim
-            @click="addField(fieldDef)"
+            @click="selectField(fieldDef)"
           />
           <v-divider />
         </template>
@@ -134,14 +136,22 @@ function defaultValue(field: Field): Field["value"] {
   }
 }
 
-async function addField(fieldDef: FieldDefinition) {
-  const field = getFieldFromFieldDef(fieldDef);
-  field.value = defaultValue(field);
-  fields.value = [...fields.value, field];
+function fieldIndex(fieldDef: FieldDefinition): number {
+  return fields.value.findIndex(field => field.name === fieldDef.name);
+}
 
-  // The new chip's menu needs its activator rendered before it can open
+/** Each field gets one chip; picking a field that already has one opens it instead of adding another. */
+async function selectField(fieldDef: FieldDefinition) {
+  if (fieldIndex(fieldDef) < 0) {
+    const field = getFieldFromFieldDef(fieldDef);
+    field.value = defaultValue(field);
+    fields.value = [...fields.value, field];
+  }
+
+  // The parent passes the new list back and renders the new chip's activator by the next tick
   await nextTick();
-  openChips.value = fields.value.map((_, index) => index === fields.value.length - 1);
+  const index = fieldIndex(fieldDef);
+  openChips.value = fields.value.map((_, i) => i === index);
 }
 
 function setField(index: number, field: Field) {
