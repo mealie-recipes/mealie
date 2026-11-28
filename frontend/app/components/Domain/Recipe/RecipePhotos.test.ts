@@ -45,8 +45,8 @@ function mountPhotos(canEdit = true, assets = [photo, card, document]) {
         VListItem: { props: ["title"], template: "<button>{{ title }}</button>" },
         RecipeImageLightbox: {
           name: "RecipeImageLightbox",
-          props: ["imageUrl", "modelValue", "navigation"],
-          emits: ["next", "previous", "update:modelValue"],
+          props: ["items", "index", "modelValue"],
+          emits: ["update:index", "update:modelValue"],
           template: "<div />",
         },
         BaseDialog: { name: "BaseDialog", props: ["modelValue"], emits: ["delete"], template: "<div />" },
@@ -68,16 +68,18 @@ beforeEach(() => {
 });
 
 describe("RecipePhotos", () => {
-  test("shows existing image assets even when Show Assets is off, and cycles through them", async () => {
+  test("opens the shared lightbox at the selected photo even when Show Assets is off", async () => {
     const { wrapper } = mountPhotos();
     expect(wrapper.findAll(".photo-preview")).toHaveLength(2);
-    await wrapper.get(".photo-preview").trigger("click");
+    await wrapper.findAll(".photo-preview")[1]!.trigger("click");
     const lightbox = wrapper.findComponent({ name: "RecipeImageLightbox" });
-    expect(lightbox.props("imageUrl")).toContain("dish.jpg");
-    await lightbox.vm.$emit("previous");
-    expect(lightbox.props("imageUrl")).toContain("card.png");
-    await lightbox.vm.$emit("next");
-    expect(lightbox.props("imageUrl")).toContain("dish.jpg");
+    expect(lightbox.props("items")).toEqual([
+      expect.objectContaining({ src: expect.stringContaining("dish.jpg") }),
+      expect.objectContaining({ src: expect.stringContaining("card.png") }),
+    ]);
+    expect(lightbox.props("index")).toBe(1);
+    await lightbox.vm.$emit("update:index", 0);
+    expect(lightbox.props("index")).toBe(0);
     wrapper.unmount();
   });
 

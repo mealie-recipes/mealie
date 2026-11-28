@@ -39,12 +39,12 @@
       {{ $t('recipe.add-photos-hint') }}
     </p>
     <div class="d-flex ga-3 overflow-x-auto pb-2">
-      <v-card v-for="(photo, index) in photos" :key="photo.fileName ?? photo.name" width="144" class="flex-shrink-0">
+      <v-card v-for="photo in photos" :key="photo.fileName ?? photo.name" width="144" class="flex-shrink-0">
         <button
           type="button"
           class="photo-preview"
           :aria-label="$t('recipe.view-photo', { name: photo.name })"
-          @click="openPhoto(index)"
+          @click="openPhoto(photo)"
         >
           <v-img :src="assetURL(photo)" :alt="photo.name" height="104" cover loading="lazy" />
         </button>
@@ -62,7 +62,7 @@
               />
             </template>
             <v-list density="compact">
-              <v-list-item :title="$t('general.view')" @click="openPhoto(index)" />
+              <v-list-item :title="$t('general.view')" @click="openPhoto(photo)" />
               <v-list-item :title="$t('general.download')" :href="assetURL(photo)" download />
               <v-list-item v-if="canEdit" :title="$t('recipe.set-as-cover')" @click="setCover(photo)" />
               <v-list-item v-if="canEdit" :title="$t('general.delete')" @click="pendingDelete = photo" />
@@ -72,13 +72,10 @@
       </v-card>
     </div>
     <RecipeImageLightbox
-      v-if="selectedPhoto"
+      v-if="lightboxOpen"
       v-model="lightboxOpen"
-      :image-url="assetURL(selectedPhoto)"
-      :image-alt="selectedPhoto.name"
-      :navigation="photos.length > 1"
-      @previous="movePhoto(-1)"
-      @next="movePhoto(1)"
+      v-model:index="selectedIndex"
+      :items="lightboxItems"
     />
     <BaseDialog
       :model-value="!!pendingDelete"
@@ -97,23 +94,25 @@
 import { useStaticRoutes, useUserApi } from "~/composables/api";
 import { alert } from "~/composables/use-toast";
 import { usePageState } from "~/composables/recipe-page/shared-state";
+import { findLightboxStartIndex, isImage, useRecipeLightboxItems } from "~/composables/recipe-page/use-recipe-lightbox-items";
 import type { RecipeAsset, RecipeOut } from "~/lib/api/types/recipe";
-import { isRecipePhoto, RECIPE_PHOTO_ACCEPT } from "~/lib/recipe/photos";
 import RecipeImageLightbox from "./RecipeImageLightbox.vue";
 
+const RECIPE_PHOTO_ACCEPT = ".avif,.bmp,.gif,.jpeg,.jpg,.png,.webp";
 const props = defineProps<{ canEdit: boolean }>();
 const recipe = defineModel<RecipeOut>({ required: true });
 const emit = defineEmits<{ saved: []; busy: [value: boolean] }>();
 const api = useUserApi();
 const { recipeAssetPath } = useStaticRoutes();
+const { buildItems } = useRecipeLightboxItems();
 const { imageKey } = usePageState(recipe.value.slug);
 const i18n = useI18n();
 const uploader = ref<HTMLInputElement>();
 const busy = ref(false);
-const photos = computed(() => recipe.value.assets.filter(asset => isRecipePhoto(asset.fileName)));
+const photos = computed(() => recipe.value.assets.filter(asset => isImage(asset.fileName)));
+const lightboxItems = computed(() => buildItems(recipe.value.id, { assets: recipe.value.assets }));
 const selectedIndex = ref(0);
 const lightboxOpen = ref(false);
-const selectedPhoto = computed(() => photos.value[selectedIndex.value]);
 const pendingDelete = ref<RecipeAsset | null>(null);
 
 watch(busy, value => emit("busy", value), { flush: "sync" });
@@ -122,13 +121,9 @@ function assetURL(photo: RecipeAsset) {
   return recipeAssetPath(recipe.value.id, photo.fileName ?? "");
 }
 
-function openPhoto(index: number) {
-  selectedIndex.value = index;
+function openPhoto(photo: RecipeAsset) {
+  selectedIndex.value = findLightboxStartIndex(lightboxItems.value, assetURL(photo));
   lightboxOpen.value = true;
-}
-
-function movePhoto(offset: number) {
-  selectedIndex.value = (selectedIndex.value + offset + photos.value.length) % photos.value.length;
 }
 
 function onFilesSelected(event: Event) {
@@ -147,7 +142,7 @@ async function uploadPhotos(files: File[]) {
   busy.value = true;
   try {
     for (const file of files) {
-      if (!isRecipePhoto(file.name)) {
+      if (!isImage(file.name)) {
         alert.error(i18n.t("recipe.photo-upload-invalid", { name: file.name }));
         continue;
       }
