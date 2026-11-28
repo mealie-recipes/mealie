@@ -130,29 +130,43 @@ def _youtube_formats() -> list[dict]:
     ]
 
 
-def _select_format_id(selector: str, formats: list[dict]) -> str:
+def _audio_only_formats() -> list[dict]:
+    return [
+        _format("251", "none", "opus", "webm", 130),
+        _format("140", "none", "mp4a", "m4a", 128),
+    ]
+
+
+def _select_format(selector: str, formats: list[dict]) -> dict:
     info = {
         "id": "test",
         "title": "test",
         "extractor": "test",
         "webpage_url": "https://example.com/video",
-        "formats": formats,
+        "formats": [dict(f) for f in formats],
     }
     with _RealYoutubeDL({"format": selector, "quiet": True}) as ydl:
-        return ydl.process_video_result(info, download=False)["format_id"]
+        return ydl.process_video_result(info, download=False)
 
 
-def test_download_video_skips_tiktok_post_audio_track(settings_stub, fake_yt_dlp, tmp_path):
+@pytest.mark.parametrize(
+    "formats",
+    [_tiktok_formats(), _youtube_formats()],
+    ids=["tiktok", "youtube"],
+)
+def test_download_video_selects_format_with_video_and_audio(settings_stub, fake_yt_dlp, tmp_path, formats):
     transcription_module.download_video("https://example.com/video", tmp_path)
 
-    selected = _select_format_id(fake_yt_dlp.last_opts["format"], _tiktok_formats())
+    selected = _select_format(fake_yt_dlp.last_opts["format"], formats)
 
-    assert selected != "audio"
+    assert selected["vcodec"] != "none"
+    assert selected["acodec"] != "none"
 
 
-def test_download_video_keeps_audio_only_format_when_available(settings_stub, fake_yt_dlp, tmp_path):
+def test_download_video_falls_back_to_audio_only_format(settings_stub, fake_yt_dlp, tmp_path):
     transcription_module.download_video("https://example.com/video", tmp_path)
 
-    selected = _select_format_id(fake_yt_dlp.last_opts["format"], _youtube_formats())
+    selected = _select_format(fake_yt_dlp.last_opts["format"], _audio_only_formats())
 
-    assert selected == "251"
+    assert selected["vcodec"] == "none"
+    assert selected["acodec"] != "none"
