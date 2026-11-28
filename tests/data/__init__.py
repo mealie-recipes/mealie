@@ -73,10 +73,10 @@ document_recipe_html = CWD / "documents/recipe.html"
 
 document_empty_txt = CWD / "documents/empty.txt"
 
-document_scanned_recipe_pdf = CWD / "documents/scanned_recipe.pdf"
+document_scanned_recipe_pdf = CWD / "documents/scanned-recipe.pdf"
 """A PDF with an embedded image of the recipe and no text layer, as a real scanner would produce"""
 
-document_recipe_with_text_and_image_pdf = CWD / "documents/recipe_with_text_and_image.pdf"
+document_recipe_with_text_and_image_pdf = CWD / "documents/recipe-with-text-and-image.pdf"
 """A PDF with both a real text layer and an embedded image"""
 
 document_blank_pdf = CWD / "documents/blank.pdf"
