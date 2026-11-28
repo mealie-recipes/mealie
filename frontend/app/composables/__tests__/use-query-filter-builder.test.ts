@@ -1,5 +1,5 @@
 import { describe, expect, test, vi } from "vitest";
-import { useQueryFilterBuilder } from "../use-query-filter-builder";
+import { getDefaultFieldValue, useQueryFilterBuilder } from "../use-query-filter-builder";
 import { Organizer } from "~/lib/api/types/non-generated";
 
 vi.mock("vue-i18n", async (importOriginal) => {
@@ -282,5 +282,25 @@ describe("parseQueryFilterString", () => {
   ])("rejects %s", (filter, message) => {
     const { parseQueryFilterString } = useQueryFilterBuilder();
     expect(() => parseQueryFilterString(filter)).toThrow(message);
+  });
+});
+
+describe("getDefaultFieldValue", () => {
+  test("starts date filters on today as a local YYYY-MM-DD string", () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(2026, 0, 5, 23, 30));
+
+    expect(getDefaultFieldValue("date")).toBe("2026-01-05");
+
+    vi.useRealTimers();
+  });
+
+  test.each([
+    ["relativeDate", "$NOW-30d"],
+    ["duration", 1800],
+    ["number", undefined],
+    [Organizer.Tag, undefined],
+  ] as const)("starts %s filters at %s", (type, expected) => {
+    expect(getDefaultFieldValue(type)).toBe(expected);
   });
 });
