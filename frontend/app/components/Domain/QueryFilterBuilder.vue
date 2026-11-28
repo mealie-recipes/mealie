@@ -334,7 +334,6 @@ import { Organizer } from "~/lib/api/types/non-generated";
 import type {
   LogicalOperator,
   QueryFilterJSON,
-  QueryFilterJSONPart,
   RelationalKeyword,
   RelationalOperator,
 } from "~/lib/api/types/non-generated";
@@ -361,8 +360,9 @@ const { household } = useHouseholdSelf();
 const {
   logOps,
   placeholderKeywords,
-  getRelOps,
   buildQueryFilterString,
+  fieldsFromJSON,
+  fieldsToJSON,
   getFieldFromFieldDef,
   isOrganizerType,
   isNullOperator,
@@ -495,38 +495,10 @@ const fieldsUpdater = useDebounceFn(() => {
   state.qfValid = !!qf;
 
   emit("input", qf || undefined);
-  emit("inputJSON", qf ? buildQueryFilterJSON() : undefined);
+  emit("inputJSON", qf ? fieldsToJSON(fields.value) : undefined);
 }, 500);
 
 watch(fields, fieldsUpdater, { deep: true });
-
-async function hydrateOrganizers(field: FieldWithId, _index: number) {
-  if (!field.values?.length || !isOrganizerType(field.type)) {
-    return;
-  }
-
-  const organizerStore = storeMap[field.type];
-  if (!organizerStore) {
-    return;
-  }
-
-  const { store, actions } = organizerStore;
-  if (!store.value.length) {
-    await actions.refresh();
-  }
-
-  const organizers = field.values.map((value) => {
-    const organizer = store.value.find(item => item?.id?.toString() === value);
-    if (!organizer) {
-      console.error(`Could not find organizer with id ${value}`);
-      return undefined;
-    }
-    return organizer;
-  });
-
-  field.organizers = organizers.filter(organizer => organizer !== undefined) as OrganizerBase[];
-  return field;
-}
 
 function initFieldsError(error = "") {
   if (error) {
@@ -544,90 +516,20 @@ async function initializeFields() {
     return initFieldsError();
   }
 
-  const initFields: FieldWithId[] = [];
-  let error = false;
-
-  for (const [index, part] of props.initialQueryFilter.parts.entries()) {
-    const fieldDef = props.fieldDefs.find(fieldDef => fieldDef.name === part.attributeName);
-    if (!fieldDef) {
-      error = true;
-      return initFieldsError(`Invalid query filter; unknown attribute name "${part.attributeName || ""}"`);
-    }
-
-    const field: FieldWithId = {
-      ...getFieldFromFieldDef(fieldDef),
-      id: useUid(),
-    };
-
-    const relOps = getRelOps(field.type);
-
-    field.leftParenthesis = part.leftParenthesis || field.leftParenthesis;
-    field.rightParenthesis = part.rightParenthesis || field.rightParenthesis;
-    field.logicalOperator = part.logicalOperator
-      ? logOps.value[part.logicalOperator]
-      : field.logicalOperator;
-    field.relationalOperatorValue = part.relationalOperator
-      ? relOps.value[part.relationalOperator]
-      : field.relationalOperatorValue;
-    field.relationalOperatorValue = part.relationalOperator
-      ? relOps.value[part.relationalOperator]
-      : field.relationalOperatorValue;
-
-    if (field.leftParenthesis || field.rightParenthesis) {
-      state.showAdvanced = true;
-    }
-
-    if (isNullOperator(field.relationalOperatorValue)) {
-      field.value = "";
-    }
-    else if (field.fieldChoices?.length || isOrganizerType(field.type)) {
-      if (typeof part.value === "string") {
-        field.values = part.value ? [part.value] : [];
-      }
-      else {
-        field.values = part.value || [];
-      }
-
-      if (isOrganizerType(field.type)) {
-        await hydrateOrganizers(field, index);
-      }
-    }
-    else if (field.type === "boolean") {
-      const boolString = part.value || "false";
-      field.value = (
-        boolString[0].toLowerCase() === "t"
-        || boolString[0].toLowerCase() === "y"
-        || boolString[0] === "1"
-      );
-    }
-    else if (field.type === "number" || field.type === "duration") {
-      field.value = Number(part.value as string || "0");
-      if (isNaN(field.value)) {
-        error = true;
-        return initFieldsError(`Invalid query filter; invalid number value "${(part.value || "").toString()}"`);
-      }
-    }
-    else if (field.type === "date") {
-      field.value = part.value as string || "";
-      const date = new Date(field.value);
-      if (isNaN(date.getTime())) {
-        error = true;
-        return initFieldsError(`Invalid query filter; invalid date value "${(part.value || "").toString()}"`);
-      }
-    }
-    else {
-      field.value = part.value as string || "";
-    }
-
-    initFields.push(field);
+  let initFields: Field[];
+  try {
+    initFields = await fieldsFromJSON(props.initialQueryFilter, props.fieldDefs, storeMap);
+  }
+  catch (error) {
+    return initFieldsError((error as Error).message);
   }
 
-  if (initFields.length && !error) {
-    fields.value = initFields;
+  if (!initFields.length) {
+    return initFieldsError();
   }
-  else {
-    initFieldsError();
-  }
+
+  state.showAdvanced = initFields.some(field => field.leftParenthesis || field.rightParenthesis);
+  fields.value = initFields.map(field => ({ ...field, id: useUid() }));
 }
 
 onMounted(async () => {
@@ -638,37 +540,6 @@ onMounted(async () => {
     initFieldsError(`Error initializing fields: ${(error || "").toString()}`);
   }
 });
-
-function buildQueryFilterJSON(): QueryFilterJSON {
-  const parts = fields.value.map((field) => {
-    const part: QueryFilterJSONPart = {
-      attributeName: field.name,
-      leftParenthesis: field.leftParenthesis,
-      rightParenthesis: field.rightParenthesis,
-      logicalOperator: field.logicalOperator?.value,
-      relationalOperator: field.relationalOperatorValue?.value,
-    };
-
-    if (isNullOperator(field.relationalOperatorValue)) {
-      part.value = null;
-    }
-    else if (field.fieldChoices?.length || isOrganizerType(field.type)) {
-      part.value = field.values.map(value => value.toString());
-    }
-    else if (field.type === "boolean") {
-      part.value = field.value ? "true" : "false";
-    }
-    else {
-      part.value = (field.value || "").toString();
-    }
-
-    return part;
-  });
-
-  const qfJSON = { parts } as QueryFilterJSON;
-  console.debug(`Built query filter JSON: ${JSON.stringify(qfJSON)}`);
-  return qfJSON;
-}
 
 function safeNewDate(input: string): Date {
   const date = new Date(input);

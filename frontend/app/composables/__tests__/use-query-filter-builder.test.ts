@@ -187,3 +187,64 @@ describe("null filters", () => {
     expect(buildQueryFilterString([field], false)).toBe(expected);
   });
 });
+
+describe("query filter JSON", () => {
+  const labelStore = (items: object[]) => ({
+    [Organizer.Label]: { store: { value: items }, actions: { refresh: vi.fn() } },
+  }) as unknown as Parameters<ReturnType<typeof useQueryFilterBuilder>["fieldsFromJSON"]>[2];
+
+  test("round-trips parts through fields", async () => {
+    const { fieldsFromJSON, fieldsToJSON } = useQueryFilterBuilder();
+    const queryFilter = {
+      parts: [
+        { attributeName: "recipe_ingredient.food.label_id", relationalOperator: "NOT IN" as const, value: [LABEL_ID], leftParenthesis: "(" },
+        { attributeName: "rating", logicalOperator: "OR" as const, relationalOperator: ">=" as const, value: "4", rightParenthesis: ")" },
+      ],
+    };
+
+    const fields = await fieldsFromJSON(queryFilter, [FOOD_LABEL_FIELD_DEF, RATING_FIELD_DEF], labelStore([]));
+
+    expect(fieldsToJSON(fields)).toEqual({
+      parts: [
+        { ...queryFilter.parts[0], logicalOperator: "AND", rightParenthesis: undefined },
+        { ...queryFilter.parts[1], leftParenthesis: undefined },
+      ],
+    });
+  });
+
+  test("looks up organizer names from the store", async () => {
+    const { fieldsFromJSON } = useQueryFilterBuilder();
+    const stores = labelStore([{ id: LABEL_ID, name: "Produce" }]);
+
+    const [field] = await fieldsFromJSON(
+      { parts: [{ attributeName: "recipe_ingredient.food.label_id", relationalOperator: "IN", value: [LABEL_ID, OTHER_LABEL_ID] }] },
+      [FOOD_LABEL_FIELD_DEF],
+      stores,
+    );
+
+    expect(field!.values).toEqual([LABEL_ID, OTHER_LABEL_ID]);
+    expect(field!.organizers).toEqual([{ id: LABEL_ID, name: "Produce" }]);
+  });
+
+  test("keeps organizer ids when there's no store for the type", async () => {
+    const { fieldsFromJSON } = useQueryFilterBuilder();
+
+    const [field] = await fieldsFromJSON(
+      { parts: [{ attributeName: "recipe_ingredient.food.label_id", relationalOperator: "IN", value: [LABEL_ID] }] },
+      [FOOD_LABEL_FIELD_DEF],
+      {},
+    );
+
+    expect(field!.values).toEqual([LABEL_ID]);
+    expect(field!.organizers).toEqual([]);
+  });
+
+  test.each([
+    [{ attributeName: "user_id", relationalOperator: "IN" as const, value: ["x"] }, "unknown attribute name"],
+    [{ attributeName: "rating", relationalOperator: "=" as const, value: "abc" }, "invalid number value"],
+  ])("rejects an invalid part", async (part, message) => {
+    const { fieldsFromJSON } = useQueryFilterBuilder();
+
+    await expect(fieldsFromJSON({ parts: [part] }, [FOOD_LABEL_FIELD_DEF, RATING_FIELD_DEF], {})).rejects.toThrow(message);
+  });
+});

@@ -1,5 +1,14 @@
 import { Organizer } from "~/lib/api/types/non-generated";
-import type { LogicalOperator, PlaceholderKeyword, RecipeOrganizer, RelationalKeyword, RelationalOperator } from "~/lib/api/types/non-generated";
+import type {
+  LogicalOperator,
+  PlaceholderKeyword,
+  QueryFilterJSON,
+  QueryFilterJSONPart,
+  RecipeOrganizer,
+  RelationalKeyword,
+  RelationalOperator,
+} from "~/lib/api/types/non-generated";
+import type { OrganizerStore } from "~/composables/store";
 
 export interface FieldLogicalOperator {
   label: string;
@@ -401,11 +410,140 @@ export function useQueryFilterBuilder() {
     return isValid ? parts.join(" ") : "";
   }
 
+  async function hydrateOrganizers(field: Field, stores: Partial<Record<Organizer, OrganizerStore>>): Promise<void> {
+    if (!field.values?.length || !isOrganizerType(field.type)) {
+      return;
+    }
+
+    const organizerStore = stores[field.type];
+    if (!organizerStore) {
+      return;
+    }
+
+    const { store, actions } = organizerStore;
+    if (!store.value.length) {
+      await actions.refresh();
+    }
+
+    field.organizers = field.values.flatMap((value) => {
+      const organizer = store.value.find(item => item?.id?.toString() === value);
+      if (!organizer) {
+        console.error(`Could not find organizer with id ${value}`);
+        return [];
+      }
+      return [organizer as OrganizerBase];
+    });
+  }
+
+  /**
+   * Turn a saved query filter into editable fields, looking up organizer names from `stores`.
+   *
+   * Throws if a part uses an attribute that isn't in `fieldDefs` or has a value that can't be parsed.
+   */
+  async function fieldsFromJSON(
+    queryFilter: QueryFilterJSON,
+    fieldDefs: FieldDefinition[],
+    stores: Partial<Record<Organizer, OrganizerStore>>,
+  ): Promise<Field[]> {
+    const fields: Field[] = [];
+
+    for (const part of queryFilter.parts ?? []) {
+      const fieldDef = fieldDefs.find(fieldDef => fieldDef.name === part.attributeName);
+      if (!fieldDef) {
+        throw new Error(`Invalid query filter; unknown attribute name "${part.attributeName || ""}"`);
+      }
+
+      const field = getFieldFromFieldDef(fieldDef);
+      const relOps = getRelOps(field.type);
+
+      field.leftParenthesis = part.leftParenthesis || field.leftParenthesis;
+      field.rightParenthesis = part.rightParenthesis || field.rightParenthesis;
+      field.logicalOperator = part.logicalOperator
+        ? logOps.value[part.logicalOperator]
+        : field.logicalOperator;
+      field.relationalOperatorValue = part.relationalOperator
+        ? relOps.value[part.relationalOperator]
+        : field.relationalOperatorValue;
+
+      if (isNullOperator(field.relationalOperatorValue)) {
+        field.value = "";
+      }
+      else if (field.fieldChoices?.length || isOrganizerType(field.type)) {
+        if (typeof part.value === "string") {
+          field.values = part.value ? [part.value] : [];
+        }
+        else {
+          field.values = part.value || [];
+        }
+
+        await hydrateOrganizers(field, stores);
+      }
+      else if (field.type === "boolean") {
+        const boolString = (part.value as string) || "false";
+        field.value = (
+          boolString[0]!.toLowerCase() === "t"
+          || boolString[0]!.toLowerCase() === "y"
+          || boolString[0] === "1"
+        );
+      }
+      else if (field.type === "number" || field.type === "duration") {
+        field.value = Number(part.value as string || "0");
+        if (isNaN(field.value)) {
+          throw new Error(`Invalid query filter; invalid number value "${(part.value || "").toString()}"`);
+        }
+      }
+      else if (field.type === "date") {
+        field.value = part.value as string || "";
+        if (isNaN(new Date(field.value).getTime())) {
+          throw new Error(`Invalid query filter; invalid date value "${(part.value || "").toString()}"`);
+        }
+      }
+      else {
+        field.value = part.value as string || "";
+      }
+
+      fields.push(field);
+    }
+
+    return fields;
+  }
+
+  function fieldsToJSON(fields: Field[]): QueryFilterJSON {
+    const parts = fields.map((field) => {
+      const part: QueryFilterJSONPart = {
+        attributeName: field.name,
+        leftParenthesis: field.leftParenthesis,
+        rightParenthesis: field.rightParenthesis,
+        logicalOperator: field.logicalOperator?.value,
+        relationalOperator: field.relationalOperatorValue?.value,
+      };
+
+      if (isNullOperator(field.relationalOperatorValue)) {
+        part.value = null;
+      }
+      else if (field.fieldChoices?.length || isOrganizerType(field.type)) {
+        part.value = field.values.map(value => value.toString());
+      }
+      else if (field.type === "boolean") {
+        part.value = field.value ? "true" : "false";
+      }
+      else {
+        part.value = (field.value || "").toString();
+      }
+
+      return part;
+    });
+
+    return { parts };
+  }
+
   return {
     logOps,
     placeholderKeywords,
     getRelOps,
     buildQueryFilterString,
+    fieldsFromJSON,
+    fieldsToJSON,
     getFieldFromFieldDef,
     isOrganizerType,
     isNullOperator,
