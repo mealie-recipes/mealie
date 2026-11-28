@@ -17,6 +17,14 @@ import {
 } from "~/composables/store";
 import { useLoggedInState } from "~/composables/use-logged-in-state";
 import { useUserSearchQuery, useUserSortPreferences } from "~/composables/use-users/preferences";
+import { type Field, useQueryFilterBuilder } from "~/composables/use-query-filter-builder";
+
+/** Whether the filter uses OR or grouping, which the explorer can't show as individual chips. */
+export function isAdvancedFilter(fields: Field[]): boolean {
+  return fields.some((field, index) =>
+    (index > 0 && field.logicalOperator?.value === "OR") || !!field.leftParenthesis || !!field.rightParenthesis,
+  );
+}
 
 // Type for the composable return value
 interface RecipeExplorerSearchState {
@@ -37,6 +45,7 @@ interface RecipeExplorerSearchState {
   selectedHouseholds: Ref<NoUndefinedField<HouseholdSummary>[]>;
   selectedTags: Ref<TagOut[]>;
   selectedTools: Ref<ToolOut[]>;
+  filterFields: Ref<Field[]>;
   passedQueryWithSeed: ComputedRef<RecipeSearchQuery & { _searchSeed: string }>;
   search: () => Promise<void>;
   reset: () => void;
@@ -85,6 +94,19 @@ function createRecipeExplorerSearchState(groupSlug: ComputedRef<string>): Recipe
   const selectedHouseholds = ref<NoUndefinedField<HouseholdSummary>[]>([]);
   const selectedTags = ref<TagOut[]>([]);
   const selectedTools = ref<ToolOut[]>([]);
+  const filterFields = ref<Field[]>([]);
+
+  const { buildQueryFilterString } = useQueryFilterBuilder();
+
+  /** Chips that are still being filled in are left out, so they don't invalidate the rest of the filter. */
+  function buildFilterString(): string {
+    if (isAdvancedFilter(filterFields.value)) {
+      return buildQueryFilterString(filterFields.value, true);
+    }
+
+    const complete = filterFields.value.filter(field => !!buildQueryFilterString([field], false));
+    return buildQueryFilterString(complete, false);
+  }
 
   // Query defaults
   const queryDefaults = {
@@ -129,6 +151,7 @@ function createRecipeExplorerSearchState(groupSlug: ComputedRef<string>): Recipe
       requireAllFoods: state.value.requireAllFoods,
       orderBy,
       orderDirection: state.value.orderDirection,
+      queryFilter: buildFilterString() || undefined,
     };
   }
 
@@ -193,6 +216,7 @@ function createRecipeExplorerSearchState(groupSlug: ComputedRef<string>): Recipe
     selectedHouseholds.value = [];
     selectedTags.value = [];
     selectedTools.value = [];
+    filterFields.value = [];
   }
 
   function toggleOrderDirection() {
@@ -432,6 +456,7 @@ function createRecipeExplorerSearchState(groupSlug: ComputedRef<string>): Recipe
       selectedHouseholds,
       selectedTags,
       selectedTools,
+      filterFields,
     ],
     async () => {
       if (state.value.ready && state.value.auto) {
@@ -451,6 +476,7 @@ function createRecipeExplorerSearchState(groupSlug: ComputedRef<string>): Recipe
     selectedHouseholds,
     selectedTags,
     selectedTools,
+    filterFields,
 
     // Computed
     passedQueryWithSeed,

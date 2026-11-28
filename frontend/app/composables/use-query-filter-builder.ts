@@ -9,6 +9,7 @@ import type {
   RelationalOperator,
 } from "~/lib/api/types/non-generated";
 import type { OrganizerStore } from "~/composables/store";
+import { formatDuration } from "~/composables/recipes/use-recipe-time";
 
 export interface FieldLogicalOperator {
   label: string;
@@ -55,6 +56,7 @@ export interface FieldDefinition {
   name: string;
   label: string;
   type: FieldType;
+  icon?: string;
 
   // Select/Organizer
   fieldChoices?: SelectableItem[];
@@ -550,9 +552,38 @@ export function useQueryFilterBuilder() {
     return { parts };
   }
 
+  /**
+   * Format a single saved value for display, e.g. "$NOW-30d" becomes "30 days ago".
+   */
+  function formatFieldValue(fieldDef: FieldDefinition | undefined, value: string): string {
+    if (fieldDef?.type === "date") {
+      const date = new Date(value + "T00:00:00");
+      return isNaN(date.getTime()) ? value : i18n.d(date);
+    }
+
+    if (fieldDef?.type === "relativeDate") {
+      // Relative dates are stored as a negative offset in days, e.g. "$NOW-30d"
+      const match = value.match(/^\$NOW-(\d+)d$/);
+      if (match) {
+        const days = parseInt(match[1]!);
+        return `${days} ${i18n.t("query-filter.dates.days-ago", days)}`;
+      }
+    }
+
+    if (fieldDef?.type === "duration") {
+      const seconds = Number(value);
+      if (seconds > 0) {
+        return formatDuration(seconds, i18n.locale.value);
+      }
+    }
+
+    return value;
+  }
+
   return {
     logOps,
     placeholderKeywords,
+    formatFieldValue,
     getRelOps,
     buildQueryFilterString,
     fieldsFromJSON,

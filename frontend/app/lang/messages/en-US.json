@@ -771,7 +771,9 @@
     "advanced": "Advanced",
     "auto-search": "Auto Search",
     "no-results": "No results found",
-    "type-to-search": "Type to search..."
+    "type-to-search": "Type to search...",
+    "add-filter": "Add Filter",
+    "custom-filter": "Custom Filter"
   },
   "settings": {
     "admin-settings": "Admin Settings",

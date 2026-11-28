@@ -18,7 +18,10 @@
         />
       </div>
       <div class="search-row">
-        <RecipeExplorerPageSearchFilters />
+        <RecipeExplorerPageFilters
+          v-model:fields="filterFields"
+          :field-defs="fieldDefs"
+        />
         <!-- Sort Options -->
         <v-menu
           offset-y
@@ -134,7 +137,8 @@
 </template>
 
 <script setup lang="ts">
-import RecipeExplorerPageSearchFilters from "./RecipeExplorerPageSearchFilters.vue";
+import RecipeExplorerPageFilters from "./RecipeExplorerPageFilters.vue";
+import { useRecipeFilterFields } from "~/composables/use-recipe-filter-fields";
 import { useRecipeExplorerSearch, clearRecipeExplorerSearchState } from "~/composables/use-recipe-explorer-search";
 
 const emit = defineEmits<{
@@ -152,6 +156,7 @@ const groupSlug = computed(() => route.params.groupSlug as string || auth.user.v
 
 const {
   state,
+  filterFields,
   passedQueryWithSeed,
   search,
   reset,
@@ -161,6 +166,8 @@ const {
   filterItems,
   initialize,
 } = useRecipeExplorerSearch(groupSlug);
+
+const fieldDefs = useRecipeFilterFields({ exclude: isOwnGroup.value ? [] : ["user_id"] });
 
 defineExpose({
   passedQueryWithSeed,
