@@ -73,6 +73,19 @@ export interface Field extends FieldDefinition {
   organizers: OrganizerBase[];
 }
 
+/**
+ * Parse a date, falling back to today at midnight when the input isn't a valid date.
+ */
+export function safeNewDate(input: string): Date {
+  const date = new Date(input);
+  if (isNaN(date.getTime())) {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    return today;
+  }
+  return date;
+}
+
 export function useQueryFilterBuilder() {
   const i18n = useI18n();
 
