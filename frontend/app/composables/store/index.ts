@@ -11,7 +11,7 @@ import { resetUserStore } from "./use-user-store";
 export { useCategoryStore, usePublicCategoryStore, useCategoryData, resetCategoryStore } from "./use-category-store";
 export { useFoodStore, usePublicFoodStore, useFoodData, resetFoodStore } from "./use-food-store";
 export { useHouseholdStore, usePublicHouseholdStore, resetHouseholdStore } from "./use-household-store";
-export { useLabelStore, useLabelData, resetLabelStore } from "./use-label-store";
+export { useLabelStore, usePublicLabelStore, useLabelData, resetLabelStore } from "./use-label-store";
 export { useTagStore, usePublicTagStore, useTagData, resetTagStore } from "./use-tag-store";
 export { useToolStore, usePublicToolStore, useToolData, resetToolStore } from "./use-tool-store";
 export { useUnitStore, useUnitData, resetUnitStore } from "./use-unit-store";
