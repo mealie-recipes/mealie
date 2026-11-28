@@ -11,16 +11,10 @@ const { CATEGORY_ID, USER_ID, mockStore } = vi.hoisted(() => ({
 }));
 
 vi.mock("~/composables/store", () => ({
-  useCategoryStore: mockStore([{ id: CATEGORY_ID, name: "Dinner" }]),
-  useTagStore: mockStore([]),
-  useToolStore: mockStore([]),
-  useFoodStore: mockStore([]),
-  useLabelStore: mockStore([]),
-  useHouseholdStore: mockStore([]),
-}));
-
-vi.mock("~/composables/store/use-user-store", () => ({
-  useUserStore: mockStore([{ id: USER_ID, fullName: "Jane Doe" }]),
+  useOrganizerStores: () => ({
+    categories: mockStore([{ id: CATEGORY_ID, name: "Dinner" }])(),
+    users: mockStore([{ id: USER_ID, fullName: "Jane Doe" }])(),
+  }),
 }));
 
 const fieldDefs = [

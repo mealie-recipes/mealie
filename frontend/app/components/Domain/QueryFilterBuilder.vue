@@ -338,8 +338,7 @@ import type {
   RelationalKeyword,
   RelationalOperator,
 } from "~/lib/api/types/non-generated";
-import { useCategoryStore, useFoodStore, useHouseholdStore, useLabelStore, useTagStore, useToolStore } from "~/composables/store";
-import { useUserStore } from "~/composables/store/use-user-store";
+import { useOrganizerStores } from "~/composables/store";
 import { type Field, type FieldDefinition, type FieldValue, type OrganizerBase, useQueryFilterBuilder } from "~/composables/use-query-filter-builder";
 
 const props = defineProps({
@@ -382,15 +381,7 @@ const state = reactive({
 });
 const { showAdvanced, datePickers, drag } = toRefs(state);
 
-const storeMap = {
-  [Organizer.Category]: useCategoryStore(),
-  [Organizer.Tag]: useTagStore(),
-  [Organizer.Tool]: useToolStore(),
-  [Organizer.Food]: useFoodStore(),
-  [Organizer.Label]: useLabelStore(),
-  [Organizer.Household]: useHouseholdStore(),
-  [Organizer.User]: useUserStore(),
-};
+const storeMap = useOrganizerStores(props.fieldDefs.map(fieldDef => fieldDef.type).filter(isOrganizerType));
 
 function onDragEnd(event: any) {
   state.drag = false;
@@ -514,7 +505,12 @@ async function hydrateOrganizers(field: FieldWithId, _index: number) {
     return;
   }
 
-  const { store, actions } = storeMap[field.type];
+  const organizerStore = storeMap[field.type];
+  if (!organizerStore) {
+    return;
+  }
+
+  const { store, actions } = organizerStore;
   if (!store.value.length) {
     await actions.refresh();
   }

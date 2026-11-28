@@ -30,10 +30,8 @@
 <script setup lang="ts">
 import type { QueryFilterJSON } from "~/lib/api/types/non-generated";
 import { formatDuration } from "~/composables/recipes";
-import { useCategoryStore, useFoodStore, useHouseholdStore, useLabelStore, useTagStore, useToolStore } from "~/composables/store";
-import { useUserStore } from "~/composables/store/use-user-store";
+import { useOrganizerStores } from "~/composables/store";
 import { type FieldDefinition, type OrganizerBase, useQueryFilterBuilder } from "~/composables/use-query-filter-builder";
-import { Organizer } from "~/lib/api/types/non-generated";
 
 const props = defineProps<{
   fieldDefs: FieldDefinition[];
@@ -43,15 +41,7 @@ const props = defineProps<{
 const i18n = useI18n();
 const { logOps, getRelOps, isOrganizerType } = useQueryFilterBuilder();
 
-const storeMap = {
-  [Organizer.Category]: useCategoryStore(),
-  [Organizer.Tag]: useTagStore(),
-  [Organizer.Tool]: useToolStore(),
-  [Organizer.Food]: useFoodStore(),
-  [Organizer.Label]: useLabelStore(),
-  [Organizer.Household]: useHouseholdStore(),
-  [Organizer.User]: useUserStore(),
-};
+const storeMap = useOrganizerStores(props.fieldDefs.map(fieldDef => fieldDef.type).filter(isOrganizerType));
 
 function formatValue(fieldDef: FieldDefinition | undefined, value: string): string {
   if (fieldDef?.type === "date") {
@@ -85,10 +75,10 @@ const parts = computed(() => (props.queryFilter?.parts || []).map((part) => {
 
   let organizers: OrganizerBase[] | undefined;
   if (fieldDef && isOrganizerType(fieldDef.type)) {
-    const { store } = storeMap[fieldDef.type];
+    const items = storeMap[fieldDef.type]?.store.value ?? [];
     organizers = values.map((value) => {
-      const item = store.value.find(item => item?.id?.toString() === value);
-      const name = item && ("fullName" in item ? item.fullName : item.name);
+      const item = items.find(item => item?.id?.toString() === value);
+      const name = item?.fullName || item?.name;
       return { id: value, name: name || value };
     });
   }
