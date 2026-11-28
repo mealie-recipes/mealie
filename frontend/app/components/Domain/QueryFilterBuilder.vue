@@ -190,7 +190,7 @@ import type {
   RelationalOperator,
 } from "~/lib/api/types/non-generated";
 import { useOrganizerStores } from "~/composables/store";
-import { type Field, type FieldDefinition, type FieldValue, type OrganizerBase, safeNewDate, useQueryFilterBuilder } from "~/composables/use-query-filter-builder";
+import { type Field, type FieldDefinition, type FieldValue, type OrganizerBase, getDefaultFieldValue, useQueryFilterBuilder } from "~/composables/use-query-filter-builder";
 
 const props = defineProps({
   fieldDefs: {
@@ -264,20 +264,9 @@ function setField(index: number, fieldLabel: string) {
     id: fields.value[index]!.id, // keep the id
   };
 
-  // Defaults
-  switch (fields.value[index].type) {
-    case "date":
-      fields.value[index].value = safeNewDate("");
-      break;
-    case "relativeDate":
-      fields.value[index].value = "$NOW-30d";
-      break;
-    case "duration":
-      fields.value[index].value = 30 * 60;
-      break;
-
-    default:
-      break;
+  const defaultValue = getDefaultFieldValue(fields.value[index].type);
+  if (defaultValue !== undefined) {
+    fields.value[index].value = defaultValue;
   }
 }
 

@@ -99,7 +99,7 @@ import RecipeExplorerPageFilterChip from "./RecipeExplorerPageFilterChip.vue";
 import QueryFilterBuilder from "~/components/Domain/QueryFilterBuilder.vue";
 import QueryFilterSummary from "~/components/Domain/QueryFilterSummary.vue";
 import { useOrganizerStores } from "~/composables/store";
-import { type Field, type FieldDefinition, safeNewDate, useQueryFilterBuilder } from "~/composables/use-query-filter-builder";
+import { type Field, type FieldDefinition, getDefaultFieldValue, useQueryFilterBuilder } from "~/composables/use-query-filter-builder";
 import { isAdvancedFilter } from "~/composables/use-recipe-explorer-search";
 import { Organizer, type QueryFilterJSON } from "~/lib/api/types/non-generated";
 
@@ -121,21 +121,6 @@ const pickableFieldDefs = computed(() => props.fieldDefs.filter(fieldDef =>
   fieldDef.type !== Organizer.Household || (stores[Organizer.Household]?.store.value.length ?? 0) > 1,
 ));
 
-function defaultValue(field: Field): Field["value"] {
-  switch (field.type) {
-    case "date": {
-      const today = safeNewDate("");
-      return `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
-    }
-    case "relativeDate":
-      return "$NOW-30d";
-    case "duration":
-      return 30 * 60;
-    default:
-      return field.value;
-  }
-}
-
 function fieldIndex(fieldDef: FieldDefinition): number {
   return fields.value.findIndex(field => field.name === fieldDef.name);
 }
@@ -144,7 +129,7 @@ function fieldIndex(fieldDef: FieldDefinition): number {
 async function selectField(fieldDef: FieldDefinition) {
   if (fieldIndex(fieldDef) < 0) {
     const field = getFieldFromFieldDef(fieldDef);
-    field.value = defaultValue(field);
+    field.value = getDefaultFieldValue(field.type) ?? field.value;
     fields.value = [...fields.value, field];
   }
 

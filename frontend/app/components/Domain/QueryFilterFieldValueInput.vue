@@ -97,7 +97,7 @@
 import { useHouseholdSelf } from "~/composables/use-households";
 import RecipeOrganizerSelector from "~/components/Domain/Recipe/RecipeOrganizerSelector.vue";
 import RecipeTimeInput from "~/components/Domain/Recipe/RecipeTimeInput.vue";
-import { type Field, type FieldValue, type OrganizerBase, safeNewDate, useQueryFilterBuilder } from "~/composables/use-query-filter-builder";
+import { type Field, type FieldValue, type OrganizerBase, safeNewDate, toFilterDate, useQueryFilterBuilder } from "~/composables/use-query-filter-builder";
 
 withDefaults(defineProps<{
   field: Field;
@@ -120,7 +120,7 @@ const datePicker = ref(false);
 
 function setDate(value: Date | null) {
   datePicker.value = false;
-  emit("update:value", value ? value.toISOString().slice(0, 10) : "");
+  emit("update:value", value ? toFilterDate(value) : "");
 }
 
 /**

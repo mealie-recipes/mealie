@@ -132,6 +132,31 @@ export function safeNewDate(input: string): Date {
   return date;
 }
 
+/**
+ * Format a date as `YYYY-MM-DD` in local time, the format query filters use for dates.
+ */
+export function toFilterDate(date: Date): string {
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${date.getFullYear()}-${month}-${day}`;
+}
+
+/**
+ * The value a new filter of this type starts with, or `undefined` when it starts empty.
+ */
+export function getDefaultFieldValue(type: FieldType): FieldValue | undefined {
+  switch (type) {
+    case "date":
+      return toFilterDate(safeNewDate(""));
+    case "relativeDate":
+      return "$NOW-30d";
+    case "duration":
+      return 30 * 60;
+    default:
+      return undefined;
+  }
+}
+
 export function useQueryFilterBuilder() {
   const i18n = useI18n();
 
@@ -273,11 +298,8 @@ export function useQueryFilterBuilder() {
     const nextOperator = getRelOps(field.type).value[value];
 
     if (isNullOperator(field.relationalOperatorValue) && !isNullOperator(nextOperator)) {
-      if (field.type === "relativeDate") {
-        field.value = "$NOW-30d";
-      }
-      else if (field.type === "duration") {
-        field.value = 30 * 60;
+      if (field.type === "relativeDate" || field.type === "duration") {
+        field.value = getDefaultFieldValue(field.type)!;
       }
     }
 
