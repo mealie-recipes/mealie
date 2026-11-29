@@ -1,8 +1,11 @@
 import statistics
 import uuid
+from datetime import UTC, datetime
+from hashlib import sha256
 from pathlib import Path
 from typing import Any
 
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 import tests.data as test_data
@@ -19,6 +22,7 @@ from mealie.db.models.recipe.ingredient import IngredientFoodModel, IngredientUn
 from mealie.db.models.recipe.labels import MultiPurposeLabel
 from mealie.db.models.recipe.recipe import RecipeModel
 from mealie.db.models.recipe.tool import Tool
+from mealie.db.models.server.mcp import McpAuthorizationCode, McpAuthorizationRequest, McpClient, McpGrant, McpToken
 from mealie.db.models.users.user_to_recipe import UserToRecipe
 from mealie.db.models.users.users import User
 from mealie.services.backups_v2.alchemy_exporter import AlchemyExporter
@@ -67,6 +71,74 @@ def test_database_restore():
 
     for s1, s2 in zip(snapshop_1, snapshop_2, strict=False):
         assert snapshop_1[s1].sort(key=dict_sorter) == snapshop_2[s2].sort(key=dict_sorter)
+
+
+def _add_mcp_records(client_id: str, timestamp: datetime) -> tuple[int, int, int, int, int]:
+    record_hash = sha256(client_id.encode()).hexdigest()
+    with session_context() as session:
+        user = session.scalars(select(User).limit(1)).one()
+        client = McpClient(client_id=client_id, metadata_json="{}")
+        grant = McpGrant(
+            client_id=client_id,
+            user_id=user.id,
+            household_id=user.household_id,
+            scopes_json='["profile:read"]',
+            revoked_at=timestamp,
+        )
+        session.add_all([client, grant])
+        session.flush()
+        request = McpAuthorizationRequest(
+            request_hash=record_hash, client_id=client_id, params_json="{}", expires_at=timestamp
+        )
+        code = McpAuthorizationCode(
+            code_hash=record_hash,
+            grant_id=grant.id,
+            client_id=client_id,
+            params_json="{}",
+            expires_at=timestamp,
+            used_at=timestamp,
+        )
+        token = McpToken(
+            token_hash=record_hash,
+            grant_id=grant.id,
+            family_id=uuid.uuid4().hex,
+            kind="refresh",
+            scopes_json='["profile:read"]',
+            expires_at=timestamp,
+            used_at=timestamp,
+            revoked_at=timestamp,
+        )
+        session.add_all([request, code, token])
+        session.flush()
+        ids = (client.id, grant.id, request.id, code.id, token.id)
+        session.commit()
+        return ids
+
+
+def test_mcp_records_survive_backup_restore():
+    client_id = str(uuid.uuid4())
+    timestamp = datetime(2026, 11, 1, tzinfo=UTC).replace(tzinfo=None)
+    ids = _add_mcp_records(client_id, timestamp)
+    backup = BackupV2()
+    try:
+        backup.restore(backup.backup())
+    finally:
+        backup.db_exporter.engine.dispose()
+
+    with session_context() as session:
+        client = session.get(McpClient, ids[0])
+        grant = session.get(McpGrant, ids[1])
+        request = session.get(McpAuthorizationRequest, ids[2])
+        code = session.get(McpAuthorizationCode, ids[3])
+        token = session.get(McpToken, ids[4])
+        assert client is not None and client.client_id == client_id
+        assert grant is not None and grant.client_id == client_id and grant.revoked_at == timestamp
+        assert request is not None and request.client_id == client_id and request.expires_at == timestamp
+        assert code is not None and code.client_id == client_id and code.used_at == timestamp
+        assert token is not None and token.used_at == token.revoked_at == timestamp
+
+    new_ids = _add_mcp_records(str(uuid.uuid4()), timestamp)
+    assert all(new_id > old_id for new_id, old_id in zip(new_ids, ids, strict=True))
 
 
 def _5ab195a474eb_add_normalized_search_properties(session: Session):
