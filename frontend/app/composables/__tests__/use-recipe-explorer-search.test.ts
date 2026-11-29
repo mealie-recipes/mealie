@@ -113,22 +113,34 @@ describe("recipe explorer search", () => {
   });
 
   test("saves both Auto Search choices without applying draft filters", async () => {
-    route.query = { search: "lettuce" };
-    create();
-    await search.initialize();
-    const results = search.passedQueryWithSeed.value;
-    search.state.value.search = "pork";
+    vi.useFakeTimers();
+    try {
+      route.query = { search: "lettuce" };
+      create();
+      await search.initialize();
+      const results = search.passedQueryWithSeed.value;
 
-    await search.setAutoSearch(false);
-    expect(route.query).toMatchObject({ auto: "false", search: "lettuce" });
-    expect(JSON.parse(savedSearch.value.recipe).auto).toBe("false");
-    expect(search.passedQueryWithSeed.value).toBe(results);
+      search.state.value.search = "beef";
+      await search.setAutoSearch(false);
+      expect(route.query).toMatchObject({ auto: "false", search: "lettuce" });
+      expect(JSON.parse(savedSearch.value.recipe).auto).toBe("false");
 
-    await search.setAutoSearch(true);
-    expect(route.query.auto).toBeUndefined();
-    expect(JSON.parse(savedSearch.value.recipe).auto).toBeUndefined();
-    expect(search.passedQueryWithSeed.value).toBe(results);
-    expect(search.state.value.search).toBe("pork");
+      search.state.value.search = "pork";
+      await vi.advanceTimersByTimeAsync(100);
+      await search.setAutoSearch(true);
+      expect(route.query.auto).toBeUndefined();
+      expect(JSON.parse(savedSearch.value.recipe).auto).toBeUndefined();
+      await vi.advanceTimersByTimeAsync(600);
+      expect(search.passedQueryWithSeed.value).toBe(results);
+      expect(search.state.value.search).toBe("pork");
+
+      search.state.value.search = "salad";
+      await vi.advanceTimersByTimeAsync(600);
+      expect(search.passedQueryWithSeed.value.search).toBe("salad");
+    }
+    finally {
+      vi.useRealTimers();
+    }
   });
 
   test("keeps the applied search when the mode changes during navigation", async () => {

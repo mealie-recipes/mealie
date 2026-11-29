@@ -1,6 +1,6 @@
 import { recipeSortOptions } from "~/composables/use-recipe-search-options";
 import type { NoUndefinedField } from "~/lib/api/types/non-generated";
-import { watchDebounced } from "@vueuse/shared";
+import { useDebounceFn } from "@vueuse/shared";
 import type { IngredientFoodOut, CategoryOut, TagOut, ToolOut } from "~/lib/api/types/recipe";
 import type { HouseholdSummary } from "~/lib/api/types/household";
 import type { RecipeSearchQuery } from "~/lib/api/user/recipes/recipe";
@@ -59,6 +59,7 @@ function createRecipeExplorerSearchState(groupSlug: ComputedRef<string>): Recipe
   let hydrating = false;
   let updatingRoute = false;
   let routeUpdate = Promise.resolve();
+  let autoSearchGeneration = 0;
   const router = useRouter();
   const route = useRoute();
 
@@ -275,6 +276,7 @@ function createRecipeExplorerSearchState(groupSlug: ComputedRef<string>): Recipe
   async function setAutoSearch(auto: boolean) {
     if (state.value.auto === auto) return;
     state.value.auto = auto;
+    autoSearchGeneration += 1;
     await pushSearchRoute(() => ({
       query: { ...router.currentRoute.value.query, auto: auto ? undefined : "false" },
     }));
@@ -459,6 +461,7 @@ function createRecipeExplorerSearchState(groupSlug: ComputedRef<string>): Recipe
   watch(() => route.query, async () => {
     if (!state.value.ready || updatingRoute) return;
     hydrating = true;
+    autoSearchGeneration += 1;
     try {
       await hydrateSearch();
       passedQuery.value = calcPassedQuery();
@@ -469,8 +472,15 @@ function createRecipeExplorerSearchState(groupSlug: ComputedRef<string>): Recipe
     }
   });
 
-  // Auto-search when parameters change
-  watchDebounced(
+  const scheduleAutoSearch = useDebounceFn(async (generation: number) => {
+    if (generation === autoSearchGeneration && state.value.auto && !hydrating) {
+      await search();
+    }
+  }, 500);
+  onScopeDispose(() => { autoSearchGeneration += 1; });
+
+  // Schedule auto-search only for edits made in Auto mode.
+  watch(
     [
       () => state.value.favoritesOnly,
       () => state.value.randomSeed,
@@ -487,14 +497,12 @@ function createRecipeExplorerSearchState(groupSlug: ComputedRef<string>): Recipe
       selectedTags,
       selectedTools,
     ],
-    async () => {
+    () => {
       if (state.value.ready && state.value.auto && !hydrating) {
-        await search();
+        return scheduleAutoSearch(autoSearchGeneration);
       }
     },
-    {
-      debounce: 500,
-    },
+    { flush: "sync" },
   );
 
   const composableInstance: RecipeExplorerSearchState = {
