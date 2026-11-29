@@ -51,9 +51,9 @@ Read permissions start selected. Write permissions require explicit consent.
 The profile permission identifies the account and remains required.
 Separate scopes control recipe, meal plan, and shopping list read and write access.
 
-Open **User Profile → Connected Apps** to change a connection's permissions or revoke it.
+Open **User Profile → Connected Apps** to remove permissions or revoke a connection.
 Removing permissions takes effect immediately, including for existing tokens.
-To give an app permissions outside its original approval, connect it again and select those permissions.
+To add or restore permissions, connect the app again and select those permissions.
 Account removal, credential resets, and household changes also invalidate affected access.
 The administrator can disable MCP for the whole instance without disabling the normal Mealie API.
 

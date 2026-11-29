@@ -11,6 +11,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 from mcp.server.auth.provider import AuthorizationCode, AuthorizationParams, construct_redirect_uri
 from pydantic import BaseModel
+from sqlalchemy import update
 from sqlalchemy.orm import Session
 
 from mealie.core.dependencies import get_admin_user, get_current_user
@@ -314,11 +315,27 @@ def update_mcp_connection(
     grant = session.query(McpGrant).filter_by(id=grant_id, user_id=user.id).one_or_none()
     if not grant or grant.revoked_at:
         raise HTTPException(404)
-    if not set(data.scopes).issubset(SCOPES):
+    requested = set(data.scopes)
+    if not requested.issubset(SCOPES):
         raise HTTPException(400, "Unsupported MCP scope")
-    chosen = set(data.scopes) | {REQUIRED_SCOPE}
+    chosen = requested | {REQUIRED_SCOPE}
+    previous = grant.scopes_json
+    if not chosen.issubset(json.loads(previous)):
+        raise HTTPException(400, "Connect the app again to add permissions")
     scopes = [scope for scope in SCOPES if scope in chosen]
-    grant.scopes_json = json.dumps(scopes)
+    result = session.execute(
+        update(McpGrant)
+        .where(
+            McpGrant.id == grant_id,
+            McpGrant.user_id == user.id,
+            McpGrant.revoked_at.is_(None),
+            McpGrant.scopes_json == previous,
+        )
+        .values(scopes_json=json.dumps(scopes))
+        .execution_options(synchronize_session=False)
+    )
+    if result.rowcount != 1:
+        raise HTTPException(409, "Connection changed")
     session.commit()
-    logger.info("MCP grant %s scopes changed by user %s", grant.id, user.id)
-    return {"id": grant.id, "scopes": scopes}
+    logger.info("MCP grant %s scopes changed by user %s", grant_id, user.id)
+    return {"id": grant_id, "scopes": scopes}

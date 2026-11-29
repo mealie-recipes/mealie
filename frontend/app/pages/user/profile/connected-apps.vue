@@ -25,10 +25,10 @@
             :key="scope"
             :model-value="connection.scopes.includes(scope)"
             :label="$t(`profile.connected-apps-scopes.${scope.replace(':', '-')}`)"
-            :disabled="scope === REQUIRED_SCOPE || savingId === connection.id"
+            :disabled="scope === REQUIRED_SCOPE || !connection.scopes.includes(scope) || savingId === connection.id"
             density="compact"
             hide-details
-            @update:model-value="value => toggleScope(connection, scope, !!value)"
+            @update:model-value="value => !value && removeScope(connection, scope)"
           />
         </template>
       </v-card-text>
@@ -85,10 +85,8 @@ async function load() {
   }
 }
 
-async function toggleScope(connection: Connection, scope: string, enabled: boolean) {
-  const scopes = enabled
-    ? [...connection.scopes, scope]
-    : connection.scopes.filter(item => item !== scope);
+async function removeScope(connection: Connection, scope: string) {
+  const scopes = connection.scopes.filter(item => item !== scope);
   savingId.value = connection.id;
   error.value = "";
   try {
@@ -96,6 +94,7 @@ async function toggleScope(connection: Connection, scope: string, enabled: boole
     connection.scopes = response.data.scopes;
   }
   catch {
+    await load();
     error.value = i18n.t("profile.connected-apps-update-error");
   }
   finally {

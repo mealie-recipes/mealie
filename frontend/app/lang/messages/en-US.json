@@ -1275,8 +1275,8 @@
   },
   "profile": {
     "connected-apps": "Connected apps",
-    "connected-apps-description": "Review, change and revoke AI clients connected through MCP.",
-    "connected-apps-intro": "Removing permissions takes effect immediately. Connect an app again to give it new permissions.",
+    "connected-apps-description": "Review permissions and revoke access for AI apps connected through MCP.",
+    "connected-apps-intro": "Removing permissions takes effect immediately. Connect an app again to add or restore permissions.",
     "connected-apps-permissions": "Permissions",
     "connected-apps-revoked": "Revoked",
     "connected-apps-revoke": "Revoke access",

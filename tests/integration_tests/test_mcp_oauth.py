@@ -11,14 +11,20 @@ from urllib.parse import parse_qs, urlsplit
 from uuid import UUID, uuid4
 
 from bs4 import BeautifulSoup
+from fastapi import HTTPException
 from fastapi.testclient import TestClient
+from pytest import mark, raises
+from sqlalchemy import event
+from sqlalchemy.orm import ORMExecuteState
 
 from mealie.app import app
 from mealie.db.db_setup import session_context
-from mealie.db.models.server.mcp import McpToken
+from mealie.db.models.server.mcp import McpGrant, McpToken
 from mealie.db.models.users.users import User
+from mealie.mcp.consent import McpConnectionUpdate, update_mcp_connection
 from mealie.mcp.oauth import REFRESH_REUSE_GRACE, digest, utcnow
 from mealie.mcp.tools import TOOL_SCOPES
+from mealie.schema.user import PrivateUser
 
 RESOURCE = "http://localhost:8080/mcp"
 
@@ -281,12 +287,12 @@ def test_native_mcp_oauth_flow_and_switch():
         read_grant_id = read_connection["id"]
         assert read_connection["scopes"] == ["profile:read", "recipes:read"]
 
-        # Connection edits cannot expand scopes beyond those issued to the token.
+        # Connection edits can only remove existing scopes.
         connection_url = f"/api/users/mcp/connections/{read_grant_id}"
         assert client.put(connection_url, json={"scopes": ["admin"]}, headers=mealie_auth).status_code == 400
         widened = client.put(connection_url, json={"scopes": ["recipes:read", "shopping:read"]}, headers=mealie_auth)
-        assert widened.status_code == 200, widened.text
-        assert widened.json()["scopes"] == ["profile:read", "recipes:read", "shopping:read"]
+        assert widened.status_code == 400, widened.text
+        assert client.get("/api/users/mcp/connections", headers=mealie_auth).json()[0] == read_connection
         assert _tool(client, access, "list_shopping_lists").status_code == 403
 
         read_refresh_fields = {
@@ -328,7 +334,8 @@ def test_native_mcp_oauth_flow_and_switch():
         assert restricted.status_code == 200, restricted.text
         assert restricted.json()["scope"] == "profile:read"
         _tool_result(_tool(client, access, "get_profile"))
-        assert client.put(connection_url, json={"scopes": ["recipes:read"]}, headers=mealie_auth).status_code == 200
+        assert client.put(connection_url, json={"scopes": ["recipes:read"]}, headers=mealie_auth).status_code == 400
+        assert _tool(client, access, "search_recipes").status_code == 403
 
         # A separate approval can add selected write scopes without changing the first grant.
         write_auth = client.get(
@@ -538,6 +545,7 @@ def test_native_mcp_oauth_flow_and_switch():
         connections = client.get("/api/users/mcp/connections", headers=mealie_auth)
         assert connections.status_code == 200
         assert client.delete(f"/api/users/mcp/connections/{read_grant_id}", headers=mealie_auth).status_code == 200
+        assert client.put(connection_url, json={"scopes": []}, headers=mealie_auth).status_code == 404
         assert _tool(client, access, "get_profile").status_code == 401
         refresh_fields = {
             "grant_type": "refresh_token",
@@ -587,6 +595,49 @@ def test_native_mcp_oauth_flow_and_switch():
         assert client.put("/api/admin/mcp", json={"enabled": False}, headers=mealie_auth).status_code == 200
         assert _tool(client, write_access, "get_profile").status_code == 404
         assert client.get("/.well-known/oauth-authorization-server").status_code == 404
+
+
+@mark.parametrize("revoke", [False, True])
+def test_mcp_connection_edit_rejects_concurrent_changes(revoke: bool):
+    original = ["profile:read", "recipes:read", "shopping:read"]
+    with session_context() as session:
+        owner = session.query(User).filter_by(email="changeme@example.com").one()
+        grant = McpGrant(
+            client_id=str(uuid4()),
+            user_id=owner.id,
+            household_id=owner.household_id,
+            scopes_json=json.dumps(original),
+        )
+        session.add(grant)
+        session.flush()
+        grant_id = grant.id
+        user = PrivateUser.model_construct(id=owner.id)
+        session.commit()
+
+    expected = original if revoke else ["profile:read", "shopping:read"]
+    with session_context() as session:
+
+        @event.listens_for(session, "do_orm_execute")
+        def change_connection(state: ORMExecuteState) -> None:
+            if not state.is_update:
+                return
+            with session_context() as concurrent:
+                current = concurrent.get(McpGrant, grant_id)
+                assert current is not None
+                current.scopes_json = json.dumps(expected)
+                if revoke:
+                    current.revoked_at = utcnow()
+                concurrent.commit()
+
+        with raises(HTTPException) as exc:
+            update_mcp_connection(grant_id, McpConnectionUpdate(scopes=["recipes:read"]), user, session)
+        assert exc.value.status_code == 409
+
+    with session_context() as session:
+        current = session.get(McpGrant, grant_id)
+        assert current is not None
+        assert json.loads(current.scopes_json) == expected
+        assert (current.revoked_at is not None) == revoke
 
 
 def test_http_base_url_does_not_prevent_mealie_startup(tmp_path):
