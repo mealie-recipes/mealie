@@ -38,6 +38,8 @@
         "import-errors": {
             "ai-not-enabled": "Storitve umetne inteligence niso omogočene",
             "ai-request-failed": "Ponudnik umetne inteligence ni mogel dokončati zahteve. Poskusite znova",
+            "document-too-many-images": "{filename} has too many images to process (more than {max_images}).",
+            "document-unreadable": "Couldn't read {filename}. It may be empty, damaged or password protected, or contain no text.",
             "image-provider-not-enabled": "Storitve slikanja z umetno inteligenco niso omogočene",
             "invalid-mealie-export": "To je videti kot recept, izvožen iz aplikacije Mealie, vendar ga ni bilo mogoče uvoziti",
             "no-recipe-found": "V navedenem viru ni bilo mogoče najti nobenega recepta",
