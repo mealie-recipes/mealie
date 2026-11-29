@@ -12,13 +12,13 @@ from .index import segments, terms
 from .query import Clause, SearchMode, correction, parse
 
 
-def _matches(session: Session, value: str, prefix: bool = False) -> Select:
-    return _match_any(session, (value,), prefix)
+def _matches(session: Session, value: str) -> Select:
+    return _match_any(session, (value,))
 
 
-def _match_any(session: Session, values: Sequence[str], prefix: bool = False) -> Select:
+def _match_any(session: Session, values: Sequence[str], prefix_value: str | None = None) -> Select:
     if session.get_bind().dialect.name == "sqlite":
-        expression = " OR ".join('"' + value + '"' + ("*" if prefix else "") for value in values)
+        expression = " OR ".join('"' + value + '"' + ("*" if value == prefix_value else "") for value in values)
         return sa.select(segments.c.recipe_id, segments.c.field).where(
             sa.literal_column("recipe_search_segments.rowid").in_(
                 sa.select(sa.literal_column("rowid"))
@@ -27,7 +27,7 @@ def _match_any(session: Session, values: Sequence[str], prefix: bool = False) ->
             )
         )
     expression = " | ".join(
-        "(" + " <-> ".join("'" + token + "'" for token in value.split()) + (":*" if prefix else "") + ")"
+        "(" + " <-> ".join("'" + token + "'" for token in value.split()) + (":*" if value == prefix_value else "") + ")"
         for value in values
     )
     return sa.select(segments.c.recipe_id, segments.c.field).where(
@@ -35,11 +35,11 @@ def _match_any(session: Session, values: Sequence[str], prefix: bool = False) ->
     )
 
 
-def _alternatives(session: Session, clause: Clause, visible: Select, prefix: bool) -> Sequence[str]:
+def _alternatives(session: Session, clause: Clause, visible: Select, prefix_value: str | None) -> Sequence[str]:
     alternatives = clause.alternatives
     if clause.kind != "ordinary" or " " in clause.text or len(clause.text) < 5:
         return alternatives
-    existing = _match_any(session, alternatives, prefix).subquery()
+    existing = _match_any(session, alternatives, prefix_value).subquery()
     if session.scalar(sa.select(sa.exists().where(existing.c.recipe_id.in_(visible)))):
         return alternatives
     vocabulary = set(
@@ -74,16 +74,14 @@ def prepare_search(
             exclusions.append(_matches(session, clause.text).with_only_columns(segments.c.recipe_id))
             continue
         positive.append((number, clause))
-        prefix = parsed.prefix and clause.kind == "ordinary"
-        alternatives = _alternatives(session, clause, visible, prefix)
-        if prefix and alternatives == clause.alternatives:
-            alternatives = (clause.text,)
-        elif prefix:
-            prefix = False
-        matches = _match_any(session, alternatives, prefix).where(segments.c.recipe_id.in_(visible))
+        prefix_value = clause.text if parsed.prefix else None
+        alternatives = _alternatives(session, clause, visible, prefix_value)
+        if prefix_value is not None and alternatives != clause.alternatives:
+            prefix_value = None
+        matches = _match_any(session, alternatives, prefix_value).where(segments.c.recipe_id.in_(visible))
         literal = sa.literal(1)
         if len(alternatives) > 1:
-            literal_ids = _matches(session, clause.text, prefix).with_only_columns(segments.c.recipe_id)
+            literal_ids = _match_any(session, (clause.text,), prefix_value).with_only_columns(segments.c.recipe_id)
             literal = sa.case((segments.c.recipe_id.in_(literal_ids), 1), else_=0)
         selections.append(matches.add_columns(sa.literal(number).label("clause"), literal.label("literal")))
     recipe_id = sa.cast(RecipeModel.id, sa.Text)

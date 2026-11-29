@@ -204,3 +204,28 @@ def test_common_plurals_in_multiple_concepts(unique_user: TestUser, singular: st
     assert search(unique_user, f"{singular} pasta").total == 2
     assert search(unique_user, f"{plural} pasta").total == 2
     assert search(unique_user, f"+{singular} pasta").total == 1
+
+
+def test_single_word_search_expands_plural_forms_without_expanding_their_prefixes(unique_user: TestUser) -> None:
+    for name in ("Berry Pie", "Berries Tart", "Berrywood Cake", "Berrieswood Pudding"):
+        unique_user.repos.recipes.create(
+            RecipeDraft(name=name, user_id=unique_user.user_id, group_id=unique_user.group_id)
+        )
+
+    assert {item.name for item in search(unique_user, "berry").items} == {
+        "Berry Pie",
+        "Berries Tart",
+        "Berrywood Cake",
+    }
+    assert {item.name for item in search(unique_user, "berries").items} == {
+        "Berry Pie",
+        "Berries Tart",
+        "Berrieswood Pudding",
+    }
+    assert [item.name for item in search(unique_user, "+berry").items] == ["Berry Pie"]
+    assert [item.name for item in search(unique_user, '"berries"').items] == ["Berries Tart"]
+    assert {item.name for item in search(unique_user, "-berry").items} == {
+        "Berries Tart",
+        "Berrywood Cake",
+        "Berrieswood Pudding",
+    }
