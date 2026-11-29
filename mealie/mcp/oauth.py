@@ -161,6 +161,11 @@ def _active_user(session: Session, grant: McpGrant) -> User | None:
     return user
 
 
+def _effective_scopes(issued_scopes: list[str], grant: McpGrant) -> list[str]:
+    allowed = set(json.loads(grant.scopes_json))
+    return [scope for scope in issued_scopes if scope in allowed]
+
+
 def set_mcp_enabled(session: Session, enabled: bool) -> None:
     row = session.get(McpSetting, 1)
     if row is None:
@@ -383,7 +388,15 @@ class MealieOAuthProvider(OAuthAuthorizationServerProvider[AuthorizationCode, Re
                 update={"code": authorization_code}
             )
 
-    def _issue_tokens(self, session: Session, grant: McpGrant, scopes: list[str], family_id: str) -> OAuthToken:
+    def _issue_tokens(
+        self,
+        session: Session,
+        grant: McpGrant,
+        access_scopes: list[str],
+        family_id: str,
+        *,
+        refresh_scopes: list[str] | None = None,
+    ) -> OAuthToken:
         access = secrets.token_urlsafe(48)
         refresh = secrets.token_urlsafe(48)
         now = utcnow()
@@ -394,7 +407,7 @@ class MealieOAuthProvider(OAuthAuthorizationServerProvider[AuthorizationCode, Re
                     grant_id=grant.id,
                     family_id=family_id,
                     kind="access",
-                    scopes_json=json.dumps(scopes),
+                    scopes_json=json.dumps(access_scopes),
                     expires_at=now + ACCESS_LIFETIME,
                 ),
                 McpToken(
@@ -402,7 +415,7 @@ class MealieOAuthProvider(OAuthAuthorizationServerProvider[AuthorizationCode, Re
                     grant_id=grant.id,
                     family_id=family_id,
                     kind="refresh",
-                    scopes_json=json.dumps(scopes),
+                    scopes_json=json.dumps(access_scopes if refresh_scopes is None else refresh_scopes),
                     expires_at=now + REFRESH_LIFETIME,
                 ),
             ]
@@ -412,7 +425,7 @@ class MealieOAuthProvider(OAuthAuthorizationServerProvider[AuthorizationCode, Re
             access_token=access,
             refresh_token=refresh,
             expires_in=int(ACCESS_LIFETIME.total_seconds()),
-            scope=" ".join(scopes),
+            scope=" ".join(access_scopes),
         )
 
     async def exchange_authorization_code(
@@ -458,7 +471,7 @@ class MealieOAuthProvider(OAuthAuthorizationServerProvider[AuthorizationCode, Re
             return RefreshToken(
                 token=refresh_token,
                 client_id=client.client_id,
-                scopes=json.loads(grant.scopes_json),
+                scopes=_effective_scopes(json.loads(row.scopes_json), grant),
                 expires_at=int(row.expires_at.replace(tzinfo=UTC).timestamp()),
                 resource=mcp_url(),
                 subject=str(grant.user_id),
@@ -490,10 +503,12 @@ class MealieOAuthProvider(OAuthAuthorizationServerProvider[AuthorizationCode, Re
                 raise TokenError("invalid_grant", "Grant revoked")
             if not _active_user(session, grant):
                 raise TokenError("invalid_grant", "Account unavailable")
-            # The user can change a connection's permissions in Mealie, so a refresh may
-            # pick up scopes the original token never had; it can't exceed the grant
-            if not set(scopes).issubset(json.loads(grant.scopes_json)):
-                raise TokenError("invalid_scope", "Scope not granted to this connection")
+            issued_scopes = json.loads(row.scopes_json)
+            effective_scopes = _effective_scopes(issued_scopes, grant)
+            requested_scopes = set(scopes)
+            if not requested_scopes.issubset(effective_scopes):
+                raise TokenError("invalid_scope", "Scope not available to this refresh token")
+            access_scopes = [scope for scope in effective_scopes if scope in requested_scopes]
             result = session.execute(
                 update(McpToken).where(McpToken.id == row.id, McpToken.used_at.is_(None)).values(used_at=utcnow())
             )
@@ -501,7 +516,8 @@ class MealieOAuthProvider(OAuthAuthorizationServerProvider[AuthorizationCode, Re
                 # A concurrent request rotated this token between our read and update
                 session.rollback()
                 raise TokenError("invalid_grant", "Refresh token already rotated")
-            tokens = self._issue_tokens(session, grant, scopes, row.family_id)
+            # RFC 6749 section 6 keeps the original refresh scope during rotation.
+            tokens = self._issue_tokens(session, grant, access_scopes, row.family_id, refresh_scopes=issued_scopes)
             logger.info("MCP refresh token rotated for grant %s", grant.id)
             return tokens
 
@@ -516,11 +532,10 @@ class MealieOAuthProvider(OAuthAuthorizationServerProvider[AuthorizationCode, Re
             user = _active_user(session, grant)
             if not user:
                 return None
-            # Permissions come from the grant, not the token, so edits in Connected apps apply immediately
             return AccessToken(
                 token=token,
                 client_id=grant.client_id,
-                scopes=json.loads(grant.scopes_json),
+                scopes=_effective_scopes(json.loads(row.scopes_json), grant),
                 expires_at=int(row.expires_at.replace(tzinfo=UTC).timestamp()),
                 resource=mcp_url(),
                 subject=str(user.id),

@@ -217,7 +217,24 @@ def test_native_mcp_oauth_flow_and_switch():
         assert "Read recipes" in consent.text
         # The user unticks everything except reading recipes
         form = {**_consent_form(consent.text), "scope": ["recipes:read"]}
-        assert client.post("/oauth/consent", data={**form, "csrf": "wrong", "decision": "approve"}).status_code == 403
+        for csrf in ("", "é", "wrong"):
+            invalid_form = {**form, "csrf": csrf, "decision": "approve"}
+            assert client.post("/oauth/consent", data=invalid_form).status_code == 403
+        missing_csrf = {key: value for key, value in form.items() if key != "csrf"}
+        assert client.post("/oauth/consent", data={**missing_csrf, "decision": "approve"}).status_code == 403
+        session_cookie = f"mealie.access_token={client.cookies['mealie.access_token']}".encode()
+        for csrf_cookie, csrf in (
+            (b"", form["csrf"]),
+            (b"; mealie.mcp.csrf=", ""),
+            (b"; mealie.mcp.csrf=\xe9", form["csrf"]),
+        ):
+            invalid_form = {**form, "csrf": csrf, "decision": "approve"}
+            assert (
+                client.post(
+                    "/oauth/consent", data=invalid_form, headers=[(b"cookie", session_cookie + csrf_cookie)]
+                ).status_code
+                == 403
+            )
         approval = client.post("/oauth/consent", data={**form, "decision": "approve"}, follow_redirects=False)
         assert approval.status_code == 302, approval.text
         code = parse_qs(urlsplit(approval.headers["location"]).query)["code"][0]
@@ -264,16 +281,52 @@ def test_native_mcp_oauth_flow_and_switch():
         read_grant_id = read_connection["id"]
         assert read_connection["scopes"] == ["profile:read", "recipes:read"]
 
-        # Permissions edited in Mealie apply to the client's existing token straight away
+        # Connection edits cannot expand scopes beyond those issued to the token.
         connection_url = f"/api/users/mcp/connections/{read_grant_id}"
         assert client.put(connection_url, json={"scopes": ["admin"]}, headers=mealie_auth).status_code == 400
         widened = client.put(connection_url, json={"scopes": ["recipes:read", "shopping:read"]}, headers=mealie_auth)
         assert widened.status_code == 200, widened.text
         assert widened.json()["scopes"] == ["profile:read", "recipes:read", "shopping:read"]
-        _tool_result(_tool(client, access, "list_shopping_lists"))
+        assert _tool(client, access, "list_shopping_lists").status_code == 403
+
+        read_refresh_fields = {
+            "grant_type": "refresh_token",
+            "refresh_token": tokens.json()["refresh_token"],
+            "client_id": client_id,
+            "resource": RESOURCE,
+        }
+        expanded = client.post("/oauth/token", data={**read_refresh_fields, "scope": "shopping:read"})
+        assert expanded.status_code == 400 and expanded.json()["error"] == "invalid_scope"
+
+        downscoped = client.post("/oauth/token", data={**read_refresh_fields, "scope": "profile:read"})
+        assert downscoped.status_code == 200, downscoped.text
+        assert downscoped.json()["scope"] == "profile:read"
+        downscoped_access = downscoped.json()["access_token"]
+        _tool_result(_tool(client, downscoped_access, "get_profile"))
+        assert _tool(client, downscoped_access, "search_recipes").status_code == 403
+        assert _tool(client, downscoped_access, "list_shopping_lists").status_code == 403
+
+        replacement_fields = {**read_refresh_fields, "refresh_token": downscoped.json()["refresh_token"]}
+        expanded = client.post("/oauth/token", data={**replacement_fields, "scope": "shopping:read"})
+        assert expanded.status_code == 400 and expanded.json()["error"] == "invalid_scope"
+        renewed = client.post("/oauth/token", data=replacement_fields)
+        assert renewed.status_code == 200, renewed.text
+        assert renewed.json()["scope"] == "profile:read recipes:read"
+        renewed_access = renewed.json()["access_token"]
+        _tool_result(_tool(client, renewed_access, "search_recipes"))
+        assert _tool(client, renewed_access, "list_shopping_lists").status_code == 403
+
+        # Removing a granted scope affects existing tokens and refreshes immediately.
         narrowed = client.put(connection_url, json={"scopes": []}, headers=mealie_auth)
         assert narrowed.json()["scopes"] == ["profile:read"]
         assert _tool(client, access, "search_recipes").status_code == 403
+        assert _tool(client, renewed_access, "search_recipes").status_code == 403
+        restricted_fields = {**read_refresh_fields, "refresh_token": renewed.json()["refresh_token"]}
+        restricted = client.post("/oauth/token", data={**restricted_fields, "scope": "recipes:read"})
+        assert restricted.status_code == 400 and restricted.json()["error"] == "invalid_scope"
+        restricted = client.post("/oauth/token", data=restricted_fields)
+        assert restricted.status_code == 200, restricted.text
+        assert restricted.json()["scope"] == "profile:read"
         _tool_result(_tool(client, access, "get_profile"))
         assert client.put(connection_url, json={"scopes": ["recipes:read"]}, headers=mealie_auth).status_code == 200
 

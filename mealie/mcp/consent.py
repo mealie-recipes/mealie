@@ -168,7 +168,15 @@ async def consent_decision(request: Request, session: Session = Depends(generate
         raise HTTPException(401)
     form = await request.form()
     csrf = form.get("csrf")
-    if not isinstance(csrf, str) or not secrets.compare_digest(csrf, request.cookies.get("mealie.mcp.csrf", "")):
+    csrf_cookie = request.cookies.get("mealie.mcp.csrf", "")
+    if (
+        not isinstance(csrf, str)
+        or not csrf
+        or not csrf.isascii()
+        or not csrf_cookie
+        or not csrf_cookie.isascii()
+        or not secrets.compare_digest(csrf, csrf_cookie)
+    ):
         raise HTTPException(403, "Invalid consent form")
     request_secret = form.get("request")
     if not isinstance(request_secret, str):
