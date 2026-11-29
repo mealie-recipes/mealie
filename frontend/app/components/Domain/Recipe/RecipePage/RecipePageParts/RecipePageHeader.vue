@@ -23,6 +23,13 @@
       @delete="$emit('delete')"
       @print="printRecipe"
     />
+    <RecipePhotos
+      v-if="!isEditMode"
+      :recipe-id="recipe.id"
+      :assets="recipe.assets"
+      :hero-image-url="recipe.image ? recipeImageUrl : undefined"
+      :hero-image-alt="recipe.name"
+    />
   </div>
 </template>
 
@@ -31,6 +38,7 @@ import { useLoggedInState } from "~/composables/use-logged-in-state";
 import { useRecipePermissions } from "~/composables/recipes";
 import RecipePageInfoCard from "~/components/Domain/Recipe/RecipePage/RecipePageParts/RecipePageInfoCard.vue";
 import RecipeActionMenu from "~/components/Domain/Recipe/RecipeActionMenu.vue";
+import RecipePhotos from "~/components/Domain/Recipe/RecipePhotos.vue";
 import { useStaticRoutes, useUserApi } from "~/composables/api";
 import type { HouseholdSummary } from "~/lib/api/types/household";
 import type { Recipe } from "~/lib/api/types/recipe";

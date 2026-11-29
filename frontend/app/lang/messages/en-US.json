@@ -473,6 +473,10 @@
     "an-error-occurred": "An error occurred"
   },
   "recipe": {
+    "photos": "Photos",
+    "view-photo": "View photo: {name}",
+    "previous-image": "Previous image",
+    "next-image": "Next image",
     "step-duration-minutes": "Duration (minutes)",
     "step-duration-saved": "Saved duration: {duration}. Editing this field replaces it with whole minutes.",
     "step-duration-placeholder": "Minutes",
