@@ -5,7 +5,7 @@
     <AppHeader>
       <v-btn
         icon
-        @click.stop="sidebar = !sidebar"
+        @click.stop="toggleSidebar"
       >
         <v-icon> {{ $globals.icons.menu }}</v-icon>
       </v-btn>
@@ -39,7 +39,7 @@ import { useGlobalI18n } from "~/composables/use-global-i18n";
 const i18n = useGlobalI18n();
 const { $globals } = useNuxtApp();
 
-const sidebar = useSidebarState();
+const { sidebar, toggleSidebar } = useSidebarState();
 
 const topLinks: SidebarLinks = [
   {

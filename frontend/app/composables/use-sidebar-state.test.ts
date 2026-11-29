@@ -22,19 +22,18 @@ describe("useSidebarState", () => {
   afterEach(() => vi.unstubAllGlobals());
 
   test("uses screen size when there is no saved preference", () => {
-    expect(useSidebarState().value).toBe(true);
+    expect(useSidebarState().sidebar.value).toBe(true);
 
     mocks.largeScreen = false;
-    expect(useSidebarState().value).toBe(false);
+    expect(useSidebarState().sidebar.value).toBe(false);
   });
 
   test.each([true, false])("restores saved preference %s as a boolean without a URL override", async (saved) => {
-    const sidebar = useSidebarState();
-    sidebar.value = saved;
+    localStorage.setItem("sidebar-open", String(saved));
     await nextTick();
 
     expect(localStorage.getItem("sidebar-open")).toBe(String(saved));
-    expect(useSidebarState().value).toBe(saved);
+    expect(useSidebarState().sidebar.value).toBe(saved);
   });
 
   test.each([
@@ -44,13 +43,13 @@ describe("useSidebarState", () => {
     localStorage.setItem("sidebar-open", JSON.stringify(saved));
     mocks.sidebarQuery.value = query;
 
-    expect(useSidebarState().value).toBe(expected);
+    expect(useSidebarState().sidebar.value).toBe(expected);
   });
 
   test("updates the URL and storage when toggled with an explicit URL parameter", async () => {
     mocks.sidebarQuery.value = "false";
-    const sidebar = useSidebarState();
-    sidebar.value = true;
+    const { toggleSidebar } = useSidebarState();
+    toggleSidebar();
     await nextTick();
 
     expect(mocks.sidebarQuery.value).toBe("true");

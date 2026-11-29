@@ -28,18 +28,21 @@ export function useSidebarState() {
       return preference.value ?? true;
     },
     set: (value: boolean) => {
-      if (display.lgAndUp.value) {
-        preference.value = value;
-      }
-      else {
-        // Vuetify updates the temporary drawer during route and breakpoint changes.
-        drawerState.value = value;
-      }
-      if (sidebarQuery.value === "true" || sidebarQuery.value === "false") {
-        sidebarQuery.value = String(value);
-      }
+      // Vuetify can update the model during route and breakpoint changes.
+      drawerState.value = value;
     },
   });
 
-  return sidebar;
+  function toggleSidebar() {
+    const value = !sidebar.value;
+    sidebar.value = value;
+    if (display.lgAndUp.value) {
+      preference.value = value;
+    }
+    if (sidebarQuery.value === "true" || sidebarQuery.value === "false") {
+      sidebarQuery.value = String(value);
+    }
+  }
+
+  return { sidebar, toggleSidebar };
 }

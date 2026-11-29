@@ -5,7 +5,7 @@
     <AppHeader>
       <v-btn
         icon
-        @click.stop="sidebar = !sidebar"
+        @click.stop="toggleSidebar"
       >
         <v-icon> {{ $globals.icons.menu }}</v-icon>
       </v-btn>
@@ -134,7 +134,7 @@ const cookbooks = computed(() => {
 
 const showAIImport = computed(() => group.value?.aiProviderSettings?.aiEnabled);
 
-const sidebar = useSidebarState();
+const { sidebar, toggleSidebar } = useSidebarState();
 
 function cookbookAsLink(cookbook: CookBookOut): SideBarLink {
   return {
