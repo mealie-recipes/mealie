@@ -225,12 +225,14 @@ function createRecipeExplorerSearchState(groupSlug: ComputedRef<string>): Recipe
   async function search() {
     const oldQueryValueString = JSON.stringify(passedQuery.value);
     const newQueryValue = calcPassedQuery();
-    const newQueryValueString = JSON.stringify(newQueryValue);
-    if (oldQueryValueString === newQueryValueString && state.value.orderBy !== "random") {
+    const resultsChanged = oldQueryValueString !== JSON.stringify(newQueryValue) || state.value.orderBy === "random";
+    const autoChanged = state.value.auto !== (router.currentRoute.value.query.auto !== "false");
+    if (!resultsChanged && !autoChanged) {
       return;
     }
-
-    passedQuery.value = newQueryValue;
+    if (resultsChanged) {
+      passedQuery.value = newQueryValue;
+    }
     const query = {
       favoritesOnly: isOwnGroup.value && state.value.favoritesOnly ? "true" : undefined,
       orderBy: state.value.orderBy,
@@ -425,7 +427,13 @@ function createRecipeExplorerSearchState(groupSlug: ComputedRef<string>): Recipe
     }
 
     await hydrateSearch();
-    await search();
+    const query = router.currentRoute.value.query;
+    const { orderBy, orderDirection } = state.value;
+    if (query.orderBy !== orderBy || query.orderDirection !== orderDirection) {
+      await router.replace({ query: { ...query, orderBy, orderDirection } });
+    }
+    passedQuery.value = calcPassedQuery();
+    searchQuery.value.recipe = JSON.stringify(router.currentRoute.value.query);
     state.value.ready = true;
   }
 

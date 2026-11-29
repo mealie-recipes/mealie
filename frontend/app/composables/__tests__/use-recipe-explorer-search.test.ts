@@ -24,15 +24,18 @@ let scope: ReturnType<typeof effectScope>;
 let route: { query: Record<string, unknown> };
 let search: ReturnType<typeof useRecipeExplorerSearch>;
 let push: ReturnType<typeof vi.fn>;
+let replaceRoute: ReturnType<typeof vi.fn>;
 
 beforeEach(() => {
   context.own = true;
   savedSearch.value.recipe = "";
   route = reactive({ query: {} });
-  push = vi.fn(async ({ query }) => { route.query = query; await nextTick(); });
+  const navigate = async ({ query }: { query: Record<string, unknown> }) => { route.query = query; await nextTick(); };
+  push = vi.fn(navigate);
+  replaceRoute = vi.fn(navigate);
   vi.stubGlobal("useMealieAuth", () => ({ user: ref({ id: "me", groupSlug: "home" }) }));
   vi.stubGlobal("useRoute", () => route);
-  vi.stubGlobal("useRouter", () => ({ currentRoute: ref(route), push, replace: push }));
+  vi.stubGlobal("useRouter", () => ({ currentRoute: ref(route), push, replace: replaceRoute }));
   scope = effectScope();
 });
 afterEach(() => {
@@ -85,6 +88,41 @@ describe("recipe explorer search", () => {
     expect(search.state.value.auto).toBe(true);
     expect(search.passedQueryWithSeed.value.orderBy).toBe("name");
     expect(JSON.parse(savedSearch.value.recipe)).toEqual(route.query);
+  });
+
+  test("restores the original sort after navigating back to an initially bare URL", async () => {
+    create();
+    await search.initialize();
+    const initialQuery = { ...route.query };
+    expect(replaceRoute).toHaveBeenCalledWith({ query: { orderBy: "created_at", orderDirection: "desc" } });
+    expect(push).not.toHaveBeenCalled();
+
+    search.setOrderBy("name");
+    await search.search();
+    const nextQuery = { ...route.query };
+    expect(nextQuery.orderBy).toBe("name");
+
+    route.query = initialQuery;
+    await flushHistory();
+    expect(search.state.value.orderBy).toBe("created_at");
+    expect(search.passedQueryWithSeed.value.orderDirection).toBe("desc");
+
+    route.query = nextQuery;
+    await flushHistory();
+    expect(search.passedQueryWithSeed.value.orderBy).toBe("name");
+  });
+
+  test("saves manual search in the URL without changing the recipe query", async () => {
+    create();
+    await search.initialize();
+    const results = search.passedQueryWithSeed.value;
+
+    search.state.value.auto = false;
+    await search.search();
+
+    expect(route.query.auto).toBe("false");
+    expect(JSON.parse(savedSearch.value.recipe).auto).toBe("false");
+    expect(search.passedQueryWithSeed.value).toBe(results);
   });
 
   test("restores the persisted filters when the URL has no query", async () => {
