@@ -11,7 +11,7 @@ vi.mock("~/composables/store", () => {
 const context = vi.hoisted(() => ({ own: true }));
 vi.mock("~/composables/use-logged-in-state", () => ({ useLoggedInState: () => ({ isOwnGroup: { value: context.own } }) }));
 vi.mock("~/composables/use-users/preferences", () => ({
-  useUserSearchQuerySession: () => ref({ recipe: "" }),
+  useUserSearchQuery: () => savedSearch,
   useUserSortPreferences: () => ref({ orderBy: "created_at", orderDirection: "desc" }),
 }));
 vi.mock("vue-i18n", async original => ({
@@ -19,6 +19,7 @@ vi.mock("vue-i18n", async original => ({
   useI18n: () => ({ t: (key: string) => key }),
 }));
 
+const savedSearch = ref({ recipe: "" });
 let scope: ReturnType<typeof effectScope>;
 let route: { query: Record<string, unknown> };
 let search: ReturnType<typeof useRecipeExplorerSearch>;
@@ -26,6 +27,7 @@ let push: ReturnType<typeof vi.fn>;
 
 beforeEach(() => {
   context.own = true;
+  savedSearch.value.recipe = "";
   route = reactive({ query: {} });
   push = vi.fn(async ({ query }) => { route.query = query; await nextTick(); });
   vi.stubGlobal("useMealieAuth", () => ({ user: ref({ id: "me", groupSlug: "home" }) }));
@@ -61,6 +63,7 @@ describe("recipe explorer search", () => {
     expect(search.passedQueryWithSeed.value.search).toBe("pork");
     expect(search.passedQueryWithSeed.value.queryFilter).toBe("favoritedBy.id = \"me\"");
     expect(route.query.favoritesOnly).toBe("true");
+    expect(JSON.parse(savedSearch.value.recipe).favoritesOnly).toBe("true");
     search.clearFilters();
     expect(search.state.value.search).toBe("pork");
     await search.search();
@@ -81,6 +84,27 @@ describe("recipe explorer search", () => {
     expect(search.state.value.favoritesOnly).toBe(false);
     expect(search.state.value.auto).toBe(true);
     expect(search.passedQueryWithSeed.value.orderBy).toBe("name");
+    expect(JSON.parse(savedSearch.value.recipe)).toEqual(route.query);
+  });
+
+  test("restores the persisted filters when the URL has no query", async () => {
+    savedSearch.value.recipe = JSON.stringify({
+      search: "lettuce",
+      favoritesOnly: "true",
+      orderBy: "rating",
+      orderDirection: "asc",
+      auto: "false",
+    });
+    create();
+    await search.initialize();
+    expect(search.state.value.favoritesOnly).toBe(true);
+    expect(search.state.value.auto).toBe(false);
+    expect(search.passedQueryWithSeed.value).toMatchObject({
+      search: "lettuce",
+      queryFilter: "favoritedBy.id = \"me\"",
+      orderBy: "rating",
+      orderDirection: "asc",
+    });
   });
 
   test("honors manual search and resets the search and filters", async () => {
