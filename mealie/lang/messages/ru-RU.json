@@ -38,6 +38,8 @@
         "import-errors": {
             "ai-not-enabled": "ИИ сервисы выключены",
             "ai-request-failed": "Провайдер ИИ не смог выполнить запрос. Пожалуйста, попробуйте еще раз",
+            "document-too-many-images": "{filename} has too many images to process (more than {max_images}).",
+            "document-unreadable": "Couldn't read {filename}. It may be empty, damaged or password protected, or contain no text.",
             "image-provider-not-enabled": "ИИ службы изображений выключены",
             "invalid-mealie-export": "Похоже, это рецепт, экспортированный из Mealie, но его не удалось импортировать",
             "no-recipe-found": "Рецепт не найден в указанном источнике",

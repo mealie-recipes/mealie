@@ -38,6 +38,8 @@
         "import-errors": {
             "ai-not-enabled": "I servizi AI non sono attivi",
             "ai-request-failed": "Il provider AI non è riuscito a completare la richiesta. Riprova",
+            "document-too-many-images": "{filename} has too many images to process (more than {max_images}).",
+            "document-unreadable": "Couldn't read {filename}. It may be empty, damaged or password protected, or contain no text.",
             "image-provider-not-enabled": "I servizi AI per le immagini non sono attivi",
             "invalid-mealie-export": "Sembra una ricetta esportata da Mealie, ma non è stato possibile importarla",
             "no-recipe-found": "Nessuna ricetta trovata nella fonte indicata",

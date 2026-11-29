@@ -53,6 +53,12 @@
         "description": "",
         "abbreviation": "sl"
     },
+    "deciliter": {
+        "name": "deciliter",
+        "plural_name": "deciliters",
+        "description": "",
+        "abbreviation": "dl"
+    },
     "liter": {
         "name": "líter",
         "plural_name": "lítrar",

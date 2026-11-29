@@ -136,7 +136,7 @@
     "units": "Einheiten",
     "back": "Zurück",
     "next": "Weiter",
-    "previous": "Previous",
+    "previous": "Zurück",
     "start": "Starten",
     "toggle-view": "Ansicht wechseln",
     "date": "Datum",
@@ -417,17 +417,17 @@
       "title": "Chowdown"
     },
     "nextcloud": {
-      "description": "Übertrage Daten aus einer Nextcloud Cookbook Instanz",
+      "description": "Übertrage Daten aus einer Nextcloud-Cookbook-Instanz",
       "description-long": "Nextcloud-Rezepte können aus einer Zip-Datei importiert werden, die die in Nextcloud gespeicherten Daten enthält. Vergleiche die Beispiel-Ordnerstruktur unten, um sicherzustellen, dass deine Rezepte importiert werden können.",
       "title": "Nextcloud Cookbook"
     },
     "copymethat": {
       "description-long": "Mealie kann Rezepte aus Copy Me That importieren. Exportiere deine Rezepte im HTML-Format und lade dann unten die .zip-Datei hoch.",
-      "title": "Kopiere mir diesen Rezept-Manager"
+      "title": "Copy Me That Recipe Manager"
     },
     "paprika": {
       "description-long": "Mealie kann Rezepte aus der Paprika-App importieren. Exportiere deine Rezepte in Paprika, ändere die Endung der Export-Datei in .zip und lade sie unten hoch.",
-      "title": "Paprika Rezept-Manager"
+      "title": "Paprika Recipe Manager"
     },
     "mealie-pre-v1": {
       "description-long": "Mealie kann Rezepte aus Mealie-Versionen vor v1.0 importieren. Exportiere deine Rezepte aus der alten Instanz und lade die Zip-Datei unten hoch. Beachte, dass aus dem Export nur Rezepte importiert werden können. Das gilt nur für Instanzen älter als v1.0. Eine Sicherung ab v1.0 solltest du über die Sicherungsfunktion wiederherstellen.",
@@ -435,10 +435,10 @@
     },
     "tandoor": {
       "description-long": "Mealie kann Rezepte aus Tandoor importieren. Exportiere deine Daten im Format „Default“ und lade dann unten die .zip-Datei hoch.",
-      "title": "Tandoor Rezepte"
+      "title": "Tandoor Recipes"
     },
     "cookn": {
-      "description-long": "Mealie kann Rezepte von DVO Cook'n X3 importieren. Exportiere ein Kochbuch oder ein Menü im \"Cook'n\"-Format, benenne die Export-Erweiterung in .zip um, dann lade die .zip unten hoch.",
+      "description-long": "Mealie kann Rezepte aus DVO Cook’n X3 importieren. Exportiere ein Kochbuch oder ein Menü im Format „Cook’n“, ändere die Endung der Export-Datei in .zip und lade dann unten die .zip-Datei hoch.",
       "title": "DVO Cook'n X3"
     },
     "recipe-data-migrations": "Rezeptdatenmigration",
@@ -450,7 +450,7 @@
     "recipe-2": "Rezept 2",
     "plantoeat": {
       "title": "Plan to Eat",
-      "description-long": "Mealie kann Rezepte von Plan to Eat importieren."
+      "description-long": "Mealie kann Rezepte aus Plan to Eat importieren. Lade ein ZIP-Archiv oder eine CSV- oder TXT-Datei hoch, die du aus Plan to Eat exportiert hast."
     },
     "myrecipebox": {
       "title": "My Recipe Box",
@@ -490,7 +490,7 @@
   },
   "recipe": {
     "download-pdf": "PDF herunterladen",
-    "preparing-pdf": "PDF wird erstellt…",
+    "preparing-pdf": "PDF wird erstellt...",
     "step-duration-minutes": "Dauer (Minuten)",
     "step-duration-saved": "Gespeicherte Dauer: {duration}. Das Bearbeiten dieses Feldes ersetzt es durch ganze Minuten.",
     "step-duration-placeholder": "Minuten",
@@ -626,17 +626,21 @@
     "looking-for-migrations": "Suchst du nach Migrationen?",
     "import-with-url": "Aus URL importieren",
     "import-with-ai": "Mit KI importieren",
-    "import-with-ai-description": "Erstelle mit KI ein Rezept aus fast allem. Gib einen Link an, lade Fotos eines Rezepts hoch, füge ein Rezept als Text, HTML oder JSON ein oder kombiniere diese Möglichkeiten. Alles, was du angibst, wird zusammen als ein einziges Rezept gelesen.",
+    "import-with-ai-description": "Erstelle mit KI ein Rezept aus fast allem. Gib einen Link an, lade Fotos eines Rezepts oder ein Dokument hoch, füge ein Rezept als Text, HTML oder JSON ein oder kombiniere diese Möglichkeiten. Alles, was du angibst, wird zusammen als ein einziges Rezept gelesen.",
     "import-with-ai-subtitle": "Aus Texten, Fotos oder URL importieren",
     "import-with-ai-video-description": "Du kannst Rezepte auch aus Videos importieren, zum Beispiel von Instagram oder YouTube. Füge einfach die Video-URL ein, und Mealie transkribiert den Inhalt zusammen mit allen weiteren Informationen, die du angibst.",
     "import-with-ai-without-ai-question": "Möchtest du ein Rezept ohne KI erstellen?",
-    "import-with-ai-use-url-import": "Benutze den URL Importer",
+    "import-with-ai-use-url-import": "Benutze den URL-Import",
     "import-with-ai-url-hint": "Optional. Wird als Quelle des Rezepts gespeichert. Videos werden transkribiert; andere Seiten werden anhand ihres Inhalts ausgelesen.",
     "import-with-ai-content": "Rezepttext, HTML, JSON oder Notizen",
     "import-with-ai-content-hint": "Optional. Füge ein Rezept oder den Inhalt einer Seite ein, die Mealie nicht erreichen kann. Wird mit allen anderen Angaben kombiniert, sodass du das Feld auch für Notizen nutzen kannst – etwa für den Namen des Rezepts oder eine Korrektur.",
     "import-with-ai-provider-required": "Um Rezepte mit KI zu importieren, konfiguriere einen Standard-Anbieter in den KI-Einstellungen deiner Gruppe.",
     "import-with-ai-image-provider-required": "Um Rezepte aus Fotos zu erstellen, konfiguriere einen Bild-Anbieter in den KI-Einstellungen deiner Gruppe.",
     "import-with-ai-error-details": "Die KI konnte aus deinen Angaben kein Rezept erstellen. Überprüfe, ob ein Rezept enthalten ist, und versuche es erneut.",
+    "import-with-ai-upload-files": "Dateien hochladen",
+    "import-with-ai-upload-files-hint": "Optional. Lade Fotos oder Dokumente eines Rezepts hoch.",
+    "import-with-ai-unsupported-file": "{name} hat kein unterstütztes Format. Wandle die Datei in .docx um oder verwende eine andere Datei.",
+    "import-with-ai-unsupported-file-generic": "{name} hat kein unterstütztes Format.",
     "create-new-organizers": "Neue Organizer erstellen",
     "create-new-organizers-hint": "Schlagwörter, Kategorien und Utensilien aus dem Rezept werden immer mit deinen bestehenden abgeglichen. Aktiviere diese Option, um fehlende neu zu erstellen.",
     "create-recipe": "Rezept erstellen",
@@ -645,7 +649,7 @@
     "import-with-zip": "Aus .zip importieren",
     "crop-and-rotate-the-image": "Beschneide und drehe das Bild so, dass nur der Text zu sehen ist und die Ausrichtung stimmt.",
     "should-translate-description": "Übersetze das Rezept in meine Sprache",
-    "bulk-url-import": "URL Massenimport",
+    "bulk-url-import": "URL-Massenimport",
     "debug-scraper": "Debug-Scraper",
     "create-a-recipe-by-providing-the-name-all-recipes-must-have-unique-names": "Erstelle ein Rezept, indem du den Namen angibst. Alle Rezepte müssen eindeutige Namen haben.",
     "new-recipe-names-must-be-unique": "Neue Rezeptnamen müssen eindeutig sein",
@@ -653,7 +657,7 @@
     "scrape-recipe-description": "Importiere ein Rezept mit der URL. Gib die URL für die Seite an, die du importieren möchtest und Mealie wird versuchen, das Rezept von dieser Seite einzulesen und deiner Sammlung hinzuzufügen.",
     "scrape-recipe-description-transcription": "Du kannst auch die URL eines Videos angeben. Mealie versucht dann, es in ein Rezept zu transkribieren.",
     "scrape-recipe-have-a-lot-of-recipes": "Hast du viele Rezepte, die du auf einmal einlesen willst?",
-    "scrape-recipe-suggest-bulk-importer": "Probiere den Massenimporter aus",
+    "scrape-recipe-suggest-bulk-importer": "Probiere den Massenimport aus",
     "scrape-recipe-have-ai-read-the-page": "Soll die KI die Website auslesen?",
     "import-from-html-or-json-have-ai-read-it": "Soll die KI deine Daten auslesen?",
     "scrape-recipe-have-raw-html-or-json-data": "Hast du HTML- oder JSON-Daten?",
@@ -671,7 +675,7 @@
     "json-import-format-description-colon": "Um mit JSON zu importieren, muss die Datei in einem gültigen Format vorliegen:",
     "json-editor": "JSON-Editor",
     "zip-files-must-have-been-exported-from-mealie": ".zip-Dateien müssen aus Mealie exportiert worden sein",
-    "recipe-bulk-importer": "Rezepte Massenimport",
+    "recipe-bulk-importer": "Rezept-Massenimport",
     "recipe-bulk-importer-description": "Mit dem Massenimport kannst du mehrere Rezepte auf einmal importieren, indem die Webseiten nacheinander im Hintergrund bearbeitet werden. Das kann sinnvoll sein, wenn du Mealie erstmalig einrichtest oder wenn du eine große Zahl von Rezepten importieren möchtest.",
     "set-categories-and-tags": "Kategorien und Schlagworte festlegen",
     "bulk-imports": "Massenimporte",
@@ -706,9 +710,9 @@
       "dont-show-again": "Nicht wieder anzeigen",
       "try-again-with-parser": "Mit {parser} erneut versuchen",
       "natural-language-processor": "Natürliche Sprachverarbeitung",
-      "natural-language-processor-english-only": "Der Natural Language Processor wurde mit englischen Rezepten trainiert. Bei Rezepten in anderen Sprachen erkennt er in der Regel zwar die Menge, jedoch nicht die Einheit, sodass der Brute Parser oder der KI Parser meist bessere Ergebnisse liefern.",
+      "natural-language-processor-english-only": "Der Natural Language Processor wurde mit englischen Rezepten trainiert. Bei Rezepten in anderen Sprachen erkennt er in der Regel zwar die Menge, jedoch nicht die Einheit, sodass der Brute-Parser oder der KI-Parser meist bessere Ergebnisse liefert.",
       "brute-parser": "Brute-Parser",
-      "ai-parser": "KI Parser",
+      "ai-parser": "KI-Parser",
       "missing-unit": "Fehlende Einheit erstellen: {unit}",
       "missing-food": "Fehlendes Lebensmittel erstellen: {food}",
       "this-unit-could-not-be-parsed-automatically": "Diese Einheit konnte nicht automatisch analysiert werden",
@@ -770,7 +774,7 @@
     "type-to-search": "Suchbegriff eingeben..."
   },
   "settings": {
-    "admin-settings": "Admin Einstellungen",
+    "admin-settings": "Admin-Einstellungen",
     "backup": {
       "backup-created": "Sicherung erfolgreich erstellt",
       "backup-deleted": "Sicherung gelöscht",
@@ -812,7 +816,7 @@
       "create-an-api-token": "Erstelle ein API-Token",
       "token-name": "Token-Name",
       "generate": "Erzeugen",
-      "you-have-token-count": "Du hast keine aktiven Token.|Du hast einen aktiven Token.|Du hast {count} aktive Token."
+      "you-have-token-count": "Du hast keine aktiven Token.|Du hast ein aktives Token.|Du hast {count} aktive Token."
     },
     "webhooks": {
       "webhook-url": "Webhook-URL",
@@ -847,6 +851,8 @@
     "auth-provider-disabled-text": "Zum aktivieren, setze {envVar} auf true.",
     "auth-provider-error-text": "Es sind nicht alle {provider}-Werte konfiguriert. Wenn du keine {provider}-Authentifizierung benutzt, kannst du das ignorieren.",
     "auth-provider-success-text": "Alle erforderlichen {provider}-Variablen sind hinterlegt.",
+    "reverse-proxy": "Reverse-Proxy",
+    "reverse-proxy-authentication": "Reverse-Proxy-Authentifizierung",
     "build": "Build",
     "recipe-scraper-version": "Rezept-Scraper-Version",
     "site-statistics": "Seitenstatistiken",
@@ -1081,7 +1087,7 @@
       "recipe-data-description": "Verwende diesen Bereich, um die mit deinen Rezepten verbundenen Daten zu verwalten. Du kannst mehrere Massenaktionen für deine Rezepte ausführen, zum Beispiel Exportieren, Löschen und Zuweisen von Kategorien.",
       "recipe-columns": "Rezept-Spalten",
       "data-exports-description": "In diesem Bereich findest du die Links zu verfügbaren Exporten, die zum Herunterladen bereit sind. Diese Exporte verfallen nach einiger Zeit, deshalb lade sie herunter, solange sie noch verfügbar sind.",
-      "data-exports": "Daten Exporte",
+      "data-exports": "Datenexporte",
       "tag": "Schlagwort",
       "categorize": "Kategorisieren",
       "update-settings": "Einstellungen aktualisieren",
@@ -1113,9 +1119,9 @@
     "combine": "Zusammenführen",
     "delete-unused": "Ungenutzte löschen",
     "delete-unused-more": "+ {count} weitere",
-    "associated-recipes": "Associated Recipes",
-    "load-recipes-failed": "Failed to load recipes.",
-    "retry": "Retry",
+    "associated-recipes": "Zugehörige Rezepte",
+    "load-recipes-failed": "Rezepte konnten nicht geladen werden.",
+    "retry": "Erneut versuchen",
     "recipe-count": "Anzahl Rezepte",
     "categories": {
       "edit-category": "Kategorie bearbeiten",
@@ -1195,7 +1201,7 @@
     "quantity-label-abbreviated": "Anz."
   },
   "markdown-editor": {
-    "preview-markdown-button-label": "Markdown Vorschau"
+    "preview-markdown-button-label": "Markdown-Vorschau"
   },
   "demo": {
     "info_message_with_version": "Dies ist eine Demo für Version: {version}"
@@ -1230,9 +1236,9 @@
     "mainentance": {
       "actions-title": "Aktionen"
     },
-    "ingredients-natural-language-processor": "Zutaten Natural Language Processor",
+    "ingredients-natural-language-processor": "Natural Language Processor für Zutaten",
     "ingredients-natural-language-processor-explanation": "Mealie verwendet Conditional Random Fields (CRFs), um Zutaten zu analysieren und zu verarbeiten. Das für Zutaten verwendete Modell basiert auf über 100.000 Zutaten aus einem von der New York Times zusammengestellten Datensatz. Beachte, dass das Modell nur in Englisch trainiert wurde, deshalb können die Ergebnisse bei der Verwendung anderer Sprachen abweichen. Diese Seite ist eine Spielwiese zum Testen des Modells.",
-    "ingredients-natural-language-processor-explanation-2": "Es ist nicht perfekt, aber es erzeugt meist sehr gute Ergebnisse und ist ein guter Anfang, um Zutaten manuell den einzelnen Feldern zuzuordnen. Alternativ kannst du auch den \"Brute\" Prozessor benutzen, der eine Musterabgleich-Technik verwendet, um Zutaten zu identifizieren.",
+    "ingredients-natural-language-processor-explanation-2": "Es ist nicht perfekt, aber es erzeugt meist sehr gute Ergebnisse und ist ein guter Anfang, um Zutaten manuell den einzelnen Feldern zuzuordnen. Alternativ kannst du auch den „Brute“-Prozessor benutzen, der eine Musterabgleich-Technik verwendet, um Zutaten zu identifizieren.",
     "nlp": "NLP",
     "brute": "Brute",
     "ai-providers": "KI-Anbieter",
@@ -1272,7 +1278,7 @@
     "personal-description": "Das sind deine persönlichen Einstellungen. Änderungen hier wirken sich nicht auf andere Benutzer aus.",
     "user-settings": "Benutzereinstellungen",
     "user-settings-description": "Verwalte deine Einstellungen, ändere dein Passwort und aktualisiere deine E-Mail-Adresse.",
-    "api-tokens-description": "Verwalte deine API Token für den Zugriff von externen Anwendungen.",
+    "api-tokens-description": "Verwalte deine API-Token für den Zugriff durch externe Anwendungen.",
     "group-description": "Diese Einstellungen betreffen deine Gruppe. Änderungen wirken sich auf die gesamte Gruppe aus!",
     "group-settings": "Gruppen-Einstellungen",
     "group-settings-description": "Verwalte deine allgemeinen Gruppeneinstellungen wie Essenspläne und Privatsphäre.",
