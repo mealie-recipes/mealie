@@ -41,6 +41,7 @@ interface RecipeExplorerSearchState {
   selectedTools: Ref<ToolOut[]>;
   passedQueryWithSeed: ComputedRef<RecipeSearchQuery & { _searchSeed: string }>;
   search: () => Promise<void>;
+  setAutoSearch: (auto: boolean) => Promise<void>;
   reset: () => void;
   clearFilters: () => void;
   toggleOrderDirection: () => void;
@@ -57,6 +58,7 @@ function createRecipeExplorerSearchState(groupSlug: ComputedRef<string>): Recipe
   const auth = useMealieAuth();
   let hydrating = false;
   let updatingRoute = false;
+  let routeUpdate = Promise.resolve();
   const router = useRouter();
   const route = useRoute();
 
@@ -252,14 +254,30 @@ function createRecipeExplorerSearchState(groupSlug: ComputedRef<string>): Recipe
         requireAllFoods: passedQuery.value.requireAllFoods ? "true" : undefined,
       },
     };
-    updatingRoute = true;
-    try {
-      await router.push({ query });
-    }
-    finally {
-      updatingRoute = false;
-    }
-    searchQuery.value.recipe = JSON.stringify(query);
+    await pushSearchRoute(() => ({ query }));
+  }
+
+  function pushSearchRoute(location: () => Parameters<typeof router.push>[0]) {
+    const update = routeUpdate.then(async () => {
+      updatingRoute = true;
+      try {
+        await router.push(location());
+        searchQuery.value.recipe = JSON.stringify(router.currentRoute.value.query);
+      }
+      finally {
+        updatingRoute = false;
+      }
+    });
+    routeUpdate = update.catch(() => undefined);
+    return update;
+  }
+
+  async function setAutoSearch(auto: boolean) {
+    if (state.value.auto === auto) return;
+    state.value.auto = auto;
+    await pushSearchRoute(() => ({
+      query: { ...router.currentRoute.value.query, auto: auto ? undefined : "false" },
+    }));
   }
 
   function filterItems(item: CategoryOut | TagOut | ToolOut, urlPrefix: string) {
@@ -493,6 +511,7 @@ function createRecipeExplorerSearchState(groupSlug: ComputedRef<string>): Recipe
 
     // Methods
     search,
+    setAutoSearch,
     reset,
     clearFilters,
     toggleOrderDirection,

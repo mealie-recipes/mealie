@@ -112,17 +112,34 @@ describe("recipe explorer search", () => {
     expect(search.passedQueryWithSeed.value.orderBy).toBe("name");
   });
 
-  test("saves manual search in the URL without changing the recipe query", async () => {
+  test("saves both Auto Search choices without applying draft filters", async () => {
+    route.query = { search: "lettuce" };
     create();
     await search.initialize();
     const results = search.passedQueryWithSeed.value;
+    search.state.value.search = "pork";
 
-    search.state.value.auto = false;
-    await search.search();
-
-    expect(route.query.auto).toBe("false");
+    await search.setAutoSearch(false);
+    expect(route.query).toMatchObject({ auto: "false", search: "lettuce" });
     expect(JSON.parse(savedSearch.value.recipe).auto).toBe("false");
     expect(search.passedQueryWithSeed.value).toBe(results);
+
+    await search.setAutoSearch(true);
+    expect(route.query.auto).toBeUndefined();
+    expect(JSON.parse(savedSearch.value.recipe).auto).toBeUndefined();
+    expect(search.passedQueryWithSeed.value).toBe(results);
+    expect(search.state.value.search).toBe("pork");
+  });
+
+  test("keeps the applied search when the mode changes during navigation", async () => {
+    create();
+    await search.initialize();
+
+    search.state.value.search = "pork";
+    await Promise.all([search.search(), search.setAutoSearch(false)]);
+
+    expect(route.query).toMatchObject({ auto: "false", search: "pork" });
+    expect(search.passedQueryWithSeed.value.search).toBe("pork");
   });
 
   test("restores the persisted filters when the URL has no query", async () => {

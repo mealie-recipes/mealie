@@ -95,10 +95,11 @@
             <v-card>
               <v-card-text>
                 <v-switch
-                  v-model="state.auto"
+                  :model-value="state.auto"
                   :label="$t('search.auto-search')"
                   single-line
                   color="primary"
+                  @update:model-value="setAutoSearch($event === true)"
                 />
                 <v-btn
                   block
@@ -163,6 +164,7 @@ const {
   state,
   passedQueryWithSeed,
   search,
+  setAutoSearch,
   reset,
   clearFilters,
   setOrderBy,
