@@ -38,6 +38,8 @@
         "import-errors": {
             "ai-not-enabled": "AI-tjänster är inte aktiverade",
             "ai-request-failed": "AI-leverantören kunde inte slutföra begäran. Försök igen",
+            "document-too-many-images": "{filename} has too many images to process (more than {max_images}).",
+            "document-unreadable": "Couldn't read {filename}. It may be empty, damaged or password protected, or contain no text.",
             "image-provider-not-enabled": "AI-bildtjänster är inte aktiverade",
             "invalid-mealie-export": "Det här ser ut som ett recept som exporterats från Mealie, men det gick inte att importera",
             "no-recipe-found": "Inget recept hittades i den angivna källan",
