@@ -345,6 +345,8 @@
     "numberOfDays-label": "Default Days",
     "weeks": "Weeks",
     "days": "Days",
+    "month": "Month",
+    "open-week": "Open this week",
     "week-meals-hidden": "No meals planned for the week | One meal planned for the week, switch to Weeks to see it | {count} meals planned for the week, switch to Weeks to see them",
     "numberOfWeeksPast-hint": "Number of weeks in the past on page load",
     "numberOfWeeksPast-label": "Default Weeks in the Past",

@@ -23,10 +23,10 @@ export enum ImagePosition {
   right = "right",
 }
 
-export type MealPlanViewMode = "weeks" | "days";
+export type MealPlanViewMode = "weeks" | "days" | "month";
 
 export interface UserMealPlanPreferences {
-  /** "days" shows an arbitrary range of days and leaves out meals planned for a whole week */
+  /** "days" shows an arbitrary range of days and leaves out meals planned for a whole week; "month" shows a calendar month as a grid */
   mode: MealPlanViewMode;
   numberOfDaysPast: number;
   numberOfDays: number;
