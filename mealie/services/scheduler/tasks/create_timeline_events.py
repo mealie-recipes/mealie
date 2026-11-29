@@ -9,7 +9,11 @@ from mealie.repos.all_repositories import get_repositories
 from mealie.schema.household.household import HouseholdRecipeUpdate
 from mealie.schema.meal_plan.new_meal import PlanEntryType
 from mealie.schema.recipe.recipe import RecipeSummary
-from mealie.schema.recipe.recipe_timeline_events import RecipeTimelineEventCreate, TimelineEventType
+from mealie.schema.recipe.recipe_timeline_events import (
+    RECIPE_MADE_EVENT_SUBJECT,
+    RecipeTimelineEventCreate,
+    TimelineEventType,
+)
 from mealie.schema.response.pagination import PaginationQuery
 from mealie.schema.user.user import DEFAULT_INTEGRATION_ID
 from mealie.services.event_bus_service.event_bus_service import EventBusService
@@ -47,9 +51,9 @@ def _create_mealplan_timeline_events_for_household(
         # pre-translated string, so it can be translated into each viewer's locale
         # at serve time (see mealie/routes/recipe/timeline_events.py)
         if mealplan.entry_type == PlanEntryType.side:
-            event_subject = f"recipe.made-this-as-side|{user.full_name}"
+            event_subject = f"{RECIPE_MADE_EVENT_SUBJECT}-as-side|{user.full_name}"
         else:
-            event_subject = f"recipe.made-this-for-{mealplan.entry_type.value}|{user.full_name}"
+            event_subject = f"{RECIPE_MADE_EVENT_SUBJECT}-for-{mealplan.entry_type.value}|{user.full_name}"
 
         query_start_time = datetime.combine(datetime.now(UTC).date(), time.min)
         query_end_time = query_start_time + timedelta(days=1)

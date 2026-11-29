@@ -9,6 +9,7 @@
         "made-this-for-breakfast": "{name} a fait ceci pour le petit déjeuner",
         "made-this-for-lunch": "{name} a fait ceci pour le dîner",
         "made-this-for-dinner": "{name} a fait ceci pour le souper",
+        "user-made-this": "{name} l’a cuisiné",
         "made-this-for-snack": "{name} a fait ceci pour une collation",
         "made-this-for-drink": "{name} a fait ceci pour un breuvage",
         "made-this-for-dessert": "{name} a fait ceci pour le dessert",

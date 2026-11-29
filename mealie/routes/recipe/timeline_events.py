@@ -24,6 +24,10 @@ from mealie.schema.response.pagination import PaginationQuery
 from mealie.services import urls
 from mealie.services.event_bus_service.event_types import EventOperation, EventRecipeTimelineEventData, EventTypes
 from mealie.services.recipe.recipe_data_service import RecipeDataService
+from mealie.services.recipe.recipe_service import (
+    RecipeService,
+    is_made_event_subject,
+)
 
 router = UserAPIRouter(route_class=MealieCrudRoute, prefix="/timeline/events")
 
@@ -46,6 +50,15 @@ class RecipeTimelineEventsController(BaseCrudController):
             self.registered_exceptions,
         )
 
+    @cached_property
+    def recipe_service(self):
+        return RecipeService(
+            self.repos,
+            self.user,
+            self.household,
+            translator=self.translator,
+        )
+
     def _check_event_belongs_to_user(self, item_id: UUID4) -> RecipeTimelineEventOut:
         event = self.mixins.get_one(item_id)
         if event.user_id != self.user.id and not self.user.admin:
@@ -63,7 +76,9 @@ class RecipeTimelineEventsController(BaseCrudController):
         """
         if event.event_type == TimelineEventType.system.value:
             event.subject = self.t(event.subject)
-        elif event.event_type == TimelineEventType.info.value and "|" in event.subject:
+        elif (
+            event.event_type in (TimelineEventType.info.value, TimelineEventType.comment.value) and "|" in event.subject
+        ):
             key, _, name = event.subject.partition("|")
             if key.startswith("recipe."):
                 translated = self.t(key, name=name)
@@ -145,8 +160,11 @@ class RecipeTimelineEventsController(BaseCrudController):
 
     @router.delete("/{item_id}", response_model=RecipeTimelineEventOut)
     def delete_one(self, item_id: UUID4):
-        self._check_event_belongs_to_user(item_id)
-        event = self.mixins.delete_one(item_id)
+        event = self._check_event_belongs_to_user(item_id)
+        deleted_event = self.mixins.delete_one(item_id)
+
+        if deleted_event and is_made_event_subject(deleted_event.subject):
+            self.recipe_service.recalculate_last_made(deleted_event.recipe_id)
         if event.image_dir.exists():
             try:
                 shutil.rmtree(event.image_dir)
