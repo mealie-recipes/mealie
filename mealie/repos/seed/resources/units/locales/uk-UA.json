@@ -53,6 +53,12 @@
         "description": "",
         "abbreviation": "сл"
     },
+    "deciliter": {
+        "name": "deciliter",
+        "plural_name": "deciliters",
+        "description": "",
+        "abbreviation": "dl"
+    },
     "liter": {
         "name": "літр",
         "plural_name": "літри",
