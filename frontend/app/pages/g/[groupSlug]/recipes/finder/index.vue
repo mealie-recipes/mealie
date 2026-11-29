@@ -525,7 +525,7 @@ const attrs = computed(() => {
 });
 
 const foodStore = isOwnGroup.value ? useFoodStore() : usePublicFoodStore(groupSlug.value);
-const foods = foodStore.store.value;
+const foods = foodStore.store;
 const selectedFoods = ref<IngredientFoodOut[]>([]);
 function addFood(food: IngredientFoodOut) {
   selectedFoods.value = [...selectedFoods.value, food];
@@ -547,7 +547,7 @@ watch(
 );
 
 const toolStore = isOwnGroup.value ? useToolStore() : usePublicToolStore(groupSlug.value);
-const tools = toolStore.store.value;
+const tools = toolStore.store;
 const selectedTools = ref<ToolOut[]>([]);
 function addTool(tool: ToolOut) {
   selectedTools.value = [...selectedTools.value, tool];
