@@ -20,11 +20,23 @@ function makeDays(meals: Record<number, MealsByDate["meals"]> = {}): MealsByDate
   return Array.from({ length: 35 }, (_, i) => ({ date: addDays(firstDay, i), meals: meals[i] ?? [] }));
 }
 
+const VBtn = { name: "VBtn", template: "<button type=\"button\" class=\"v-btn\"><slot /></button>" };
+
 function mountMonth(mealsByDate: MealsByDate[]) {
   return mount(MealPlanMonth, {
     props: { mealsByDate, month },
-    global: { stubs: { NuxtLink } },
+    global: { stubs: { NuxtLink, VBtn } },
   });
+}
+
+/** Makes every media query match, so the grid uses its narrow screen layout */
+function stubNarrowScreen() {
+  vi.stubGlobal("matchMedia", (query: string) => ({
+    matches: true,
+    media: query,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+  }));
 }
 
 describe("MealPlanMonth", () => {
@@ -76,5 +88,47 @@ describe("MealPlanMonth", () => {
     await wrapper.findAll(".month-day-number")[9]!.trigger("click");
 
     expect(wrapper.emitted("open-week")).toEqual([[days[9]!.date]]);
+  });
+
+  describe("on a narrow screen", () => {
+    beforeEach(stubNarrowScreen);
+
+    test("shows a dot for each meal instead of the meal names", () => {
+      const wrapper = mountMonth(makeDays({
+        2: [makePlanEntry({ id: 1 }), makePlanEntry({ id: 2 })],
+        3: [1, 2, 3, 4].map(id => makePlanEntry({ id })),
+      }));
+      const cells = wrapper.findAll(".month-cell");
+
+      expect(wrapper.find(".month-meal").exists()).toBe(false);
+      expect(cells[2]!.findAll(".month-dot")).toHaveLength(2);
+      expect(cells[3]!.findAll(".month-dot")).toHaveLength(3);
+      expect(cells[3]!.find(".month-dots-more").exists()).toBe(true);
+    });
+
+    test("lists the meals of the day that is tapped, and opens its week from the list", async () => {
+      const days = makeDays({
+        4: [makePlanEntry({ id: 1, entryType: "dinner", recipe: makeRecipeSummary({ name: "Soup", slug: "soup" }) })],
+      });
+      const wrapper = mountMonth(days);
+
+      await wrapper.findAll(".month-cell-select")[4]!.trigger("click");
+
+      const detail = wrapper.find(".month-day-detail");
+      expect(detail.find("h3").text()).toBe("Thursday, November 5");
+      expect(detail.findAll(".month-detail-meal").map(meal => meal.text())).toEqual(["DinnerSoup"]);
+      expect(wrapper.findAll(".month-cell")[4]!.classes()).toContain("is-selected");
+
+      await detail.find(".v-btn").trigger("click");
+      expect(wrapper.emitted("open-week")).toEqual([[days[4]!.date]]);
+    });
+
+    test("says so when the selected day has no meals", async () => {
+      const wrapper = mountMonth(makeDays());
+
+      await wrapper.findAll(".month-cell-select")[6]!.trigger("click");
+
+      expect(wrapper.find(".month-day-detail").text()).toContain("No meals planned");
+    });
   });
 });
