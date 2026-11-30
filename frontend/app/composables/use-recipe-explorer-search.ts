@@ -1,24 +1,79 @@
 import { watchDebounced } from "@vueuse/shared";
-import type { IngredientFoodOut, CategoryOut, TagOut, ToolOut } from "~/lib/api/types/recipe";
-import type { NoUndefinedField } from "~/lib/api/types/non-generated";
-import type { HouseholdSummary } from "~/lib/api/types/household";
+import type { LocationQuery } from "vue-router";
+import type { CategoryOut, TagOut, ToolOut } from "~/lib/api/types/recipe";
+import type { QueryFilterJSON, QueryFilterJSONPart } from "~/lib/api/types/non-generated";
 import type { RecipeSearchQuery } from "~/lib/api/user/recipes/recipe";
-import {
-  useCategoryStore,
-  usePublicCategoryStore,
-  useFoodStore,
-  usePublicFoodStore,
-  useHouseholdStore,
-  usePublicHouseholdStore,
-  useTagStore,
-  usePublicTagStore,
-  useToolStore,
-  usePublicToolStore,
-} from "~/composables/store";
+import { useOrganizerStores } from "~/composables/store";
 import { useLoggedInState } from "~/composables/use-logged-in-state";
 import { useUserSearchQuery, useUserSortPreferences } from "~/composables/use-users/preferences";
+import {
+  type Field,
+  type FieldDefinition,
+  useQueryFilterBuilder,
+} from "~/composables/use-query-filter-builder";
+import { type RecipeFilterFieldName, useRecipeFilterFields } from "~/composables/use-recipe-filter-fields";
 
-// Type for the composable return value
+/**
+ * Whether the filter can't be shown as one chip per field: it uses OR, grouping,
+ * or more than one rule for the same field.
+ */
+export function isAdvancedFilter(fields: Field[]): boolean {
+  const names = new Set(fields.map(field => field.name));
+  return names.size < fields.length || fields.some((field, index) =>
+    (index > 0 && field.logicalOperator?.value === "OR") || !!field.leftParenthesis || !!field.rightParenthesis,
+  );
+}
+
+/**
+ * Filters used to be separate `?tags=...&requireAllTags=true` style params. Convert those
+ * to query filter parts so old links and saved searches keep working.
+ */
+export function legacyParamsToQueryFilter(query: LocationQuery): QueryFilterJSON | null {
+  const legacyFields: { param: string; requireAll?: string; attributeName: RecipeFilterFieldName }[] = [
+    { param: "categories", requireAll: "requireAllCategories", attributeName: "recipe_category.id" },
+    { param: "tags", requireAll: "requireAllTags", attributeName: "tags.id" },
+    { param: "tools", requireAll: "requireAllTools", attributeName: "tools.id" },
+    { param: "foods", requireAll: "requireAllFoods", attributeName: "recipe_ingredient.food.id" },
+    { param: "households", attributeName: "household_id" },
+  ];
+
+  const parts: QueryFilterJSONPart[] = [];
+  for (const { param, requireAll, attributeName } of legacyFields) {
+    const raw = query[param];
+    const ids = (Array.isArray(raw) ? raw : [raw]).filter((id): id is string => !!id);
+    if (!ids.length) {
+      continue;
+    }
+
+    parts.push({
+      attributeName,
+      logicalOperator: parts.length ? "AND" : undefined,
+      relationalOperator: requireAll && query[requireAll] === "true" ? "CONTAINS ALL" : "IN",
+      value: ids,
+    });
+  }
+
+  return parts.length ? { parts } : null;
+}
+
+const LEGACY_PARAMS = [
+  "categories",
+  "tags",
+  "tools",
+  "foods",
+  "households",
+  "requireAllCategories",
+  "requireAllTags",
+  "requireAllTools",
+  "requireAllFoods",
+];
+
+const ORGANIZER_FIELDS: Record<string, RecipeFilterFieldName> = {
+  categories: "recipe_category.id",
+  tags: "tags.id",
+  tools: "tools.id",
+};
+
 interface RecipeExplorerSearchState {
   state: Ref<{
     auto: boolean;
@@ -26,17 +81,10 @@ interface RecipeExplorerSearchState {
     search: string;
     orderBy: string;
     orderDirection: "asc" | "desc";
-    requireAllCategories: boolean;
-    requireAllTags: boolean;
-    requireAllTools: boolean;
-    requireAllFoods: boolean;
     randomSeed: number;
   }>;
-  selectedCategories: Ref<CategoryOut[]>;
-  selectedFoods: Ref<IngredientFoodOut[]>;
-  selectedHouseholds: Ref<NoUndefinedField<HouseholdSummary>[]>;
-  selectedTags: Ref<TagOut[]>;
-  selectedTools: Ref<ToolOut[]>;
+  fieldDefs: FieldDefinition[];
+  filterFields: Ref<Field[]>;
   passedQueryWithSeed: ComputedRef<RecipeSearchQuery & { _searchSeed: string }>;
   search: () => Promise<void>;
   reset: () => void;
@@ -50,54 +98,36 @@ interface RecipeExplorerSearchState {
 // Memo storage for singleton instances
 const memo: Record<string, RecipeExplorerSearchState> = {};
 
-function createRecipeExplorerSearchState(groupSlug: ComputedRef<string>): RecipeExplorerSearchState {
+function createRecipeExplorerSearchState(): RecipeExplorerSearchState {
   const router = useRouter();
   const route = useRoute();
 
   const { isOwnGroup } = useLoggedInState();
   const searchQuery = useUserSearchQuery();
   const sortPreferences = useUserSortPreferences();
+  const { buildQueryFilterString, fieldsFromJSON, getFieldFromFieldDef, isOrganizerType, parseQueryFilterString } = useQueryFilterBuilder();
 
-  // State management
-  const state = ref({
-    auto: true,
-    ready: false,
-    search: "",
-    orderBy: "created_at",
-    orderDirection: "desc" as "asc" | "desc",
-    requireAllCategories: false,
-    requireAllTags: false,
-    requireAllTools: false,
-    requireAllFoods: false,
-    randomSeed: 0,
-  });
+  // Users are private, so only members of the group can filter by them
+  const fieldDefs = useRecipeFilterFields({ exclude: isOwnGroup.value ? [] : ["user_id"] });
+  const stores = useOrganizerStores(fieldDefs.map(fieldDef => fieldDef.type).filter(isOrganizerType));
 
-  // Store references
-  const categories = isOwnGroup.value ? useCategoryStore() : usePublicCategoryStore(groupSlug.value);
-  const foods = isOwnGroup.value ? useFoodStore() : usePublicFoodStore(groupSlug.value);
-  const households = isOwnGroup.value ? useHouseholdStore() : usePublicHouseholdStore(groupSlug.value);
-  const tags = isOwnGroup.value ? useTagStore() : usePublicTagStore(groupSlug.value);
-  const tools = isOwnGroup.value ? useToolStore() : usePublicToolStore(groupSlug.value);
-
-  // Selected items
-  const selectedCategories = ref<CategoryOut[]>([]);
-  const selectedFoods = ref<IngredientFoodOut[]>([]);
-  const selectedHouseholds = ref<NoUndefinedField<HouseholdSummary>[]>([]);
-  const selectedTags = ref<TagOut[]>([]);
-  const selectedTools = ref<ToolOut[]>([]);
-
-  // Query defaults
   const queryDefaults = {
     search: "",
     orderBy: "created_at",
     orderDirection: "desc" as "asc" | "desc",
-    requireAllCategories: false,
-    requireAllTags: false,
-    requireAllTools: false,
-    requireAllFoods: false,
   };
 
-  // Sync sort preferences
+  const state = ref({
+    auto: true,
+    ready: false,
+    search: queryDefaults.search,
+    orderBy: queryDefaults.orderBy,
+    orderDirection: queryDefaults.orderDirection,
+    randomSeed: 0,
+  });
+
+  const filterFields = ref<Field[]>([]);
+
   watch(() => state.value.orderBy, (newValue) => {
     sortPreferences.value.orderBy = newValue;
   });
@@ -106,9 +136,14 @@ function createRecipeExplorerSearchState(groupSlug: ComputedRef<string>): Recipe
     sortPreferences.value.orderDirection = newValue;
   });
 
-  // Utility functions
-  function toIDArray(array: { id: string }[]) {
-    return array.map(item => item.id).sort();
+  /** Chips that are still being filled in are left out, so they don't invalidate the rest of the filter. */
+  function buildFilterString(): string {
+    if (isAdvancedFilter(filterFields.value)) {
+      return buildQueryFilterString(filterFields.value, true);
+    }
+
+    const complete = filterFields.value.filter(field => !!buildQueryFilterString([field], false));
+    return buildQueryFilterString(complete, false);
   }
 
   function calcPassedQuery(): RecipeSearchQuery {
@@ -118,17 +153,9 @@ function createRecipeExplorerSearchState(groupSlug: ComputedRef<string>): Recipe
 
     return {
       search: state.value.search ? state.value.search : "",
-      categories: toIDArray(selectedCategories.value),
-      foods: toIDArray(selectedFoods.value),
-      households: toIDArray(selectedHouseholds.value),
-      tags: toIDArray(selectedTags.value),
-      tools: toIDArray(selectedTools.value),
-      requireAllCategories: state.value.requireAllCategories,
-      requireAllTags: state.value.requireAllTags,
-      requireAllTools: state.value.requireAllTools,
-      requireAllFoods: state.value.requireAllFoods,
       orderBy,
       orderDirection: state.value.orderDirection,
+      queryFilter: buildFilterString() || undefined,
     };
   }
 
@@ -148,51 +175,13 @@ function createRecipeExplorerSearchState(groupSlug: ComputedRef<string>): Recipe
     state.value.randomSeed = Date.now();
   }
 
-  // Wait utility for async hydration
-  function waitUntilAndExecute(
-    condition: () => boolean,
-    callback: () => void,
-    opts = { timeout: 2000, interval: 500 },
-  ): Promise<void> {
-    return new Promise((resolve, reject) => {
-      const state = {
-        timeout: undefined as number | undefined,
-        interval: undefined as number | undefined,
-      };
-
-      const check = () => {
-        if (condition()) {
-          clearInterval(state.interval);
-          clearTimeout(state.timeout);
-          callback();
-          resolve();
-        }
-      };
-
-      state.interval = setInterval(check, opts.interval) as unknown as number;
-      state.timeout = setTimeout(() => {
-        clearInterval(state.interval);
-        reject(new Error("Timeout"));
-      }, opts.timeout) as unknown as number;
-    });
-  }
-
-  // Main functions
   function reset() {
     state.value.search = queryDefaults.search;
     state.value.orderBy = queryDefaults.orderBy;
     state.value.orderDirection = queryDefaults.orderDirection;
     sortPreferences.value.orderBy = queryDefaults.orderBy;
     sortPreferences.value.orderDirection = queryDefaults.orderDirection;
-    state.value.requireAllCategories = queryDefaults.requireAllCategories;
-    state.value.requireAllTags = queryDefaults.requireAllTags;
-    state.value.requireAllTools = queryDefaults.requireAllTools;
-    state.value.requireAllFoods = queryDefaults.requireAllFoods;
-    selectedCategories.value = [];
-    selectedFoods.value = [];
-    selectedHouseholds.value = [];
-    selectedTags.value = [];
-    selectedTools.value = [];
+    filterFields.value = [];
   }
 
   function toggleOrderDirection() {
@@ -218,39 +207,36 @@ function createRecipeExplorerSearchState(groupSlug: ComputedRef<string>): Recipe
     }
 
     passedQuery.value = newQueryValue;
+    // Only add a query param when it's not the default value
     const query = {
-      categories: passedQuery.value.categories,
-      foods: passedQuery.value.foods,
-      tags: passedQuery.value.tags,
-      tools: passedQuery.value.tools,
-      // Only add the query param if it's not the default value
-      ...{
-        auto: state.value.auto ? undefined : "false",
-        search: passedQuery.value.search === queryDefaults.search ? undefined : passedQuery.value.search,
-        households: !passedQuery.value.households?.length || passedQuery.value.households?.length === households.store.value.length ? undefined : passedQuery.value.households,
-        requireAllCategories: passedQuery.value.requireAllCategories ? "true" : undefined,
-        requireAllTags: passedQuery.value.requireAllTags ? "true" : undefined,
-        requireAllTools: passedQuery.value.requireAllTools ? "true" : undefined,
-        requireAllFoods: passedQuery.value.requireAllFoods ? "true" : undefined,
-      },
+      auto: state.value.auto ? undefined : "false",
+      search: passedQuery.value.search === queryDefaults.search ? undefined : passedQuery.value.search,
+      queryFilter: passedQuery.value.queryFilter,
     };
     await router.push({ query });
     searchQuery.value.recipe = JSON.stringify(query);
   }
 
+  /** Filter by an organizer clicked on a recipe card, replacing any existing filter for that organizer. */
   function filterItems(item: CategoryOut | TagOut | ToolOut, urlPrefix: string) {
-    if (urlPrefix === "categories") {
-      const result = categories.store.value.filter(category => category.id.includes(item.id));
-      selectedCategories.value = result;
+    const fieldDef = fieldDefs.find(fieldDef => fieldDef.name === ORGANIZER_FIELDS[urlPrefix]);
+    if (!fieldDef) {
+      return;
     }
-    else if (urlPrefix === "tags") {
-      const result = tags.store.value.filter(tag => tag.id.includes(item.id));
-      selectedTags.value = result;
+
+    const field = getFieldFromFieldDef(fieldDef);
+    field.values = [item.id];
+    field.organizers = [{ id: item.id, name: item.name }];
+
+    if (isAdvancedFilter(filterFields.value)) {
+      filterFields.value = [field];
+      return;
     }
-    else if (urlPrefix === "tools") {
-      const result = tools.store.value.filter(tool => tool.id.includes(item.id));
-      selectedTools.value = result;
-    }
+
+    const index = filterFields.value.findIndex(existing => existing.name === fieldDef.name);
+    filterFields.value = index < 0
+      ? [...filterFields.value, field]
+      : filterFields.value.map((existing, i) => (i === index ? field : existing));
   }
 
   async function hydrateSearch() {
@@ -259,134 +245,22 @@ function createRecipeExplorerSearchState(groupSlug: ComputedRef<string>): Recipe
       state.value.auto = query.auto === "true";
     }
 
-    if (query.search?.length) {
-      state.value.search = query.search as string;
-    }
-    else {
-      state.value.search = queryDefaults.search;
-    }
-
+    state.value.search = (query.search as string) || queryDefaults.search;
     state.value.orderBy = sortPreferences.value.orderBy;
     state.value.orderDirection = sortPreferences.value.orderDirection as "asc" | "desc";
 
-    if (query.requireAllCategories?.length) {
-      state.value.requireAllCategories = query.requireAllCategories === "true";
-    }
-    else {
-      state.value.requireAllCategories = queryDefaults.requireAllCategories;
-    }
-
-    if (query.requireAllTags?.length) {
-      state.value.requireAllTags = query.requireAllTags === "true";
-    }
-    else {
-      state.value.requireAllTags = queryDefaults.requireAllTags;
+    filterFields.value = [];
+    const queryFilter = query.queryFilter as string | undefined;
+    if (!queryFilter) {
+      return;
     }
 
-    if (query.requireAllTools?.length) {
-      state.value.requireAllTools = query.requireAllTools === "true";
+    try {
+      filterFields.value = await fieldsFromJSON(parseQueryFilterString(queryFilter), fieldDefs, stores);
     }
-    else {
-      state.value.requireAllTools = queryDefaults.requireAllTools;
+    catch (error) {
+      console.error(error);
     }
-
-    if (query.requireAllFoods?.length) {
-      state.value.requireAllFoods = query.requireAllFoods === "true";
-    }
-    else {
-      state.value.requireAllFoods = queryDefaults.requireAllFoods;
-    }
-
-    const promises: Promise<void>[] = [];
-
-    if (query.categories?.length) {
-      promises.push(
-        waitUntilAndExecute(
-          () => categories.store.value.length > 0,
-          () => {
-            const result = categories.store.value.filter(item =>
-              (query.categories as string[]).includes(item.id as string),
-            );
-            selectedCategories.value = result;
-          },
-        ),
-      );
-    }
-    else {
-      selectedCategories.value = [];
-    }
-
-    if (query.tags?.length) {
-      promises.push(
-        waitUntilAndExecute(
-          () => tags.store.value.length > 0,
-          () => {
-            const result = tags.store.value.filter(item => (query.tags as string[]).includes(item.id as string));
-            selectedTags.value = result;
-          },
-        ),
-      );
-    }
-    else {
-      selectedTags.value = [];
-    }
-
-    if (query.tools?.length) {
-      promises.push(
-        waitUntilAndExecute(
-          () => tools.store.value.length > 0,
-          () => {
-            const result = tools.store.value.filter(item => (query.tools as string[]).includes(item.id));
-            selectedTools.value = result;
-          },
-        ),
-      );
-    }
-    else {
-      selectedTools.value = [];
-    }
-
-    if (query.foods?.length) {
-      promises.push(
-        waitUntilAndExecute(
-          () => {
-            if (foods.store.value) {
-              return foods.store.value.length > 0;
-            }
-            return false;
-          },
-          () => {
-            const result = foods.store.value?.filter(item => (query.foods as string[]).includes(item.id));
-            selectedFoods.value = result ?? [];
-          },
-        ),
-      );
-    }
-    else {
-      selectedFoods.value = [];
-    }
-
-    if (query.households?.length) {
-      promises.push(
-        waitUntilAndExecute(
-          () => {
-            if (households.store.value) {
-              return households.store.value.length > 0;
-            }
-            return false;
-          },
-          () => {
-            const result = households.store.value?.filter(item => (query.households as string[]).includes(item.id));
-            selectedHouseholds.value = result as NoUndefinedField<HouseholdSummary>[] ?? [];
-          },
-        ),
-      );
-    }
-    else {
-      selectedHouseholds.value = [];
-    }
-
-    await Promise.allSettled(promises);
   }
 
   async function initialize() {
@@ -402,12 +276,24 @@ function createRecipeExplorerSearchState(groupSlug: ComputedRef<string>): Recipe
       }
     }
 
+    const legacyFilter = legacyParamsToQueryFilter(route.query);
+    if (legacyFilter) {
+      const query: LocationQuery = Object.fromEntries(Object.entries(route.query).filter(([key]) => !LEGACY_PARAMS.includes(key)));
+      try {
+        const fields = await fieldsFromJSON(legacyFilter, fieldDefs, {});
+        query.queryFilter = buildQueryFilterString(fields, false) || null;
+      }
+      catch (error) {
+        console.error(error);
+      }
+      await router.replace({ query });
+    }
+
     await hydrateSearch();
     await search();
     state.value.ready = true;
   }
 
-  // Watch for route query changes
   watch(
     () => route.query,
     () => {
@@ -417,21 +303,12 @@ function createRecipeExplorerSearchState(groupSlug: ComputedRef<string>): Recipe
     },
   );
 
-  // Auto-search when parameters change
   watchDebounced(
     [
       () => state.value.search,
-      () => state.value.requireAllCategories,
-      () => state.value.requireAllTags,
-      () => state.value.requireAllTools,
-      () => state.value.requireAllFoods,
       () => state.value.orderBy,
       () => state.value.orderDirection,
-      selectedCategories,
-      selectedFoods,
-      selectedHouseholds,
-      selectedTags,
-      selectedTools,
+      filterFields,
     ],
     async () => {
       if (state.value.ready && state.value.auto) {
@@ -443,19 +320,11 @@ function createRecipeExplorerSearchState(groupSlug: ComputedRef<string>): Recipe
     },
   );
 
-  const composableInstance: RecipeExplorerSearchState = {
-    // State
+  return {
     state,
-    selectedCategories,
-    selectedFoods,
-    selectedHouseholds,
-    selectedTags,
-    selectedTools,
-
-    // Computed
+    fieldDefs,
+    filterFields,
     passedQueryWithSeed,
-
-    // Methods
     search,
     reset,
     toggleOrderDirection,
@@ -464,15 +333,13 @@ function createRecipeExplorerSearchState(groupSlug: ComputedRef<string>): Recipe
     filterItems,
     initialize,
   };
-
-  return composableInstance;
 }
 
 export function useRecipeExplorerSearch(groupSlug: ComputedRef<string>): RecipeExplorerSearchState {
   const key = groupSlug.value;
 
   if (!memo[key]) {
-    memo[key] = createRecipeExplorerSearchState(groupSlug);
+    memo[key] = createRecipeExplorerSearchState();
   }
 
   return memo[key];

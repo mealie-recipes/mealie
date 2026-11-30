@@ -74,16 +74,9 @@ export type RecipeSearchQuery = {
   households?: string[];
 
   categories?: string[];
-  requireAllCategories?: boolean;
-
   tags?: string[];
-  requireAllTags?: boolean;
-
   tools?: string[];
-  requireAllTools?: boolean;
-
   foods?: string[];
-  requireAllFoods?: boolean;
 
   page?: number;
   perPage?: number;
