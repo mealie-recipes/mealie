@@ -116,9 +116,13 @@ const openChips = ref<boolean[]>([]);
 
 const isAdvanced = computed(() => isAdvancedFilter(fields.value));
 
+/** Fields left out of the menu. They are still available in the advanced builder and still show as chips. */
+const advancedOnlyFields = new Set<string>(["recipe_ingredient.food.label_id", "created_at", "updated_at"]);
+
 /** Filtering by household only makes sense when the group has more than one. */
 const pickableFieldDefs = computed(() => props.fieldDefs.filter(fieldDef =>
-  fieldDef.type !== Organizer.Household || (stores[Organizer.Household]?.store.value.length ?? 0) > 1,
+  !advancedOnlyFields.has(fieldDef.name)
+  && (fieldDef.type !== Organizer.Household || (stores[Organizer.Household]?.store.value.length ?? 0) > 1),
 ));
 
 function fieldIndex(fieldDef: FieldDefinition): number {

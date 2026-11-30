@@ -8,15 +8,16 @@ vi.mock("~/composables/store", () => ({ useOrganizerStores: () => ({}) }));
 const fieldDefs: FieldDefinition[] = [
   { name: "rating", label: "Rating", type: "number" },
   { name: "total_time_seconds", label: "Total Time", type: "duration" },
+  { name: "updated_at", label: "Date Updated", type: "date" },
 ];
 
 const passthrough = { template: "<div><slot /></div>" };
 
-function mountFilters() {
+function mountFilters(fields: Field[] = []) {
   const wrapper = mount(RecipeExplorerPageFilters, {
     props: {
       fieldDefs,
-      "fields": [] as Field[],
+      fields,
       // Pass the new list back down the way a parent v-model does
       "onUpdate:fields": (fields: Field[]) => wrapper.setProps({ fields }),
     },
@@ -71,5 +72,12 @@ describe("RecipeExplorerPageFilters", () => {
       { name: "rating", open: "true" },
       { name: "total_time_seconds", open: "false" },
     ]);
+  });
+
+  test("leaves advanced-only fields out of the menu but still shows them as chips", () => {
+    const wrapper = mountFilters([{ name: "updated_at", label: "Date Updated", type: "date", value: "2026-01-01" } as Field]);
+
+    expect(wrapper.findAll(".field-item").map(item => item.text())).not.toContain("Date Updated");
+    expect(chips(wrapper)).toEqual([{ name: "updated_at", open: "false" }]);
   });
 });
