@@ -9,3 +9,4 @@ export { parseNutritionValue, useNutritionLabels } from "./use-recipe-nutrition"
 export { useTools } from "./use-recipe-tools";
 export { useRecipePermissions } from "./use-recipe-permissions";
 export { durationUnitLabel, formatDuration, recipeTimeDisplay, useRecipeTime } from "./use-recipe-time";
+export { parseQuantity } from "./parse-quantity";

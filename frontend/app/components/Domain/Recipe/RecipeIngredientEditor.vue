@@ -34,18 +34,18 @@
       <template #form>
         <div class="flex-grow-1">
           <div class="d-flex ga-2 py-2" :class="$vuetify.display.mdAndDown ? 'flex-column' : ''">
-            <v-number-input
-              v-model="model.quantity"
+            <v-text-field
+              v-model="quantityText"
               variant="filled"
-              :precision="null"
-              :min="0"
+              inputmode="decimal"
               hide-details
-              inset
               density="compact"
+              :error="quantityInvalid"
               :style="$vuetify.display.mdAndDown ? '' : 'flex: 3 0 50px;'"
               :placeholder="$t('recipe.quantity')"
               :autofocus="autofocusQuantity"
-              @keypress="quantityFilter"
+              @update:model-value="quantityDirty = true"
+              @keyup.enter="commitQuantity"
               @update:focused="onQuantityFocused"
             />
             <v-autocomplete
@@ -210,6 +210,7 @@ import { useNuxtApp } from "#app";
 import { computed, nextTick, reactive, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { usePublicExploreApi, useUserApi } from "~/composables/api";
+import { parseQuantity } from "~/composables/recipes/parse-quantity";
 import { useRecipeSearch } from "~/composables/recipes/use-recipe-search";
 import { useFoodData, useFoodStore, useUnitData, useUnitStore } from "~/composables/store";
 import { useSearch } from "~/composables/use-search";
@@ -459,26 +460,61 @@ function handleFoodEnter() {
   }
 }
 
-// only the autofocus should select the quantity; later focuses (clicks, tabbing) keep normal caret behaviour
 const autofocusQuantity = ref(props.autofocus);
 
+const quantityText = ref(formatQuantity(model.value.quantity));
+const quantityDirty = ref(false);
+const quantityInvalid = ref(false);
+
+function formatQuantity(q: number | null | undefined): string {
+  if (!q) return "";
+  // display only; the exact value stays in the model
+  return String(Number(q.toFixed(4)));
+}
+
+function commitQuantity() {
+  // Only commit if the user typed something. Otherwise a rounded display
+  // value (0.6667) would overwrite the exact stored one (0.666666...).
+  if (!quantityDirty.value) return;
+  quantityDirty.value = false;
+
+  if (quantityText.value.trim() === "") {
+    model.value.quantity = 0;
+    quantityInvalid.value = false;
+    return;
+  }
+
+  const parsed = parseQuantity(quantityText.value);
+  if (parsed === null) {
+    quantityInvalid.value = true;
+    return;
+  }
+
+  quantityInvalid.value = false;
+  model.value.quantity = parsed;
+  quantityText.value = formatQuantity(parsed);
+}
+
+// keep the text in sync if the quantity changes from outside (parser, reorder, etc.)
+watch(() => model.value.quantity, (q) => {
+  if (!quantityDirty.value) quantityText.value = formatQuantity(q);
+});
+
 function onQuantityFocused(focused: boolean) {
-  if (!focused || !autofocusQuantity.value) {
+  if (!focused) {
+    commitQuantity();
+    return;
+  }
+
+  if (!autofocusQuantity.value) {
     return;
   }
   autofocusQuantity.value = false;
 
-  // a programmatic focus leaves the caret after the placeholder 0, so typing "2" gives "02";
-  // select it instead, after vuetify has reformatted the text on focus
+  // select the text after focus so typing replaces it
   const input = document.activeElement;
   if (input instanceof HTMLInputElement) {
     nextTick(() => input.select());
-  }
-}
-
-function quantityFilter(e: KeyboardEvent) {
-  if (e.key === "-" || e.key === "+" || e.key === "e") {
-    e.preventDefault();
   }
 }
 </script>
