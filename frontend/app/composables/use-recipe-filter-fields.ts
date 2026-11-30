@@ -79,7 +79,7 @@ export function useRecipeFilterFields(options: RecipeFilterFieldOptions = {}): F
     },
     {
       name: "user_id",
-      label: i18n.t("user.users"),
+      label: i18n.t("general.owners"),
       type: Organizer.User,
       icon: icons.user,
     },

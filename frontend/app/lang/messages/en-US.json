@@ -142,6 +142,7 @@
     "date": "Date",
     "id": "Id",
     "owner": "Owner",
+    "owners": "Owners",
     "change-owner": "Change Owner",
     "date-added": "Date Added",
     "none": "None",
