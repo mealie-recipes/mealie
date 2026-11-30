@@ -37,7 +37,7 @@ dependencies = [
     "html2text==2025.4.15",
     "paho-mqtt==2.2.0",
     "pydantic-settings==2.16.3",
-    "pillow-heif==1.8.1",
+    "pillow-heif==1.9.0",
     "pyjwt==2.15.1",
     "openai==3.59.0",
     "typing-extensions==4.16.0",
