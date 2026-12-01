@@ -27,7 +27,7 @@
             v-if="isOwnGroup"
             rounded
             size="large"
-            class="ml-2 mt-3"
+            class="ml-2 mt-3 create-button"
             v-bind="props"
             variant="elevated"
             elevation="2"
@@ -41,6 +41,7 @@
               {{ $globals.icons.createAlt }}
             </v-icon>
             {{ $t("general.create") }}
+            <span class="create-button__shimmer" aria-hidden="true" />
           </v-btn>
         </template>
         <v-list
@@ -287,3 +288,40 @@ const topLinks = computed<SideBarLink[]>(() => [
   },
 ]);
 </script>
+
+<style scoped>
+.create-button__shimmer {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background-image: linear-gradient(
+    105deg,
+    transparent 0%,
+    transparent 36%,
+    rgba(255, 255, 255, 0.08) 44%,
+    rgba(255, 255, 255, 0.55) 50%,
+    rgba(255, 255, 255, 0.08) 56%,
+    transparent 64%,
+    transparent 100%
+  );
+  background-size: 200% 100%;
+  animation: create-button-shimmer 1.2s linear infinite;
+}
+
+@keyframes create-button-shimmer {
+  from {
+    background-position: 100% 0;
+  }
+
+  to {
+    background-position: -100% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .create-button__shimmer {
+    animation: none;
+  }
+}
+</style>
