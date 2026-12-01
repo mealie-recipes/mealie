@@ -142,6 +142,7 @@
     "date": "Дата",
     "id": "Идентификатор",
     "owner": "Собственик",
+    "owners": "Owners",
     "change-owner": "Промени собственика",
     "date-added": "Дата на добавяне",
     "none": "Няма",
@@ -761,8 +762,6 @@
     "almost-ready-to-make": "Почти готови за приготвяне"
   },
   "search": {
-    "has-any": "Има някое",
-    "has-all": "Има всички",
     "clear-selection": "Изчистване на избора",
     "results": "Резултати",
     "search": "Търсене",
@@ -771,7 +770,9 @@
     "advanced": "Разширени",
     "auto-search": "Автоматично търсене",
     "no-results": "Не са намерени резултати",
-    "type-to-search": "Въведете текст за търсене..."
+    "type-to-search": "Въведете текст за търсене...",
+    "add-filter": "Add Filter",
+    "custom-filter": "Custom Filter"
   },
   "settings": {
     "admin-settings": "Системни настройки",
