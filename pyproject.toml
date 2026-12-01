@@ -15,7 +15,7 @@ dependencies = [
     "bcrypt==5.0.0",
     "extruct==0.18.0",
     "fastapi==0.165.0",
-    "httpx==0.28.1",
+    "httpx==0.29.0",
     "lxml==6.1.3",
     "orjson==3.13.0",
     "pydantic==2.14.4",
