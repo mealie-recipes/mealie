@@ -142,6 +142,7 @@
     "date": "التاريخ",
     "id": "المعرف",
     "owner": "المالك",
+    "owners": "Owners",
     "change-owner": "تغير المالك",
     "date-added": "تاريخ الإضافة",
     "none": "لا شيء",
@@ -761,8 +762,6 @@
     "almost-ready-to-make": "شبه جَاهِز للتحضير"
   },
   "search": {
-    "has-any": "لديه أي",
-    "has-all": "لديه كل",
     "clear-selection": "حذف الاختيار",
     "results": "النتائج",
     "search": "بحث",
@@ -771,7 +770,9 @@
     "advanced": "الإعدادات المتقدمة",
     "auto-search": "البحث التلقائي",
     "no-results": "لم يتم العثور على نتائج",
-    "type-to-search": "اكتب للبحث ..."
+    "type-to-search": "اكتب للبحث ...",
+    "add-filter": "Add Filter",
+    "custom-filter": "Custom Filter"
   },
   "settings": {
     "admin-settings": "إعدادات المشرف",
