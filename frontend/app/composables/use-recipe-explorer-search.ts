@@ -97,8 +97,7 @@ function createRecipeExplorerSearchState(): RecipeExplorerSearchState {
   const sortPreferences = useUserSortPreferences();
   const { buildAppliedQueryFilterString, buildQueryFilterString, fieldsFromJSON, getFieldFromFieldDef, isOrganizerType, parseQueryFilterString } = useQueryFilterBuilder();
 
-  // Users are private, so only members of the group can filter by them
-  const fieldDefs = useRecipeFilterFields({ exclude: isOwnGroup.value ? [] : ["user_id"] });
+  const fieldDefs = useRecipeFilterFields();
   const stores = useOrganizerStores(fieldDefs.map(fieldDef => fieldDef.type).filter(isOrganizerType));
 
   const queryDefaults = {
@@ -276,9 +275,15 @@ function createRecipeExplorerSearchState(): RecipeExplorerSearchState {
 
   watch(
     () => route.query,
-    () => {
+    async () => {
       if (!Object.keys(route.query).length) {
         reset();
+        return;
+      }
+
+      // A link (e.g. to the user's favorites) can change the filter while the explorer is open
+      if (state.value.ready && (route.query.queryFilter || undefined) !== passedQuery.value.queryFilter) {
+        await hydrateSearch();
       }
     },
   );
@@ -313,6 +318,11 @@ function createRecipeExplorerSearchState(): RecipeExplorerSearchState {
     filterItems,
     initialize,
   };
+}
+
+/** The recipe explorer, filtered to the recipes a user has favorited. */
+export function getFavoritesRoute(groupSlug: string, userId: string) {
+  return { path: `/g/${groupSlug}`, query: { queryFilter: `favorited_by.id IN ["${userId}"]` } };
 }
 
 export function useRecipeExplorerSearch(groupSlug: ComputedRef<string>): RecipeExplorerSearchState {

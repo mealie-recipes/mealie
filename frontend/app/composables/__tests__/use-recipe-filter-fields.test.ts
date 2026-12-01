@@ -10,6 +10,9 @@ vi.mock("vue-i18n", async (importOriginal) => {
   };
 });
 
+const isOwnGroup = ref(true);
+vi.mock("~/composables/use-logged-in-state", () => ({ useLoggedInState: () => ({ isOwnGroup }) }));
+
 describe("useRecipeFilterFields", () => {
   test("offers every recipe filter field", () => {
     const names = useRecipeFilterFields().map(field => field.name);
@@ -22,6 +25,7 @@ describe("useRecipeFilterFields", () => {
       "tools.id",
       "household_id",
       "user_id",
+      "favorited_by.id",
       "rating",
       "total_time_seconds",
       "last_made",
@@ -63,5 +67,14 @@ describe("useRecipeFilterFields", () => {
     const withoutTools = useRecipeFilterFields({ exclude: ["tools.id"] }).map(field => field.name);
 
     expect(withoutTools).toEqual(all.filter(name => name !== "tools.id"));
+  });
+
+  test("leaves out user fields for visitors outside the group", () => {
+    isOwnGroup.value = false;
+    const names = useRecipeFilterFields().map(field => field.name);
+    isOwnGroup.value = true;
+
+    expect(names).not.toContain("user_id");
+    expect(names).not.toContain("favorited_by.id");
   });
 });
