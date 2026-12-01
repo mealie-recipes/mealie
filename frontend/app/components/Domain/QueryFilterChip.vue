@@ -72,6 +72,19 @@ const valueText = computed(() => {
 </script>
 
 <style scoped>
+/* Long chips shrink to fit their row and cut off the text, so the close button stays visible */
+.filter-chip {
+  max-width: 100%;
+}
+
+.filter-chip :deep(.v-chip__content) {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .filter-chip__value {
   overflow: hidden;
   text-overflow: ellipsis;
