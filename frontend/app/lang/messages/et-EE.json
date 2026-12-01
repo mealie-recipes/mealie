@@ -142,6 +142,7 @@
     "date": "Kuupäev",
     "id": "ID",
     "owner": "Omanik",
+    "owners": "Owners",
     "change-owner": "Muuda omanikku",
     "date-added": "Kuupäev lisatud",
     "none": "Puudub",
@@ -761,8 +762,6 @@
     "almost-ready-to-make": "Peaaegu valmistamiseks valmis"
   },
   "search": {
-    "has-any": "Hõlmab ühtegi",
-    "has-all": "Hõlmab kõiki",
     "clear-selection": "Tühjenda valik",
     "results": "Tulemused",
     "search": "Otsing",
@@ -771,7 +770,9 @@
     "advanced": "Lisavalikud",
     "auto-search": "Automaatotsing",
     "no-results": "Tulemusi ei leitud",
-    "type-to-search": "Tippige otsimiseks..."
+    "type-to-search": "Tippige otsimiseks...",
+    "add-filter": "Add Filter",
+    "custom-filter": "Custom Filter"
   },
   "settings": {
     "admin-settings": "Administraatori sätted",
