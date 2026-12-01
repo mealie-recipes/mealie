@@ -29,6 +29,8 @@ export interface FieldPlaceholderKeyword {
 export interface OrganizerBase {
   id: string;
   name: string;
+  /** Users have a full name instead of a name. */
+  fullName?: string | null;
 }
 
 export type FieldType

@@ -52,7 +52,7 @@ const valueText = computed(() => {
 
   if (isOrganizerType(field.value.type) || field.value.fieldChoices?.length) {
     const names = isOrganizerType(field.value.type)
-      ? field.value.organizers.map(organizer => organizer.name)
+      ? field.value.organizers.map(organizer => organizer.fullName || organizer.name)
       : field.value.values.map(value => field.value.fieldChoices?.find(choice => choice.value === value)?.label ?? String(value));
 
     if (!names.length) {
