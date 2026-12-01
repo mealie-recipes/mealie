@@ -33,7 +33,7 @@ describe("useRecipeFilterFields", () => {
   test("offers last made as a relative date", () => {
     const lastMade = useRecipeFilterFields().find(field => field.name === "last_made");
 
-    expect(lastMade).toEqual({
+    expect(lastMade).toMatchObject({
       name: "last_made",
       label: "general.last-made",
       type: "relativeDate",

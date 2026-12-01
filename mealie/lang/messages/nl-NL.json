@@ -28,16 +28,18 @@
         "pdf": {
             "cookbook": "Cookbook",
             "contents": "Contents",
-            "ingredients": "Ingredients",
-            "instructions": "Instructions",
-            "notes": "Notes",
-            "prep-time": "Prep",
-            "cook-time": "Cook",
-            "total-time": "Total"
+            "ingredients": "Ingrediënten",
+            "instructions": "Aanwijzingen",
+            "notes": "Aantekeningen",
+            "prep-time": "Voorbereiden",
+            "cook-time": "Koken",
+            "total-time": "Totaal"
         },
         "import-errors": {
             "ai-not-enabled": "AI services are not enabled",
             "ai-request-failed": "The AI provider was unable to complete the request. Please try again",
+            "document-too-many-images": "{filename} heeft te veel afbeeldingen om te verweken (meer dan {max_images}).",
+            "document-unreadable": "Kan {filename} niet lezen. Mogelijk is deze leeg, beschadigd, beschermd met een wachtwoord of bevat het geen tekst.",
             "image-provider-not-enabled": "AI image services are not enabled",
             "invalid-mealie-export": "This looks like a recipe exported from Mealie, but it could not be imported",
             "no-recipe-found": "No recipe was found in the provided source",
@@ -50,7 +52,7 @@
         "create-progress": {
             "creating-recipe": "Creating recipe...",
             "creating-recipe-from-transcript-with-ai": "Maak recept van een transcript met AI...",
-            "creating-recipe-from-webpage-data": "Creëren recept van webpaginagegevens...",
+            "creating-recipe-from-webpage-data": "Creëren recept van webpagina-gegevens...",
             "downloading-image": "Afbeeldingen downloaden...",
             "downloading-video": "Video downloaden...",
             "enriching-instructions": "Adding step details...",

@@ -1,5 +1,6 @@
 import { Organizer } from "~/lib/api/types/non-generated";
 import type { FieldDefinition } from "~/composables/use-query-filter-builder";
+import { icons } from "~/lib/icons";
 
 /**
  * Names of all recipe fields that can be used in a recipe query filter.
@@ -44,61 +45,73 @@ export function useRecipeFilterFields(options: RecipeFilterFieldOptions = {}): F
       name: "recipe_category.id",
       label: i18n.t("category.categories"),
       type: Organizer.Category,
+      icon: icons.categories,
     },
     {
       name: "tags.id",
       label: i18n.t("tag.tags"),
       type: Organizer.Tag,
+      icon: icons.tags,
     },
     {
       name: "recipe_ingredient.food.id",
       label: i18n.t("recipe.ingredients"),
       type: Organizer.Food,
+      icon: icons.foods,
     },
     {
       name: "recipe_ingredient.food.label_id",
       label: i18n.t("data-pages.foods.food-label"),
       type: Organizer.Label,
+      icon: icons.tagArrowRight,
     },
     {
       name: "tools.id",
       label: i18n.t("tool.tools"),
       type: Organizer.Tool,
+      icon: icons.potSteam,
     },
     {
       name: "household_id",
       label: i18n.t("household.households"),
       type: Organizer.Household,
+      icon: icons.household,
     },
     {
       name: "user_id",
-      label: i18n.t("user.users"),
+      label: i18n.t("general.owners"),
       type: Organizer.User,
+      icon: icons.user,
     },
     {
       name: "rating",
       label: i18n.t("general.rating"),
       type: "number",
+      icon: icons.star,
     },
     {
       name: "total_time_seconds",
       label: i18n.t("recipe.total-time"),
       type: "duration",
+      icon: icons.clockOutline,
     },
     {
       name: "last_made",
       label: i18n.t("general.last-made"),
       type: "relativeDate",
+      icon: icons.chefHat,
     },
     {
       name: "created_at",
       label: i18n.t("general.date-created"),
       type: "date",
+      icon: icons.newBox,
     },
     {
       name: "updated_at",
       label: i18n.t("general.date-updated"),
       type: "date",
+      icon: icons.update,
     },
   ];
 

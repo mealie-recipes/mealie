@@ -38,6 +38,8 @@
         "import-errors": {
             "ai-not-enabled": "AI-tjenester er ikke slået til",
             "ai-request-failed": "AI-udbyderen var ikke i stand til at færdiggøre forespørgslen. Prøv igen",
+            "document-too-many-images": "{filename} indeholder flere billeder, end der kan behandles (flere end{max_images}).",
+            "document-unreadable": "Kunne ikke læse {filename}. Filen kan være tom, beskadiget, kodeordsbeskyttet, eller ikke indeholde noget tekst.",
             "image-provider-not-enabled": "AI-billedservice ikke tilgængelig",
             "invalid-mealie-export": "Dette ligner en opskrift, der er eksporteret, men den kunne ikke importeres",
             "no-recipe-found": "Der blev ikke fundet en opskrift i den angivne kilde",
