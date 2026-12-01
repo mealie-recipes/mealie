@@ -142,6 +142,7 @@
     "date": "Ngày",
     "id": "Id",
     "owner": "Người sở hữu",
+    "owners": "Owners",
     "change-owner": "Change Owner",
     "date-added": "Ngày thêm",
     "none": "Trống",
@@ -761,8 +762,6 @@
     "almost-ready-to-make": "Almost Ready to Make"
   },
   "search": {
-    "has-any": "Has Any",
-    "has-all": "Has All",
     "clear-selection": "Clear Selection",
     "results": "Results",
     "search": "Search",
@@ -771,7 +770,9 @@
     "advanced": "Advanced",
     "auto-search": "Auto Search",
     "no-results": "No results found",
-    "type-to-search": "Type to search..."
+    "type-to-search": "Type to search...",
+    "add-filter": "Add Filter",
+    "custom-filter": "Custom Filter"
   },
   "settings": {
     "admin-settings": "Admin Settings",
