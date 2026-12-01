@@ -142,6 +142,7 @@
     "date": "תאריך",
     "id": "מזהה",
     "owner": "בעלים",
+    "owners": "Owners",
     "change-owner": "שינוי בעלים",
     "date-added": "תאריך הוספה",
     "none": "ללא",
@@ -761,8 +762,6 @@
     "almost-ready-to-make": "כמעט מוכן להכנה"
   },
   "search": {
-    "has-any": "מכיל חלק",
-    "has-all": "מכיל הכול",
     "clear-selection": "ניקוי בחירה",
     "results": "תוצאות",
     "search": "חיפוש",
@@ -771,7 +770,9 @@
     "advanced": "מתקדם",
     "auto-search": "חיפוש אוטומטי",
     "no-results": "לא נמצאו תוצאות",
-    "type-to-search": "הקלד לחיפוש..."
+    "type-to-search": "הקלד לחיפוש...",
+    "add-filter": "Add Filter",
+    "custom-filter": "Custom Filter"
   },
   "settings": {
     "admin-settings": "הגדרות מנהל",
