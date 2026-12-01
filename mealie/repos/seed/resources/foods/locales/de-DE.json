@@ -31,15 +31,15 @@
         "plural_name": "Kartoffeln"
       },
       "red onion": {
-        "name": "Rote Zwiebel",
-        "plural_name": "Rote Zwiebeln"
+        "name": "rote Zwiebel",
+        "plural_name": "rote Zwiebeln"
       },
       "yellow onion": {
-        "name": "Gelbe Zwiebel",
-        "plural_name": "Gelbe Zwiebeln"
+        "name": "gelbe Zwiebel",
+        "plural_name": "gelbe Zwiebeln"
       },
       "celery": {
-        "name": "Sellerie",
+        "name": "Staudensellerie",
         "plural_name": ""
       },
       "jalapeño": {
@@ -96,7 +96,7 @@
       },
       "cabbage": {
         "name": "Kohl",
-        "plural_name": "Kohle"
+        "plural_name": "Kohlköpfe"
       },
       "asparagus": {
         "name": "Spargel",
@@ -143,12 +143,12 @@
         "plural_name": ""
       },
       "sun dried tomato": {
-        "name": "Sonnengetrocknete Tomate",
-        "plural_name": "Sonnengetrocknete Tomaten"
+        "name": "sonnengetrocknete Tomate",
+        "plural_name": "sonnengetrocknete Tomaten"
       },
       "radish": {
-        "name": "Rettich",
-        "plural_name": "Rettiche"
+        "name": "Radieschen",
+        "plural_name": "Radieschen"
       },
       "red cabbage": {
         "name": "Rotkohl",
@@ -167,8 +167,8 @@
         "plural_name": "Poblano-Chilis"
       },
       "green tomato": {
-        "name": "Grüne Tomate",
-        "plural_name": "Grüne Tomaten"
+        "name": "grüne Tomate",
+        "plural_name": "grüne Tomaten"
       },
       "horseradish": {
         "name": "Meerrettich",
@@ -180,14 +180,14 @@
       },
       "spaghetti squash": {
         "name": "Spaghettikürbis",
-        "plural_name": "Spaghettikürbise"
+        "plural_name": "Spaghettikürbisse"
       },
       "napa cabbage": {
         "name": "Chinakohl",
         "plural_name": "Chinakohl"
       },
       "celeriac": {
-        "name": "Sellerie",
+        "name": "Knollensellerie",
         "plural_name": ""
       },
       "turnip": {
@@ -203,7 +203,7 @@
         "plural_name": ""
       },
       "radicchio": {
-        "name": "Radieschen",
+        "name": "Radicchio",
         "plural_name": ""
       },
       "plantain": {
@@ -211,7 +211,7 @@
         "plural_name": "Kochbananen"
       },
       "collard greens": {
-        "name": "Kohlgemüse",
+        "name": "Blattkohl",
         "plural_name": ""
       },
       "baby corn": {
@@ -315,8 +315,8 @@
         "plural_name": "Mandarinen"
       },
       "cantaloupe": {
-        "name": "Cantaloupe Melone",
-        "plural_name": "Cantaloupe Melonen"
+        "name": "Cantaloupe-Melone",
+        "plural_name": "Cantaloupe-Melonen"
       },
       "tamarind": {
         "name": "Tamarinde",
@@ -331,24 +331,24 @@
         "plural_name": "Shiitake-Pilze"
       },
       "portobello mushroom": {
-        "name": "Portobello Pilz",
-        "plural_name": "Portobello Pilze"
+        "name": "Portobello-Pilz",
+        "plural_name": "Portobello-Pilze"
       },
       "pea": {
         "name": "Erbse",
         "plural_name": "Erbsen"
       },
       "green bean": {
-        "name": "Grüne Bohne",
-        "plural_name": "Grüne Bohnen"
+        "name": "grüne Bohne",
+        "plural_name": "grüne Bohnen"
       },
       "snow pea": {
         "name": "Zuckerschote",
         "plural_name": "Zuckerschoten"
       },
       "snap pea": {
-        "name": "Zuckerschoten",
-        "plural_name": "Zuckererbse"
+        "name": "Zuckererbse",
+        "plural_name": "Zuckererbsen"
       },
       "bean sprout": {
         "name": "Bohnensprosse",
@@ -452,7 +452,7 @@
         "plural_name": ""
       },
       "basmati rice": {
-        "name": "Basmati-Reis",
+        "name": "Basmatireis",
         "plural_name": ""
       },
       "brown rice": {
@@ -460,7 +460,7 @@
         "plural_name": ""
       },
       "risotto rice": {
-        "name": "Risotto-Reis",
+        "name": "Risottoreis",
         "plural_name": ""
       },
       "couscous": {
@@ -504,7 +504,7 @@
         "plural_name": ""
       },
       "sushi rice": {
-        "name": "Sushi-Reis",
+        "name": "Sushireis",
         "plural_name": ""
       },
       "hominy": {
@@ -516,28 +516,28 @@
         "plural_name": "Kichererbsen"
       },
       "black bean": {
-        "name": "Schwarze Bohne",
-        "plural_name": "Schwarze Bohnen"
+        "name": "schwarze Bohne",
+        "plural_name": "schwarze Bohnen"
       },
       "kidney bean": {
         "name": "Kidneybohne",
         "plural_name": "Kidneybohnen"
       },
       "white bean": {
-        "name": "Weiße Bohne",
-        "plural_name": "Weiße Bohnen"
+        "name": "weiße Bohne",
+        "plural_name": "weiße Bohnen"
       },
       "lentil": {
         "name": "Linse",
         "plural_name": "Linsen"
       },
       "pinto bean": {
-        "name": "Pintobohnen",
+        "name": "Pintobohne",
         "plural_name": "Pintobohnen"
       },
       "red lentil": {
-        "name": "Rote Linse",
-        "plural_name": "Rote Linsen"
+        "name": "rote Linse",
+        "plural_name": "rote Linsen"
       },
       "cannellini bean": {
         "name": "Cannellini-Bohne",
@@ -624,8 +624,8 @@
         "plural_name": ""
       },
       "udon noodle": {
-        "name": "Udon Nudel",
-        "plural_name": "Udon Nudeln"
+        "name": "Udon-Nudel",
+        "plural_name": "Udon-Nudeln"
       },
       "manicotti": {
         "name": "Manicotti",
@@ -685,7 +685,7 @@
         "plural_name": "Schweinefilets"
       },
       "pork shoulder": {
-        "name": "Schweine-Schulter",
+        "name": "Schweineschulter",
         "plural_name": ""
       },
       "ground lamb": {
@@ -737,7 +737,7 @@
         "plural_name": "Hähnchen-Oberschenkel"
       },
       "ground turkey": {
-        "name": "Puten-Hackfleisch",
+        "name": "Putenhack",
         "plural_name": ""
       },
       "whole chicken": {
@@ -754,14 +754,14 @@
       },
       "chicken wing": {
         "name": "Chicken Wing (Hähnchenflügel)",
-        "plural_name": "Chicken Wings (Hähnchenflügel)"
+        "plural_name": "Hähnchenflügel"
       },
       "turkey breast": {
         "name": "Putenbrust",
         "plural_name": "Putenbrüste"
       },
       "ground chicken": {
-        "name": "Hähnchen-Hackfleisch",
+        "name": "Hähnchenhack",
         "plural_name": ""
       },
       "rotisserie chicken": {
@@ -777,8 +777,8 @@
         "plural_name": "Hühnerlebern"
       },
       "cornish hen": {
-        "name": "Kornisches Huhn",
-        "plural_name": "Kornische Hühner"
+        "name": "Stubenküken",
+        "plural_name": "Stubenküken"
       },
       "veal": {
         "name": "Kalbfleisch",
@@ -801,7 +801,7 @@
         "plural_name": ""
       },
       "turkey": {
-        "name": "Truthahn",
+        "name": "Putenfleisch",
         "plural_name": ""
       }
     }
@@ -818,7 +818,7 @@
         "plural_name": ""
       },
       "prosciutto": {
-        "name": "Schinken",
+        "name": "Prosciutto",
         "plural_name": ""
       },
       "sausage": {
@@ -826,8 +826,8 @@
         "plural_name": "Würste"
       },
       "pepperoni": {
-        "name": "Peperoni",
-        "plural_name": "Peperonis"
+        "name": "Pepperoni-Salami",
+        "plural_name": "Pepperoni-Salamis"
       },
       "chorizo": {
         "name": "Chorizo",
@@ -838,7 +838,7 @@
         "plural_name": ""
       },
       "breakfast sausage": {
-        "name": "Frühstückswurst",
+        "name": "Frühstückswürstchen",
         "plural_name": "Frühstückswürstchen"
       },
       "hot dog": {
@@ -915,8 +915,8 @@
         "plural_name": "Jakobsmuscheln"
       },
       "mussel": {
-        "name": "Muschel",
-        "plural_name": "Muscheln"
+        "name": "Miesmuschel",
+        "plural_name": "Miesmuscheln"
       },
       "clam": {
         "name": "Venusmuschel",
@@ -939,8 +939,8 @@
         "plural_name": "Austern"
       },
       "octopus": {
-        "name": "Tintenfisch",
-        "plural_name": "Tintenfische"
+        "name": "Oktopus",
+        "plural_name": "Oktopusse"
       },
       "fish": {
         "name": "Fisch",
@@ -956,11 +956,11 @@
     "name": "Milchprodukte",
     "foods": {
       "parmesan cheese": {
-        "name": "Parmesankäse",
+        "name": "Parmesan",
         "plural_name": ""
       },
       "cheddar cheese": {
-        "name": "Cheddarkäse",
+        "name": "Cheddar",
         "plural_name": ""
       },
       "cream cheese": {
@@ -972,19 +972,19 @@
         "plural_name": ""
       },
       "mozzarella cheese": {
-        "name": "Mozzarellakäse",
+        "name": "Mozzarella",
         "plural_name": ""
       },
       "feta cheese": {
-        "name": "Fetakäse",
+        "name": "Feta",
         "plural_name": ""
       },
       "ricotta cheese": {
-        "name": "Ricottakäse",
+        "name": "Ricotta",
         "plural_name": ""
       },
       "monterey jack cheese": {
-        "name": "Monterey-Jack-Käse",
+        "name": "Monterey Jack",
         "plural_name": ""
       },
       "blue cheese": {
@@ -1016,7 +1016,7 @@
         "plural_name": ""
       },
       "brie cheese": {
-        "name": "Brie-Käse",
+        "name": "Brie",
         "plural_name": ""
       },
       "paneer cheese": {
@@ -1028,7 +1028,7 @@
         "plural_name": ""
       },
       "queso fresco cheese": {
-        "name": "Cottage Käse",
+        "name": "Queso Fresco",
         "plural_name": ""
       },
       "halloumi cheese": {
@@ -1096,7 +1096,7 @@
         "plural_name": ""
       },
       "provolone cheese": {
-        "name": "Provolone-Käse",
+        "name": "Provolone",
         "plural_name": ""
       },
       "egg white": {
@@ -1161,8 +1161,8 @@
         "plural_name": "Baguettes"
       },
       "pita": {
-        "name": "Pita Brot",
-        "plural_name": "Pita Brote"
+        "name": "Pitabrot",
+        "plural_name": "Pitabrote"
       },
       "sourdough bread": {
         "name": "Sauerteigbrot",
@@ -1173,8 +1173,8 @@
         "plural_name": "Croûtons"
       },
       "english muffin": {
-        "name": "Englischer Muffin",
-        "plural_name": "Englische Muffins"
+        "name": "englischer Muffin",
+        "plural_name": "englische Muffins"
       },
       "brioche": {
         "name": "Brioche",
@@ -1189,8 +1189,8 @@
         "plural_name": "Naan"
       },
       "taco shell": {
-        "name": "Taco-Shell",
-        "plural_name": "Taco-Shells"
+        "name": "Taco-Schale",
+        "plural_name": "Taco-Schalen"
       },
       "bagel": {
         "name": "Bagel",
@@ -1201,8 +1201,8 @@
         "plural_name": "Croissants"
       },
       "hawaiian roll": {
-        "name": "Hawaiianisches Brötchen",
-        "plural_name": "Hawaiianische Brötchen"
+        "name": "hawaiianisches Brötchen",
+        "plural_name": "hawaiianische Brötchen"
       },
       "challah": {
         "name": "Challa",
@@ -1226,28 +1226,28 @@
         "plural_name": "Kapern"
       },
       "green olive": {
-        "name": "Grüne Olive",
-        "plural_name": "Grüne Oliven"
+        "name": "grüne Olive",
+        "plural_name": "grüne Oliven"
       },
       "canned chickpea": {
         "name": "Kichererbsen aus der Dose",
         "plural_name": "Kichererbsen aus der Dose"
       },
       "black olive": {
-        "name": "Schwarze Olive",
-        "plural_name": "Schwarze Oliven"
+        "name": "schwarze Olive",
+        "plural_name": "schwarze Oliven"
       },
       "canned black bean": {
-        "name": "Schwarze Bohnen aus der Dose",
-        "plural_name": "Schwarze Bohnen aus der Dose"
+        "name": "schwarze Bohnen aus der Dose",
+        "plural_name": "schwarze Bohnen aus der Dose"
       },
       "canned pumpkin": {
         "name": "Kürbis aus der Dose",
         "plural_name": ""
       },
       "kalamata olive": {
-        "name": "Kalamata Olive",
-        "plural_name": "Kalamata Oliven"
+        "name": "Kalamata-Olive",
+        "plural_name": "Kalamata-Oliven"
       },
       "canned tuna": {
         "name": "Thunfisch aus der Dose",
@@ -1266,8 +1266,8 @@
         "plural_name": "Anchovis aus der Dose"
       },
       "roasted red pepper": {
-        "name": "Geröstete rote Paprika",
-        "plural_name": "Geröstete rote Paprikas"
+        "name": "geröstete rote Paprika",
+        "plural_name": "geröstete rote Paprikas"
       },
       "canned artichoke": {
         "name": "Artischocke aus der Dose",
@@ -1298,7 +1298,7 @@
         "plural_name": ""
       },
       "creamed corn": {
-        "name": "Creme-Mais",
+        "name": "Rahmmais",
         "plural_name": ""
       },
       "pickled jalapeño": {
@@ -1310,8 +1310,8 @@
         "plural_name": "gewürfelte grüne Chilis"
       },
       "sun-dried tomato in oil": {
-        "name": "Getrocknete Tomate in Öl",
-        "plural_name": "Getrocknete Tomaten in Öl"
+        "name": "getrocknete Tomate in Öl",
+        "plural_name": "getrocknete Tomaten in Öl"
       },
       "kimchi": {
         "name": "Kimchi",
@@ -1394,7 +1394,7 @@
         "plural_name": "Oliven"
       },
       "bean": {
-        "name": "Bohnen",
+        "name": "Bohne",
         "plural_name": "Bohnen"
       },
       "stock": {
@@ -1459,7 +1459,7 @@
         "plural_name": ""
       },
       "teriyaki sauce": {
-        "name": "Teriyaki Sauce",
+        "name": "Teriyaki-Sauce",
         "plural_name": ""
       },
       "prepared horseradish": {
@@ -1495,7 +1495,7 @@
         "plural_name": "Salzzitronen"
       },
       "thai sweet chili sauce": {
-        "name": "Thai Sweet Chili-Sauce",
+        "name": "Thai-Sweet-Chili-Sauce",
         "plural_name": ""
       },
       "tartar sauce": {
@@ -1571,7 +1571,7 @@
         "plural_name": ""
       },
       "white miso": {
-        "name": "Weiße Miso-Paste",
+        "name": "weiße Miso-Paste",
         "plural_name": ""
       },
       "almond butter": {
@@ -1611,11 +1611,11 @@
         "plural_name": ""
       },
       "distilled white vinegar": {
-        "name": "destillierter Weißweinessig",
+        "name": "Branntweinessig",
         "plural_name": ""
       },
       "sweet chili sauce": {
-        "name": "Sweet Chili Sauce",
+        "name": "Sweet-Chili-Sauce",
         "plural_name": ""
       },
       "caesar dressing": {
@@ -1688,8 +1688,8 @@
         "plural_name": ""
       },
       "clove": {
-        "name": "Nelke",
-        "plural_name": "Nelken"
+        "name": "Gewürznelke",
+        "plural_name": "Gewürznelken"
       },
       "onion powder": {
         "name": "Zwiebelpulver",
@@ -1732,7 +1732,7 @@
         "plural_name": "Senfsaaten"
       },
       "white pepper": {
-        "name": "Weißer Pfeffer",
+        "name": "weißer Pfeffer",
         "plural_name": ""
       },
       "curry leaf": {
@@ -1776,11 +1776,11 @@
         "plural_name": ""
       },
       "aleppo pepper": {
-        "name": "Aleppo Chili",
+        "name": "Aleppo-Chili",
         "plural_name": ""
       },
       "italian seasoning": {
-        "name": "Italienische Kräuter",
+        "name": "italienische Kräuter",
         "plural_name": ""
       },
       "curry": {
@@ -1792,7 +1792,7 @@
         "plural_name": ""
       },
       "pumpkin pie spice": {
-        "name": "Kürbiskuchen Gewürz",
+        "name": "Kürbiskuchengewürz",
         "plural_name": ""
       },
       "mustard powder": {
@@ -1808,15 +1808,15 @@
         "plural_name": ""
       },
       "chinese five spice": {
-        "name": "Fünf-Gewürze Pulver",
+        "name": "Fünf-Gewürze-Pulver",
         "plural_name": ""
       },
       "chaat masala": {
-        "name": "Chana Masala",
+        "name": "Chaat Masala",
         "plural_name": ""
       },
       "thai red curry paste": {
-        "name": "Rote Thai-Currypaste",
+        "name": "rote Thai-Currypaste",
         "plural_name": ""
       },
       "za'atar": {
@@ -1832,11 +1832,11 @@
         "plural_name": ""
       },
       "tom yum paste": {
-        "name": "Tom Yum Paste",
+        "name": "Tom-Yum-Paste",
         "plural_name": ""
       },
       "old bay seasoning": {
-        "name": "Old Bay Gewürzmischung",
+        "name": "Old-Bay-Gewürzmischung",
         "plural_name": ""
       },
       "liquid smoke": {
@@ -1860,7 +1860,7 @@
         "plural_name": ""
       },
       "black pepper": {
-        "name": "Schwarzer Pfeffer",
+        "name": "schwarzer Pfeffer",
         "plural_name": ""
       }
     }
@@ -1909,11 +1909,11 @@
         "plural_name": ""
       },
       "chili oil": {
-        "name": "Chili-Öl",
+        "name": "Chiliöl",
         "plural_name": ""
       },
       "truffle oil": {
-        "name": "Trüffel-Öl",
+        "name": "Trüffelöl",
         "plural_name": ""
       },
       "duck fat": {
@@ -1942,7 +1942,7 @@
         "plural_name": ""
       },
       "brown sugar": {
-        "name": "Brauner Zucker",
+        "name": "brauner Zucker",
         "plural_name": ""
       },
       "confectioners sugar": {
@@ -2026,7 +2026,7 @@
         "plural_name": ""
       },
       "cream of tartar": {
-        "name": "Tartar-Creme",
+        "name": "Weinstein",
         "plural_name": ""
       },
       "bread flour": {
@@ -2091,7 +2091,7 @@
         "plural_name": ""
       },
       "white chocolate": {
-        "name": "Weiße Schokolade",
+        "name": "weiße Schokolade",
         "plural_name": ""
       },
       "chocolate hazelnut spread": {
@@ -2103,7 +2103,7 @@
         "plural_name": ""
       },
       "marshmallow creme": {
-        "name": "Marshmallow Creme",
+        "name": "Marshmallow-Creme",
         "plural_name": ""
       },
       "jam": {
@@ -2192,8 +2192,8 @@
         "plural_name": "Sonnenblumenkerne"
       },
       "graham cracker": {
-        "name": "Graham Cracker",
-        "plural_name": "Graham Cracker"
+        "name": "Graham-Cracker",
+        "plural_name": "Graham-Cracker"
       },
       "cracker": {
         "name": "Cracker",
@@ -2342,7 +2342,7 @@
         "plural_name": ""
       },
       "shaoxing wine": {
-        "name": "Shaoxing Wein",
+        "name": "Shaoxing-Wein",
         "plural_name": ""
       },
       "wine": {
@@ -2375,7 +2375,7 @@
         "plural_name": ""
       },
       "extra firm tofu": {
-        "name": "Fester Tofu",
+        "name": "fester Tofu",
         "plural_name": ""
       },
       "silken tofu": {
@@ -2399,7 +2399,7 @@
         "plural_name": ""
       },
       "vegan cheese": {
-        "name": "Veganer Käse",
+        "name": "veganer Käse",
         "plural_name": ""
       }
     }
