@@ -19,7 +19,7 @@
         <span class="filter-chip__value text-high-emphasis">{{ valueText }}</span>
       </v-chip>
     </template>
-    <RecipeExplorerPageFilterEditor
+    <QueryFilterChipEditor
       v-model:field="field"
       @remove="emit('remove')"
       @done="open = false"
@@ -29,7 +29,7 @@
 
 <script setup lang="ts">
 import { VBottomSheet, VMenu } from "vuetify/components";
-import RecipeExplorerPageFilterEditor from "./RecipeExplorerPageFilterEditor.vue";
+import QueryFilterChipEditor from "~/components/Domain/QueryFilterChipEditor.vue";
 import { type Field, useQueryFilterBuilder } from "~/composables/use-query-filter-builder";
 
 const MAX_NAMES = 2;
@@ -72,6 +72,19 @@ const valueText = computed(() => {
 </script>
 
 <style scoped>
+/* Long chips shrink to fit their row and cut off the text, so the close button stays visible */
+.filter-chip {
+  max-width: 100%;
+}
+
+.filter-chip :deep(.v-chip__content) {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .filter-chip__value {
   overflow: hidden;
   text-overflow: ellipsis;

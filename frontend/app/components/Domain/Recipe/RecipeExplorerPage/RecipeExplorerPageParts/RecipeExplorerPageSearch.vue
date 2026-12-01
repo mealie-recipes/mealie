@@ -18,7 +18,7 @@
         />
       </div>
       <div class="search-row">
-        <RecipeExplorerPageFilters
+        <QueryFilterChips
           v-model:fields="filterFields"
           :field-defs="fieldDefs"
         />
@@ -137,7 +137,7 @@
 </template>
 
 <script setup lang="ts">
-import RecipeExplorerPageFilters from "./RecipeExplorerPageFilters.vue";
+import QueryFilterChips from "~/components/Domain/QueryFilterChips.vue";
 import { useRecipeExplorerSearch, clearRecipeExplorerSearchState } from "~/composables/use-recipe-explorer-search";
 
 const emit = defineEmits<{

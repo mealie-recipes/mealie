@@ -19,6 +19,19 @@ export type RecipeFilterFieldName
     | "created_at"
     | "updated_at";
 
+/** The recipe fields listed in a filter chip menu unless a page picks its own. */
+export const DEFAULT_RECIPE_MENU_FIELDS: RecipeFilterFieldName[] = [
+  "recipe_category.id",
+  "tags.id",
+  "recipe_ingredient.food.id",
+  "tools.id",
+  "household_id",
+  "user_id",
+  "rating",
+  "total_time_seconds",
+  "last_made",
+];
+
 export interface RecipeFilterFieldOptions {
   /**
    * Fields to leave out in this context.

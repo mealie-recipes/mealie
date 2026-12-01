@@ -9,20 +9,10 @@ import { useUserSearchQuery, useUserSortPreferences } from "~/composables/use-us
 import {
   type Field,
   type FieldDefinition,
+  isAdvancedFilter,
   useQueryFilterBuilder,
 } from "~/composables/use-query-filter-builder";
 import { type RecipeFilterFieldName, useRecipeFilterFields } from "~/composables/use-recipe-filter-fields";
-
-/**
- * Whether the filter can't be shown as one chip per field: it uses OR, grouping,
- * or more than one rule for the same field.
- */
-export function isAdvancedFilter(fields: Field[]): boolean {
-  const names = new Set(fields.map(field => field.name));
-  return names.size < fields.length || fields.some((field, index) =>
-    (index > 0 && field.logicalOperator?.value === "OR") || !!field.leftParenthesis || !!field.rightParenthesis,
-  );
-}
 
 /**
  * Filters used to be separate `?tags=...&requireAllTags=true` style params. Convert those
@@ -105,7 +95,7 @@ function createRecipeExplorerSearchState(): RecipeExplorerSearchState {
   const { isOwnGroup } = useLoggedInState();
   const searchQuery = useUserSearchQuery();
   const sortPreferences = useUserSortPreferences();
-  const { buildQueryFilterString, fieldsFromJSON, getFieldFromFieldDef, isOrganizerType, parseQueryFilterString } = useQueryFilterBuilder();
+  const { buildAppliedQueryFilterString, buildQueryFilterString, fieldsFromJSON, getFieldFromFieldDef, isOrganizerType, parseQueryFilterString } = useQueryFilterBuilder();
 
   // Users are private, so only members of the group can filter by them
   const fieldDefs = useRecipeFilterFields({ exclude: isOwnGroup.value ? [] : ["user_id"] });
@@ -136,16 +126,6 @@ function createRecipeExplorerSearchState(): RecipeExplorerSearchState {
     sortPreferences.value.orderDirection = newValue;
   });
 
-  /** Chips that are still being filled in are left out, so they don't invalidate the rest of the filter. */
-  function buildFilterString(): string {
-    if (isAdvancedFilter(filterFields.value)) {
-      return buildQueryFilterString(filterFields.value, true);
-    }
-
-    const complete = filterFields.value.filter(field => !!buildQueryFilterString([field], false));
-    return buildQueryFilterString(complete, false);
-  }
-
   function calcPassedQuery(): RecipeSearchQuery {
     const orderBy = !isOwnGroup.value && state.value.orderBy === "last_made"
       ? queryDefaults.orderBy
@@ -155,7 +135,7 @@ function createRecipeExplorerSearchState(): RecipeExplorerSearchState {
       search: state.value.search ? state.value.search : "",
       orderBy,
       orderDirection: state.value.orderDirection,
-      queryFilter: buildFilterString() || undefined,
+      queryFilter: buildAppliedQueryFilterString(filterFields.value) || undefined,
     };
   }
 
