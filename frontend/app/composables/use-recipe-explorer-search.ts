@@ -95,7 +95,7 @@ function createRecipeExplorerSearchState(): RecipeExplorerSearchState {
   const { isOwnGroup } = useLoggedInState();
   const searchQuery = useUserSearchQuery();
   const sortPreferences = useUserSortPreferences();
-  const { buildQueryFilterString, fieldsFromJSON, getFieldFromFieldDef, isOrganizerType, parseQueryFilterString } = useQueryFilterBuilder();
+  const { buildAppliedQueryFilterString, buildQueryFilterString, fieldsFromJSON, getFieldFromFieldDef, isOrganizerType, parseQueryFilterString } = useQueryFilterBuilder();
 
   // Users are private, so only members of the group can filter by them
   const fieldDefs = useRecipeFilterFields({ exclude: isOwnGroup.value ? [] : ["user_id"] });
@@ -126,16 +126,6 @@ function createRecipeExplorerSearchState(): RecipeExplorerSearchState {
     sortPreferences.value.orderDirection = newValue;
   });
 
-  /** Chips that are still being filled in are left out, so they don't invalidate the rest of the filter. */
-  function buildFilterString(): string {
-    if (isAdvancedFilter(filterFields.value)) {
-      return buildQueryFilterString(filterFields.value, true);
-    }
-
-    const complete = filterFields.value.filter(field => !!buildQueryFilterString([field], false));
-    return buildQueryFilterString(complete, false);
-  }
-
   function calcPassedQuery(): RecipeSearchQuery {
     const orderBy = !isOwnGroup.value && state.value.orderBy === "last_made"
       ? queryDefaults.orderBy
@@ -145,7 +135,7 @@ function createRecipeExplorerSearchState(): RecipeExplorerSearchState {
       search: state.value.search ? state.value.search : "",
       orderBy,
       orderDirection: state.value.orderDirection,
-      queryFilter: buildFilterString() || undefined,
+      queryFilter: buildAppliedQueryFilterString(filterFields.value) || undefined,
     };
   }
 

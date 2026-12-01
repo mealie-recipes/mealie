@@ -21,7 +21,6 @@
         <QueryFilterChips
           v-model:fields="filterFields"
           :field-defs="fieldDefs"
-          :menu-fields="menuFields"
         />
         <!-- Sort Options -->
         <v-menu
@@ -140,23 +139,10 @@
 <script setup lang="ts">
 import QueryFilterChips from "~/components/Domain/QueryFilterChips.vue";
 import { useRecipeExplorerSearch, clearRecipeExplorerSearchState } from "~/composables/use-recipe-explorer-search";
-import type { RecipeFilterFieldName } from "~/composables/use-recipe-filter-fields";
 
 const emit = defineEmits<{
   ready: [];
 }>();
-
-const menuFields: RecipeFilterFieldName[] = [
-  "recipe_category.id",
-  "tags.id",
-  "recipe_ingredient.food.id",
-  "tools.id",
-  "household_id",
-  "user_id",
-  "rating",
-  "total_time_seconds",
-  "last_made",
-];
 
 const auth = useMealieAuth();
 const { isOwnGroup } = useLoggedInState();

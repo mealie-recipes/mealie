@@ -726,12 +726,24 @@ export function useQueryFilterBuilder() {
     return value;
   }
 
+  /** The fields a filter applies. Unless the filter is advanced, chips still being filled in are left out so they don't invalidate the rest. */
+  function getAppliedFields(fields: Field[]): Field[] {
+    return isAdvancedFilter(fields) ? fields : fields.filter(field => !!buildQueryFilterString([field], false));
+  }
+
+  /** The query filter string for the applied fields. */
+  function buildAppliedQueryFilterString(fields: Field[]): string {
+    return buildQueryFilterString(getAppliedFields(fields), isAdvancedFilter(fields));
+  }
+
   return {
     logOps,
     placeholderKeywords,
     formatFieldValue,
     getRelOps,
     buildQueryFilterString,
+    buildAppliedQueryFilterString,
+    getAppliedFields,
     fieldsFromJSON,
     fieldsToJSON,
     parseQueryFilterString,

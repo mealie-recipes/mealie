@@ -99,19 +99,22 @@ import QueryFilterBuilder from "~/components/Domain/QueryFilterBuilder.vue";
 import QueryFilterChip from "~/components/Domain/QueryFilterChip.vue";
 import QueryFilterSummary from "~/components/Domain/QueryFilterSummary.vue";
 import { useOrganizerStores } from "~/composables/store";
+import { DEFAULT_RECIPE_MENU_FIELDS } from "~/composables/use-recipe-filter-fields";
 import { type Field, type FieldDefinition, getDefaultFieldValue, isAdvancedFilter, useQueryFilterBuilder } from "~/composables/use-query-filter-builder";
 import { Organizer, type QueryFilterJSON } from "~/lib/api/types/non-generated";
 
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   /** Every field the advanced builder offers. */
   fieldDefs: FieldDefinition[];
   /** Names of the fields to list in the menu. The rest are only available through the advanced builder, but still show as chips. */
-  menuFields: string[];
-}>();
+  menuFields?: string[];
+}>(), {
+  menuFields: () => DEFAULT_RECIPE_MENU_FIELDS,
+});
 
 const fields = defineModel<Field[]>("fields", { required: true });
 
-const { buildQueryFilterString, fieldsFromJSON, fieldsToJSON, getFieldFromFieldDef, isOrganizerType } = useQueryFilterBuilder();
+const { fieldsFromJSON, fieldsToJSON, getAppliedFields, getFieldFromFieldDef, isOrganizerType } = useQueryFilterBuilder();
 const stores = useOrganizerStores(props.fieldDefs.map(fieldDef => fieldDef.type).filter(isOrganizerType));
 
 const openChips = ref<boolean[]>([]);
@@ -160,8 +163,7 @@ const advanced = reactive({
 });
 
 function openAdvanced() {
-  const complete = isAdvanced.value ? fields.value : fields.value.filter(field => !!buildQueryFilterString([field], false));
-  advanced.initial = fieldsToJSON(complete);
+  advanced.initial = fieldsToJSON(getAppliedFields(fields.value));
   advanced.json = advanced.initial;
   advanced.key++;
   advanced.open = true;
