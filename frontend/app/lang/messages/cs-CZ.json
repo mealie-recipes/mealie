@@ -142,6 +142,7 @@
     "date": "Datum",
     "id": "Id",
     "owner": "Vlastník",
+    "owners": "Owners",
     "change-owner": "Změnit vlastníka",
     "date-added": "Datum přidání",
     "none": "Žádný",
@@ -761,8 +762,6 @@
     "almost-ready-to-make": "Téměř připraveno"
   },
   "search": {
-    "has-any": "Má nějaké",
-    "has-all": "Má všechny",
     "clear-selection": "Zrušit výběr",
     "results": "Výsledky",
     "search": "Hledat",
@@ -771,7 +770,9 @@
     "advanced": "Pokročilé",
     "auto-search": "Automatické vyhledávání",
     "no-results": "Nebyly nalezeny žádné výsledky",
-    "type-to-search": "Zadejte hledaný výraz..."
+    "type-to-search": "Zadejte hledaný výraz...",
+    "add-filter": "Add Filter",
+    "custom-filter": "Custom Filter"
   },
   "settings": {
     "admin-settings": "Nastavení Správce",
