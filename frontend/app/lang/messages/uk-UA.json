@@ -142,6 +142,7 @@
     "date": "Дата",
     "id": "Id",
     "owner": "Власник",
+    "owners": "Owners",
     "change-owner": "Змінити власника",
     "date-added": "Дата додавання",
     "none": "Нічого",
@@ -761,8 +762,6 @@
     "almost-ready-to-make": "Майже готове до приготування"
   },
   "search": {
-    "has-any": "Містить будь-який",
-    "has-all": "Є всі",
     "clear-selection": "Очистити вибір",
     "results": "Результати",
     "search": "Пошук",
@@ -771,7 +770,9 @@
     "advanced": "Розширений",
     "auto-search": "Автопошук",
     "no-results": "Нічого не знайдено",
-    "type-to-search": "Введіть текст для пошуку..."
+    "type-to-search": "Введіть текст для пошуку...",
+    "add-filter": "Add Filter",
+    "custom-filter": "Custom Filter"
   },
   "settings": {
     "admin-settings": "Адміністративні налаштування",
