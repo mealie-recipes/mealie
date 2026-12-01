@@ -1,5 +1,6 @@
 import { fileURLToPath } from "node:url";
 import { defineNuxtConfig } from "nuxt/config";
+import { pwaConfig } from "./pwa.config";
 
 const AUTH_TOKEN = "mealie.access_token";
 
@@ -229,28 +230,7 @@ export default defineNuxtConfig({
   },
 
   // PWA module configuration: https://vite-pwa-org.netlify.app/frameworks/nuxt.html
-  pwa: {
-    registerType: "autoUpdate",
-    devOptions: {
-      enabled: false,
-      suppressWarnings: true,
-    },
-    workbox: {
-      navigateFallback: "/",
-      navigateFallbackAllowlist: [/^(?!\/api|\/docs)/],
-      globPatterns: ["**/*.{js,css,html,png,svg,ico}"],
-      globIgnores: ["404.html", "200.html", "index.html"],
-      cleanupOutdatedCaches: true,
-      skipWaiting: true,
-      clientsClaim: true,
-    },
-    client: {
-      installPrompt: true,
-      periodicSyncForUpdates: 120,
-    },
-    includeAssets: ["favicon.ico", "apple-touch-icon.png", "safari-pinned-tab.svg"],
-    manifest: false, // This is served via the backend, see mealie/routes/spa/manifest.py
-  },
+  pwa: pwaConfig,
 
   // Vuetify module configuration: https://go.nuxtjs.dev/config-vuetify
   vuetify: {
