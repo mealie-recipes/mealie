@@ -142,6 +142,7 @@
     "date": "Data",
     "id": "Id",
     "owner": "Proprietario",
+    "owners": "Owners",
     "change-owner": "Cambia Proprietario",
     "date-added": "Data Aggiunta",
     "none": "Nessuno",
@@ -761,8 +762,6 @@
     "almost-ready-to-make": "Quasi pronto da fare"
   },
   "search": {
-    "has-any": "Una Delle Scelte",
-    "has-all": "Tutte Le Scelte",
     "clear-selection": "Azzera selezione",
     "results": "Risultati",
     "search": "Cerca",
@@ -771,7 +770,9 @@
     "advanced": "Ricerca Avanzata",
     "auto-search": "Ricerca automatica",
     "no-results": "Nessun risultato trovato",
-    "type-to-search": "Scrivi per cercare..."
+    "type-to-search": "Scrivi per cercare...",
+    "add-filter": "Add Filter",
+    "custom-filter": "Custom Filter"
   },
   "settings": {
     "admin-settings": "Impostazioni Amministratore",

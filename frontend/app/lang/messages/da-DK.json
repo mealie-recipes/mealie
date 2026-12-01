@@ -142,6 +142,7 @@
     "date": "Dato",
     "id": "ID",
     "owner": "Ejer",
+    "owners": "Owners",
     "change-owner": "Skift ejer",
     "date-added": "Oprettelsesdato",
     "none": "Ingen",
@@ -761,8 +762,6 @@
     "almost-ready-to-make": "Næsten klar til at lave"
   },
   "search": {
-    "has-any": "Har nogen",
-    "has-all": "Har alle",
     "clear-selection": "Ryd valg",
     "results": "Resultater",
     "search": "Søg",
@@ -771,7 +770,9 @@
     "advanced": "Avanceret",
     "auto-search": "Automatisk søgning",
     "no-results": "Ingen resultater fundet",
-    "type-to-search": "Skriv for at søge..."
+    "type-to-search": "Skriv for at søge...",
+    "add-filter": "Add Filter",
+    "custom-filter": "Custom Filter"
   },
   "settings": {
     "admin-settings": "Administratorindstillinger",

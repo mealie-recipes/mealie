@@ -142,6 +142,7 @@
     "date": "Data",
     "id": "Id",
     "owner": "Dono",
+    "owners": "Owners",
     "change-owner": "Alterar Dono",
     "date-added": "Data de inclusão",
     "none": "Nenhum",
@@ -761,8 +762,6 @@
     "almost-ready-to-make": "Quase Pronto Para Fazer"
   },
   "search": {
-    "has-any": "Tem alguma",
-    "has-all": "Tem todos",
     "clear-selection": "Limpar Seleção",
     "results": "Resultados",
     "search": "Pesquisar",
@@ -771,7 +770,9 @@
     "advanced": "Avançado",
     "auto-search": "Pesquisa automática",
     "no-results": "Nenhum resultado encontrado",
-    "type-to-search": "Digite para pesquisar..."
+    "type-to-search": "Digite para pesquisar...",
+    "add-filter": "Add Filter",
+    "custom-filter": "Custom Filter"
   },
   "settings": {
     "admin-settings": "Configurações de administrador",

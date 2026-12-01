@@ -142,6 +142,7 @@
     "date": "Päivämäärä",
     "id": "Id",
     "owner": "Omistaja",
+    "owners": "Owners",
     "change-owner": "Vaihda Omistajaa",
     "date-added": "Lisätty",
     "none": "Tyhjä",
@@ -761,8 +762,6 @@
     "almost-ready-to-make": "Melkein valmis tekemään"
   },
   "search": {
-    "has-any": "On Mikä Tahansa",
-    "has-all": "On Kaikki",
     "clear-selection": "Tyhjennä valinnat",
     "results": "Tulokset",
     "search": "Hae",
@@ -771,7 +770,9 @@
     "advanced": "Lisäasetukset",
     "auto-search": "Automaattinen Haku",
     "no-results": "Ei tuloksia",
-    "type-to-search": "Kirjoita haettavaksi..."
+    "type-to-search": "Kirjoita haettavaksi...",
+    "add-filter": "Add Filter",
+    "custom-filter": "Custom Filter"
   },
   "settings": {
     "admin-settings": "Ylläpitäjän asetukset",

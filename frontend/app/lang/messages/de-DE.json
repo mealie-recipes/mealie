@@ -142,6 +142,7 @@
     "date": "Datum",
     "id": "Id",
     "owner": "Besitzer",
+    "owners": "Owners",
     "change-owner": "Besitzer ändern",
     "date-added": "Hinzugefügt am",
     "none": "Nichts",
@@ -380,7 +381,7 @@
     "meal-plan-rules": "Essensplan-Regeln",
     "new-rule": "Neue Regel",
     "meal-plan-rules-description": "Du kannst Regeln für die automatische Auswahl von Rezepten für deine Essenspläne erstellen. Der Server verwendet diese Regeln, um die Auswahl an Rezepten zu bestimmen, aus der beim Erstellen von Essensplänen zufällig gewählt wird. Haben mehrere Regeln dieselben Einschränkungen für Tag und Mahlzeit, werden ihre Filter zusammengeführt. In der Praxis ist es nicht nötig, doppelte Regeln zu erstellen, aber es ist möglich.",
-    "new-rule-description": "Wenn du eine neue Regel für einen Essensplan erstellst, kannst du die Regel für einen bestimmten Wochentag und/oder eine bestimmte Mahlzeit einschränken. Um eine Regel auf alle Tage oder alle Mahlzeiten anzuwenden, kannst du die Regel auf \"Alle\" setzen, damit sämtliche Tage und/oder Mahlzeiten berücksichtigt werden.",
+    "new-rule-description": "Wenn du eine neue Regel für einen Essensplan erstellst, kannst du die Regel für einen bestimmten Wochentag und/oder eine bestimmte Mahlzeit einschränken. Um eine Regel auf alle Tage oder alle Mahlzeiten anzuwenden, kannst du die Regel auf „Alle“ setzen, damit sämtliche Tage und/oder Mahlzeiten berücksichtigt werden.",
     "recipe-rules": "Rezeptregeln",
     "applies-to-all-days": "Gilt an allen Tagen",
     "applies-on-days": "Gilt {0}s",
@@ -438,7 +439,7 @@
       "title": "Tandoor Recipes"
     },
     "cookn": {
-      "description-long": "Mealie kann Rezepte aus DVO Cook’n X3 importieren. Exportiere ein Kochbuch oder ein Menü im Format „Cook’n“, ändere die Endung der Export-Datei in .zip und lade dann unten die .zip-Datei hoch.",
+      "description-long": "Mealie kann Rezepte aus DVO Cook'n X3 importieren. Exportiere ein Kochbuch oder ein Menü im Format „Cook'n“, ändere die Endung der Export-Datei in .zip und lade dann unten die .zip-Datei hoch.",
       "title": "DVO Cook'n X3"
     },
     "recipe-data-migrations": "Rezeptdatenmigration",
@@ -476,7 +477,7 @@
     "copy-and-paste-the-source-url-of-your-data-optional": "Kopiere und füge die Quell-URL deiner Daten ein (optional)",
     "trim-whitespace-description": "Leerzeichen am Anfang und Ende sowie leere Zeilen entfernen",
     "trim-prefix-description": "Erste Zeichen aus jeder Zeile entfernen",
-    "split-by-numbered-line-description": "Absätze nach dem Schema '1)' oder '1.' aufzuteilen versuchen",
+    "split-by-numbered-line-description": "Versucht, Absätze anhand von Mustern wie „1)“ oder „1.“ aufzuteilen",
     "import-by-url": "Ein Rezept von einer Webseite importieren",
     "create-manually": "Ein Rezept manuell erstellen",
     "add-food": "Lebensmittel",
@@ -723,7 +724,7 @@
       "ingredient-parser-title": "So geht's weiter",
       "ingredient-parser-description": "Möglicherweise musst du Ergebnisse bestätigen, bei denen wir uns nicht sicher sind, oder neue Lebensmittel oder Einheiten anlegen, die für dieses Rezept benötigt werden. Wir sagen dir, was nötig ist.",
       "ingredient-parser-final-review-description": "Wenn alles passt, kannst du die Ergebnisse abschließend überprüfen und die Änderungen dann auf dieses Rezept anwenden.",
-      "add-text-as-alias-for-item": "Füge \"{text}\" als Alias für {item} hinzu",
+      "add-text-as-alias-for-item": "Füge „{text}“ als Alias für {item} hinzu",
       "delete-item": "Element löschen",
       "parsing-ingredients": "Zutaten werden analysiert...",
       "ingredient-parser-result-title": "Analyse für dieses Rezept:",
@@ -761,17 +762,17 @@
     "almost-ready-to-make": "Fast bereit zu Machen"
   },
   "search": {
-    "has-any": "Irgendeines enthalten",
-    "has-all": "Alle enthalten",
     "clear-selection": "Auswahl aufheben",
     "results": "Ergebnisse",
     "search": "Suchen",
     "search-placeholder": "Suchen...",
-    "search-hint": "'/' drücken",
+    "search-hint": "„/“ drücken",
     "advanced": "Erweitert",
     "auto-search": "Automatische Suche",
     "no-results": "Keine Ergebnisse gefunden",
-    "type-to-search": "Suchbegriff eingeben..."
+    "type-to-search": "Suchbegriff eingeben...",
+    "add-filter": "Add Filter",
+    "custom-filter": "Custom Filter"
   },
   "settings": {
     "admin-settings": "Admin-Einstellungen",
@@ -980,7 +981,7 @@
     "user-details": "Benutzerdetails",
     "user-name": "Benutzername",
     "authentication-method": "Authentifizierungsmethode",
-    "authentication-method-hint": "Dies legt fest, wie sich ein Benutzer bei Mealie authentifiziert. Wenn du dir nicht sicher bist, wähle 'Mealie' aus",
+    "authentication-method-hint": "Dies legt fest, wie sich ein Benutzer bei Mealie authentifiziert. Wenn du dir nicht sicher bist, wähle „Mealie“ aus",
     "permissions": "Berechtigungen",
     "administrator": "Administrator",
     "administrator-hint": "Voller Zugang zu allen Gruppen und Haushalten auf dieser Instanz.",
@@ -1332,10 +1333,10 @@
       "does-not-equal": "ist ungleich",
       "is-greater-than": "ist größer als",
       "is-greater-than-or-equal-to": "ist größer gleich",
-      "is-less-than": "ist weniger als",
+      "is-less-than": "ist kleiner als",
       "is-less-than-or-equal-to": "ist kleiner gleich",
-      "is-older-than": "Ist älter als",
-      "is-newer-than": "Ist neuer als",
+      "is-older-than": "ist älter als",
+      "is-newer-than": "ist neuer als",
       "has-a-value": "Hat einen Wert",
       "has-no-value": "Hat keinen Wert"
     },
@@ -1343,7 +1344,7 @@
       "is": "ist",
       "is-not": "ist nicht",
       "is-one-of": "ist eines von",
-      "is-not-one-of": "ist nicht einer von",
+      "is-not-one-of": "ist nicht eines von",
       "contains-all-of": "enthält alle",
       "is-like": "ist wie",
       "is-not-like": "ist nicht wie"

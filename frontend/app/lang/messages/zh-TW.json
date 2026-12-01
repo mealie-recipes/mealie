@@ -142,6 +142,7 @@
     "date": "日期",
     "id": "ID",
     "owner": "擁有者",
+    "owners": "Owners",
     "change-owner": "更換擁有者",
     "date-added": "新增日期",
     "none": "無",
@@ -761,8 +762,6 @@
     "almost-ready-to-make": "即將可製作"
   },
   "search": {
-    "has-any": "包含任一",
-    "has-all": "全部包含",
     "clear-selection": "清除選取",
     "results": "結果",
     "search": "搜尋",
@@ -771,7 +770,9 @@
     "advanced": "進階",
     "auto-search": "自動搜尋",
     "no-results": "找不到結果",
-    "type-to-search": "輸入以搜尋..."
+    "type-to-search": "輸入以搜尋...",
+    "add-filter": "Add Filter",
+    "custom-filter": "Custom Filter"
   },
   "settings": {
     "admin-settings": "管理員設定",

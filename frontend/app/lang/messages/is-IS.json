@@ -142,6 +142,7 @@
     "date": "Dagsetning",
     "id": "Eingildi",
     "owner": "Eigandi",
+    "owners": "Owners",
     "change-owner": "Breyta um eiganda",
     "date-added": "Dagsetningu bætt við",
     "none": "Ekkert",
@@ -761,8 +762,6 @@
     "almost-ready-to-make": "Næstum allt er til"
   },
   "search": {
-    "has-any": "Inniheldur sumt",
-    "has-all": "Innheldur allt",
     "clear-selection": "Hreinsa val",
     "results": "Niðurstöður",
     "search": "Leita",
@@ -771,7 +770,9 @@
     "advanced": "Ítarlegt",
     "auto-search": "Sjálfvirk leit",
     "no-results": "Ekkert fannst",
-    "type-to-search": "Skrifa til að leita..."
+    "type-to-search": "Skrifa til að leita...",
+    "add-filter": "Add Filter",
+    "custom-filter": "Custom Filter"
   },
   "settings": {
     "admin-settings": "Stjórnanda stillingar",

@@ -142,6 +142,7 @@
     "date": "Dată",
     "id": "Id",
     "owner": "Proprietar",
+    "owners": "Owners",
     "change-owner": "Modifica proprietar",
     "date-added": "Data adăugării",
     "none": "Niciuna",
@@ -761,8 +762,6 @@
     "almost-ready-to-make": "Aproape gata de făcut"
   },
   "search": {
-    "has-any": "Are orice",
-    "has-all": "Are toate",
     "clear-selection": "Anulează selecția",
     "results": "Rezultate",
     "search": "Caută",
@@ -771,7 +770,9 @@
     "advanced": "Avansat",
     "auto-search": "Căutare automată",
     "no-results": "Nu s-au găsit rezultate",
-    "type-to-search": "Tastați pentru a căuta..."
+    "type-to-search": "Tastați pentru a căuta...",
+    "add-filter": "Add Filter",
+    "custom-filter": "Custom Filter"
   },
   "settings": {
     "admin-settings": "Setări administrator",

@@ -142,6 +142,7 @@
     "date": "Datum",
     "id": "Id",
     "owner": "Eienaar",
+    "owners": "Owners",
     "change-owner": "Verander Eienaar",
     "date-added": "Datum bygevoeg",
     "none": "Geen",
@@ -761,8 +762,6 @@
     "almost-ready-to-make": "Almost Ready to Make"
   },
   "search": {
-    "has-any": "Het een van",
-    "has-all": "Bevat alles",
     "clear-selection": "Clear Selection",
     "results": "Resultate",
     "search": "Soek",
@@ -771,7 +770,9 @@
     "advanced": "Gevorderd",
     "auto-search": "Outomatiese soektog",
     "no-results": "No results found",
-    "type-to-search": "Type to search..."
+    "type-to-search": "Type to search...",
+    "add-filter": "Add Filter",
+    "custom-filter": "Custom Filter"
   },
   "settings": {
     "admin-settings": "Admin verstellings",

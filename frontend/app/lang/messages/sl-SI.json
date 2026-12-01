@@ -142,6 +142,7 @@
     "date": "Datum",
     "id": "Id",
     "owner": "Lastnik",
+    "owners": "Owners",
     "change-owner": "Zamenjava lastnika",
     "date-added": "Dodano dne",
     "none": "Brez",
@@ -761,8 +762,6 @@
     "almost-ready-to-make": "Skoraj pripravljeno za izdelavo"
   },
   "search": {
-    "has-any": "Ima enega izmed",
-    "has-all": "Ima vse",
     "clear-selection": "Počisti izbor",
     "results": "Rezultati",
     "search": "Iskanje",
@@ -771,7 +770,9 @@
     "advanced": "Napredno",
     "auto-search": "Avtomatsko iskanje",
     "no-results": "Ni zadetkov",
-    "type-to-search": "Vpiši iskalni niz..."
+    "type-to-search": "Vpiši iskalni niz...",
+    "add-filter": "Add Filter",
+    "custom-filter": "Custom Filter"
   },
   "settings": {
     "admin-settings": "Administratorske nastavitve",

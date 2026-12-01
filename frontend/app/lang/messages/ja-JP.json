@@ -142,6 +142,7 @@
     "date": "日付",
     "id": "Id",
     "owner": "所有者",
+    "owners": "Owners",
     "change-owner": "所有者の変更",
     "date-added": "追加日",
     "none": "なし",
@@ -761,8 +762,6 @@
     "almost-ready-to-make": "ほぼ準備完了"
   },
   "search": {
-    "has-any": "いずれかの",
-    "has-all": "すべての",
     "clear-selection": "選択を解除",
     "results": "検索結果",
     "search": "検索",
@@ -771,7 +770,9 @@
     "advanced": "詳細",
     "auto-search": "自動検索",
     "no-results": "結果は見つかりませんでした。",
-    "type-to-search": "Type to search..."
+    "type-to-search": "Type to search...",
+    "add-filter": "Add Filter",
+    "custom-filter": "Custom Filter"
   },
   "settings": {
     "admin-settings": "管理設定",

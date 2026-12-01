@@ -142,6 +142,7 @@
     "date": "Data",
     "id": "Id",
     "owner": "Savininkas",
+    "owners": "Owners",
     "change-owner": "Keisti savininką",
     "date-added": "Įkėlimo data",
     "none": "Nėra",
@@ -761,8 +762,6 @@
     "almost-ready-to-make": "Almost Ready to Make"
   },
   "search": {
-    "has-any": "Bet kuris",
-    "has-all": "Visi",
     "clear-selection": "Clear Selection",
     "results": "Rezultatai",
     "search": "Ieškoti",
@@ -771,7 +770,9 @@
     "advanced": "Išplėstinė paieška",
     "auto-search": "Automatinė paieška",
     "no-results": "No results found",
-    "type-to-search": "Type to search..."
+    "type-to-search": "Type to search...",
+    "add-filter": "Add Filter",
+    "custom-filter": "Custom Filter"
   },
   "settings": {
     "admin-settings": "Administratoriaus nustatymai",

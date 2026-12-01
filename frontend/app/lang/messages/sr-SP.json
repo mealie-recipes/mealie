@@ -142,6 +142,7 @@
     "date": "Датум",
     "id": "ИД",
     "owner": "Власник",
+    "owners": "Owners",
     "change-owner": "Промени власника",
     "date-added": "Датум додавања",
     "none": "Ниједно",
@@ -761,8 +762,6 @@
     "almost-ready-to-make": "Скоро спремно за припрему"
   },
   "search": {
-    "has-any": "Садржи било који",
-    "has-all": "Садржи све",
     "clear-selection": "Очисти избор",
     "results": "Резултати",
     "search": "Претрага",
@@ -771,7 +770,9 @@
     "advanced": "Напредна",
     "auto-search": "Аутоматска претрага",
     "no-results": "Нема резултата",
-    "type-to-search": "Куцајте за претрагу..."
+    "type-to-search": "Куцајте за претрагу...",
+    "add-filter": "Add Filter",
+    "custom-filter": "Custom Filter"
   },
   "settings": {
     "admin-settings": "Админ подешавања",

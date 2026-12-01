@@ -142,6 +142,7 @@
     "date": "Tarih",
     "id": "Kimlik",
     "owner": "Sahip",
+    "owners": "Owners",
     "change-owner": "Sahibini Değiştir",
     "date-added": "Eklenme Tarihi",
     "none": "Yok",
@@ -761,8 +762,6 @@
     "almost-ready-to-make": "Yapmaya Neredeyse Hazır"
   },
   "search": {
-    "has-any": "Herhangi biri var",
-    "has-all": "Hepsi var",
     "clear-selection": "Seçimi Temizle",
     "results": "Sonuçlar",
     "search": "Ara",
@@ -771,7 +770,9 @@
     "advanced": "Gelişmiş",
     "auto-search": "Otomatik Arama",
     "no-results": "Sonuç bulunamadı",
-    "type-to-search": "Aramak için yaz..."
+    "type-to-search": "Aramak için yaz...",
+    "add-filter": "Add Filter",
+    "custom-filter": "Custom Filter"
   },
   "settings": {
     "admin-settings": "Yönetici Ayarları",

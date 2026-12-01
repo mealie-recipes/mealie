@@ -142,6 +142,7 @@
     "date": "日期",
     "id": "Id",
     "owner": "所有者",
+    "owners": "Owners",
     "change-owner": "修改拥有者",
     "date-added": "添加日期",
     "none": "无",
@@ -761,8 +762,6 @@
     "almost-ready-to-make": "即将准备完成"
   },
   "search": {
-    "has-any": "包含任意",
-    "has-all": "包含所有",
     "clear-selection": "清空选择",
     "results": "结果",
     "search": "搜索",
@@ -771,7 +770,9 @@
     "advanced": "高级",
     "auto-search": "自动搜索",
     "no-results": "未找到任何结果",
-    "type-to-search": "键入以搜索……"
+    "type-to-search": "键入以搜索……",
+    "add-filter": "Add Filter",
+    "custom-filter": "Custom Filter"
   },
   "settings": {
     "admin-settings": "管理设置",

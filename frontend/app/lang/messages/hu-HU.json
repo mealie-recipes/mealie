@@ -142,6 +142,7 @@
     "date": "Dátum",
     "id": "Azonosító",
     "owner": "Tulajdonos",
+    "owners": "Owners",
     "change-owner": "Tulajdonos módosítása",
     "date-added": "Hozzáadás Dátuma",
     "none": "Nincs",
@@ -761,8 +762,6 @@
     "almost-ready-to-make": "Majdnem készen áll"
   },
   "search": {
-    "has-any": "Bármely",
-    "has-all": "Mind",
     "clear-selection": "Kijelölés törlése",
     "results": "Találatok",
     "search": "Keresés",
@@ -771,7 +770,9 @@
     "advanced": "Haladó mód",
     "auto-search": "Automatikus keresés",
     "no-results": "Nincs találat",
-    "type-to-search": "Írja be a keresett szót..."
+    "type-to-search": "Írja be a keresett szót...",
+    "add-filter": "Add Filter",
+    "custom-filter": "Custom Filter"
   },
   "settings": {
     "admin-settings": "Admin beállítások",

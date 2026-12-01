@@ -142,6 +142,7 @@
     "date": "Data",
     "id": "Id",
     "owner": "Propietari",
+    "owners": "Propietaris",
     "change-owner": "Canviar propietari",
     "date-added": "Data d'alta",
     "none": "Cap",
@@ -761,8 +762,6 @@
     "almost-ready-to-make": "Gairebé llest per a preparar-ho"
   },
   "search": {
-    "has-any": "Conté qualsevol",
-    "has-all": "Ho conté tot",
     "clear-selection": "Netejar la selecció",
     "results": "Resultats",
     "search": "Cerca",
@@ -771,7 +770,9 @@
     "advanced": "Avançat",
     "auto-search": "Cerca automàtica",
     "no-results": "No s'han trobat resultats",
-    "type-to-search": "Escriviu per cercar..."
+    "type-to-search": "Escriviu per cercar...",
+    "add-filter": "Afegeix un filtre",
+    "custom-filter": "Filtre personalitzat"
   },
   "settings": {
     "admin-settings": "Opcions de l'administrador",
