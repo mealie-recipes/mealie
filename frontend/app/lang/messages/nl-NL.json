@@ -142,6 +142,7 @@
     "date": "Datum",
     "id": "Id",
     "owner": "Eigenaar",
+    "owners": "Owners",
     "change-owner": "Verander eigenaar",
     "date-added": "Toegevoegd op",
     "none": "Geen",
@@ -761,8 +762,6 @@
     "almost-ready-to-make": "Bijna klaar om te maken"
   },
   "search": {
-    "has-any": "Heeft een van",
-    "has-all": "Bevat alles",
     "clear-selection": "Selectie wissen",
     "results": "Resultaten",
     "search": "Zoek",
@@ -771,7 +770,9 @@
     "advanced": "Geavanceerd",
     "auto-search": "Automatisch zoeken",
     "no-results": "Geen resultaten gevonden",
-    "type-to-search": "Zoek..."
+    "type-to-search": "Zoek...",
+    "add-filter": "Add Filter",
+    "custom-filter": "Custom Filter"
   },
   "settings": {
     "admin-settings": "Beheerdersinstellingen",
