@@ -9,20 +9,10 @@ import { useUserSearchQuery, useUserSortPreferences } from "~/composables/use-us
 import {
   type Field,
   type FieldDefinition,
+  isAdvancedFilter,
   useQueryFilterBuilder,
 } from "~/composables/use-query-filter-builder";
 import { type RecipeFilterFieldName, useRecipeFilterFields } from "~/composables/use-recipe-filter-fields";
-
-/**
- * Whether the filter can't be shown as one chip per field: it uses OR, grouping,
- * or more than one rule for the same field.
- */
-export function isAdvancedFilter(fields: Field[]): boolean {
-  const names = new Set(fields.map(field => field.name));
-  return names.size < fields.length || fields.some((field, index) =>
-    (index > 0 && field.logicalOperator?.value === "OR") || !!field.leftParenthesis || !!field.rightParenthesis,
-  );
-}
 
 /**
  * Filters used to be separate `?tags=...&requireAllTags=true` style params. Convert those

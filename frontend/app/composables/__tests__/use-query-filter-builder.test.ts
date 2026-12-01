@@ -1,5 +1,5 @@
 import { describe, expect, test, vi } from "vitest";
-import { getDefaultFieldValue, useQueryFilterBuilder } from "../use-query-filter-builder";
+import { type Field, getDefaultFieldValue, isAdvancedFilter, useQueryFilterBuilder } from "../use-query-filter-builder";
 import { Organizer } from "~/lib/api/types/non-generated";
 
 vi.mock("vue-i18n", async (importOriginal) => {
@@ -302,5 +302,23 @@ describe("getDefaultFieldValue", () => {
     [Organizer.Tag, undefined],
   ] as const)("starts %s filters at %s", (type, expected) => {
     expect(getDefaultFieldValue(type)).toBe(expected);
+  });
+});
+
+describe("isAdvancedFilter", () => {
+  function field(name: string, extra: object = {}) {
+    return { name, label: name, type: "number", value: 1, values: [], organizers: [], ...extra } as unknown as Field;
+  }
+
+  test("shows AND rules for different fields as chips", () => {
+    expect(isAdvancedFilter([field("rating"), field("total_time_seconds", { logicalOperator: { value: "AND" } })])).toBe(false);
+  });
+
+  test.each([
+    ["an OR", [field("rating"), field("total_time_seconds", { logicalOperator: { value: "OR" } })]],
+    ["grouping", [field("rating", { leftParenthesis: "(" }), field("total_time_seconds", { rightParenthesis: ")" })]],
+    ["the same field twice", [field("rating"), field("rating")]],
+  ])("needs the builder for %s", (_, fields) => {
+    expect(isAdvancedFilter(fields)).toBe(true);
   });
 });

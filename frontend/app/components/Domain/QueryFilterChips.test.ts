@@ -1,6 +1,6 @@
 import { flushPromises, mount } from "@vue/test-utils";
 import { describe, expect, test, vi } from "vitest";
-import RecipeExplorerPageFilters from "./RecipeExplorerPageFilters.vue";
+import QueryFilterChips from "./QueryFilterChips.vue";
 import type { Field, FieldDefinition } from "~/composables/use-query-filter-builder";
 
 vi.mock("~/composables/store", () => ({ useOrganizerStores: () => ({}) }));
@@ -14,9 +14,10 @@ const fieldDefs: FieldDefinition[] = [
 const passthrough = { template: "<div><slot /></div>" };
 
 function mountFilters(fields: Field[] = []) {
-  const wrapper = mount(RecipeExplorerPageFilters, {
+  const wrapper = mount(QueryFilterChips, {
     props: {
       fieldDefs,
+      "menuFields": ["rating", "total_time_seconds"],
       fields,
       // Pass the new list back down the way a parent v-model does
       "onUpdate:fields": (fields: Field[]) => wrapper.setProps({ fields }),
@@ -26,7 +27,7 @@ function mountFilters(fields: Field[] = []) {
       stubs: {
         VMenu: { template: "<div><slot name=\"activator\" :props=\"{}\" /><slot /></div>" },
         VListItem: { props: ["title"], emits: ["click"], template: "<button class=\"field-item\" @click=\"$emit('click')\">{{ title }}</button>" },
-        RecipeExplorerPageFilterChip: { props: ["field", "open"], template: "<div class=\"chip\" :data-name=\"field.name\" :data-open=\"String(!!open)\" />" },
+        QueryFilterChip: { props: ["field", "open"], template: "<div class=\"chip\" :data-name=\"field.name\" :data-open=\"String(!!open)\" />" },
         VBtn: passthrough,
         VList: passthrough,
         VDivider: true,
@@ -51,7 +52,7 @@ function chips(wrapper: ReturnType<typeof mountFilters>) {
   return wrapper.findAll(".chip").map(chip => ({ name: chip.attributes("data-name"), open: chip.attributes("data-open") }));
 }
 
-describe("RecipeExplorerPageFilters", () => {
+describe("QueryFilterChips", () => {
   test("adds a chip for a new field and opens its editor", async () => {
     const wrapper = mountFilters();
 
@@ -74,7 +75,7 @@ describe("RecipeExplorerPageFilters", () => {
     ]);
   });
 
-  test("leaves advanced-only fields out of the menu but still shows them as chips", () => {
+  test("lists only the menu fields, but shows other fields as chips", () => {
     const wrapper = mountFilters([{ name: "updated_at", label: "Date Updated", type: "date", value: "2026-01-01" } as Field]);
 
     expect(wrapper.findAll(".field-item").map(item => item.text())).not.toContain("Date Updated");

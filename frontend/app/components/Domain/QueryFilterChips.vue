@@ -14,7 +14,7 @@
       <v-list density="compact">
         <template v-if="!isAdvanced">
           <v-list-item
-            v-for="fieldDef in pickableFieldDefs"
+            v-for="fieldDef in menuFieldDefs"
             :key="fieldDef.name"
             :title="fieldDef.label"
             :prepend-icon="fieldDef.icon"
@@ -60,7 +60,7 @@
           :query-filter="fieldsToJSON(fields)"
         />
       </v-tooltip>
-      <RecipeExplorerPageFilterChip
+      <QueryFilterChip
         v-for="(field, index) in fields"
         v-else
         :key="index"
@@ -95,16 +95,18 @@
 </template>
 
 <script setup lang="ts">
-import RecipeExplorerPageFilterChip from "./RecipeExplorerPageFilterChip.vue";
 import QueryFilterBuilder from "~/components/Domain/QueryFilterBuilder.vue";
+import QueryFilterChip from "~/components/Domain/QueryFilterChip.vue";
 import QueryFilterSummary from "~/components/Domain/QueryFilterSummary.vue";
 import { useOrganizerStores } from "~/composables/store";
-import { type Field, type FieldDefinition, getDefaultFieldValue, useQueryFilterBuilder } from "~/composables/use-query-filter-builder";
-import { isAdvancedFilter } from "~/composables/use-recipe-explorer-search";
+import { type Field, type FieldDefinition, getDefaultFieldValue, isAdvancedFilter, useQueryFilterBuilder } from "~/composables/use-query-filter-builder";
 import { Organizer, type QueryFilterJSON } from "~/lib/api/types/non-generated";
 
 const props = defineProps<{
+  /** Every field the advanced builder offers. */
   fieldDefs: FieldDefinition[];
+  /** Names of the fields to list in the menu. The rest are only available through the advanced builder, but still show as chips. */
+  menuFields: string[];
 }>();
 
 const fields = defineModel<Field[]>("fields", { required: true });
@@ -116,12 +118,9 @@ const openChips = ref<boolean[]>([]);
 
 const isAdvanced = computed(() => isAdvancedFilter(fields.value));
 
-/** Fields left out of the menu. They are still available in the advanced builder and still show as chips. */
-const advancedOnlyFields = new Set<string>(["recipe_ingredient.food.label_id", "created_at", "updated_at"]);
-
 /** Filtering by household only makes sense when the group has more than one. */
-const pickableFieldDefs = computed(() => props.fieldDefs.filter(fieldDef =>
-  !advancedOnlyFields.has(fieldDef.name)
+const menuFieldDefs = computed(() => props.fieldDefs.filter(fieldDef =>
+  props.menuFields.includes(fieldDef.name)
   && (fieldDef.type !== Organizer.Household || (stores[Organizer.Household]?.store.value.length ?? 0) > 1),
 ));
 
@@ -183,7 +182,7 @@ async function saveAdvanced() {
 </script>
 
 <style scoped>
-/* The add button and chip area join the parent search row, so they share a line with sort and settings */
+/* The add button and chip area join the parent flex row, so they can share a line with other controls */
 .filter-row {
   display: contents;
 }

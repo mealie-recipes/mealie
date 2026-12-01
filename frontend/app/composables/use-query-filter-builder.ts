@@ -157,6 +157,17 @@ export function getDefaultFieldValue(type: FieldType): FieldValue | undefined {
   }
 }
 
+/**
+ * Whether the filter can't be shown as one chip per field: it uses OR, grouping,
+ * or more than one rule for the same field.
+ */
+export function isAdvancedFilter(fields: Field[]): boolean {
+  const names = new Set(fields.map(field => field.name));
+  return names.size < fields.length || fields.some((field, index) =>
+    (index > 0 && field.logicalOperator?.value === "OR") || !!field.leftParenthesis || !!field.rightParenthesis,
+  );
+}
+
 export function useQueryFilterBuilder() {
   const i18n = useI18n();
 
