@@ -142,6 +142,7 @@
     "date": "Datum",
     "id": "ID",
     "owner": "Ägare",
+    "owners": "Owners",
     "change-owner": "Ändra ägare",
     "date-added": "Tillagd",
     "none": "Inga",
@@ -761,8 +762,6 @@
     "almost-ready-to-make": "Nästan redo att laga"
   },
   "search": {
-    "has-any": "Innehåller minst en",
-    "has-all": "Innehåller alla",
     "clear-selection": "Rensa markering",
     "results": "Resultat",
     "search": "Sök",
@@ -771,7 +770,9 @@
     "advanced": "Avancerat",
     "auto-search": "Autosök",
     "no-results": "Inga resultat hittades",
-    "type-to-search": "Skriv för att söka..."
+    "type-to-search": "Skriv för att söka...",
+    "add-filter": "Add Filter",
+    "custom-filter": "Custom Filter"
   },
   "settings": {
     "admin-settings": "Administratörsinställningar",
