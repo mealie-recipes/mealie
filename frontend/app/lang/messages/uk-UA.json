@@ -768,7 +768,6 @@
     "search-placeholder": "Пошук...",
     "search-hint": "Натисніть '/'",
     "advanced": "Розширений",
-    "auto-search": "Автопошук",
     "no-results": "Нічого не знайдено",
     "type-to-search": "Введіть текст для пошуку...",
     "add-filter": "Add Filter",
@@ -967,7 +966,6 @@
     "please-enter-your-email-and-password": "Будь ласка, введіть адресу електронної пошти та пароль",
     "invalid-credentials": "Невірні облікові дані",
     "account-locked-please-try-again-later": "Акаунт заблоковано. Повторіть спробу пізніше",
-    "user-favorites": "Уподобання користувача",
     "password-strength-values": {
       "weak": "Простий",
       "good": "Добрий",
