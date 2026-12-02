@@ -768,7 +768,6 @@
     "search-placeholder": "Претражи...",
     "search-hint": "Стисни '/'",
     "advanced": "Напредна",
-    "auto-search": "Аутоматска претрага",
     "no-results": "Нема резултата",
     "type-to-search": "Куцајте за претрагу...",
     "add-filter": "Add Filter",
@@ -967,7 +966,6 @@
     "please-enter-your-email-and-password": "Молимо унесите вашу е-пошту и лозинку",
     "invalid-credentials": "Неважећи акредитиви",
     "account-locked-please-try-again-later": "Налог је закључан. Молимо покушајте поново касније",
-    "user-favorites": "Корисникови омиљени рецепти",
     "password-strength-values": {
       "weak": "Слаба",
       "good": "Добра",
