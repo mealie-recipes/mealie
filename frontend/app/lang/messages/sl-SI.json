@@ -768,7 +768,6 @@
     "search-placeholder": "Išči...",
     "search-hint": "Pritisni '/'",
     "advanced": "Napredno",
-    "auto-search": "Avtomatsko iskanje",
     "no-results": "Ni zadetkov",
     "type-to-search": "Vpiši iskalni niz...",
     "add-filter": "Add Filter",
@@ -967,7 +966,6 @@
     "please-enter-your-email-and-password": "Vnesi svoj email in geslo",
     "invalid-credentials": "Neveljavni podatki za prijavo",
     "account-locked-please-try-again-later": "Račun zaklenjen. Ponovno lahko poskusiš kasneje",
-    "user-favorites": "Najljubši recepti",
     "password-strength-values": {
       "weak": "Šibko",
       "good": "Dobro",
