@@ -768,7 +768,6 @@
     "search-placeholder": "検索...",
     "search-hint": "'/' を押す",
     "advanced": "詳細",
-    "auto-search": "自動検索",
     "no-results": "結果は見つかりませんでした。",
     "type-to-search": "Type to search...",
     "add-filter": "Add Filter",
@@ -967,7 +966,6 @@
     "please-enter-your-email-and-password": "メールアドレスとパスワードを入力してください",
     "invalid-credentials": "無効な資格情報",
     "account-locked-please-try-again-later": "アカウントがロックされています。後でもう一度試してください。",
-    "user-favorites": "ユーザーのお気に入り",
     "password-strength-values": {
       "weak": "弱い",
       "good": "良い",

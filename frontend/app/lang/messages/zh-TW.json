@@ -768,7 +768,6 @@
     "search-placeholder": "搜尋...",
     "search-hint": "按「/」",
     "advanced": "進階",
-    "auto-search": "自動搜尋",
     "no-results": "找不到結果",
     "type-to-search": "輸入以搜尋...",
     "add-filter": "Add Filter",
@@ -967,7 +966,6 @@
     "please-enter-your-email-and-password": "請輸入您的電子郵件和密碼",
     "invalid-credentials": "憑證無效",
     "account-locked-please-try-again-later": "帳戶已鎖定，請稍後再試",
-    "user-favorites": "使用者最愛",
     "password-strength-values": {
       "weak": "弱",
       "good": "普通",

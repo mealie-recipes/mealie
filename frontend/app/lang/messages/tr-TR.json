@@ -768,7 +768,6 @@
     "search-placeholder": "Ara...",
     "search-hint": "'/' Tuşuna Basın",
     "advanced": "Gelişmiş",
-    "auto-search": "Otomatik Arama",
     "no-results": "Sonuç bulunamadı",
     "type-to-search": "Aramak için yaz...",
     "add-filter": "Add Filter",
@@ -967,7 +966,6 @@
     "please-enter-your-email-and-password": "Lütfen e-posta ve şifrenizi girin",
     "invalid-credentials": "Geçersiz kimlik bilgileri",
     "account-locked-please-try-again-later": "Hesap kilitlendi. Lütfen daha sonra tekrar deneyin",
-    "user-favorites": "Kullanıcı Favorileri",
     "password-strength-values": {
       "weak": "Zayıf",
       "good": "İyi",

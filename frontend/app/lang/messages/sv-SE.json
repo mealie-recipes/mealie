@@ -768,7 +768,6 @@
     "search-placeholder": "Sök...",
     "search-hint": "Tryck på /",
     "advanced": "Avancerat",
-    "auto-search": "Autosök",
     "no-results": "Inga resultat hittades",
     "type-to-search": "Skriv för att söka...",
     "add-filter": "Add Filter",
@@ -967,7 +966,6 @@
     "please-enter-your-email-and-password": "Ange din e-postadress och ditt lösenord",
     "invalid-credentials": "Ogiltiga inloggningsuppgifter",
     "account-locked-please-try-again-later": "Kontot är låst. Försök igen senare",
-    "user-favorites": "Användarens favoriter",
     "password-strength-values": {
       "weak": "svagt",
       "good": "bra",

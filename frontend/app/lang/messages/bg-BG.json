@@ -768,7 +768,6 @@
     "search-placeholder": "Търсене...",
     "search-hint": "Натисни '/'",
     "advanced": "Разширени",
-    "auto-search": "Автоматично търсене",
     "no-results": "Не са намерени резултати",
     "type-to-search": "Въведете текст за търсене...",
     "add-filter": "Add Filter",
@@ -967,7 +966,6 @@
     "please-enter-your-email-and-password": "Моля, въведете вашият имейл и парола",
     "invalid-credentials": "Невалидни идентификационни данни",
     "account-locked-please-try-again-later": "Акаунтът е заключен. Моля, опитайте отново по-късно",
-    "user-favorites": "Любими на потребителя",
     "password-strength-values": {
       "weak": "Слаба",
       "good": "Добра",

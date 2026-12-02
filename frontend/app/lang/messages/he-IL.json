@@ -768,7 +768,6 @@
     "search-placeholder": "חיפוש...",
     "search-hint": "לחץ '/'",
     "advanced": "מתקדם",
-    "auto-search": "חיפוש אוטומטי",
     "no-results": "לא נמצאו תוצאות",
     "type-to-search": "הקלד לחיפוש...",
     "add-filter": "Add Filter",
@@ -967,7 +966,6 @@
     "please-enter-your-email-and-password": "נא להזין דוא״ל וסיסמא",
     "invalid-credentials": "פרטי התחברות שגויים",
     "account-locked-please-try-again-later": "המשתמש נעול. אנא נסה שוב מאוחר יותר",
-    "user-favorites": "מועדפים",
     "password-strength-values": {
       "weak": "חלש",
       "good": "טוב",

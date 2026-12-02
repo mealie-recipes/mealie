@@ -768,7 +768,6 @@
     "search-placeholder": "Soek...",
     "search-hint": "Druk '/'",
     "advanced": "Gevorderd",
-    "auto-search": "Outomatiese soektog",
     "no-results": "No results found",
     "type-to-search": "Type to search...",
     "add-filter": "Add Filter",
@@ -967,7 +966,6 @@
     "please-enter-your-email-and-password": "Voer jou e-posadres en wagwoord in",
     "invalid-credentials": "Ongeldige magtigingsbewyse",
     "account-locked-please-try-again-later": "Rekening gesluit. Probeer asseblief weer later",
-    "user-favorites": "Gebruikersgunstelinge",
     "password-strength-values": {
       "weak": "Swak",
       "good": "Goed",

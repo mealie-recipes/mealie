@@ -768,7 +768,6 @@
     "search-placeholder": "Søk...",
     "search-hint": "Trykk på '/'",
     "advanced": "Avansert",
-    "auto-search": "Autosøk",
     "no-results": "Ingen resultater funnet",
     "type-to-search": "Skriv for å søke...",
     "add-filter": "Add Filter",
@@ -967,7 +966,6 @@
     "please-enter-your-email-and-password": "Skriv inn e-postadressen og passordet ditt.",
     "invalid-credentials": "Ugyldig brukerinformasjon",
     "account-locked-please-try-again-later": "Kontoen er låst. Prøv igjen senere",
-    "user-favorites": "Brukerfavoritter",
     "password-strength-values": {
       "weak": "Svak",
       "good": "God",

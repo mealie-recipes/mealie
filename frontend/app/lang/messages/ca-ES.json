@@ -768,7 +768,6 @@
     "search-placeholder": "Cerca...",
     "search-hint": "Prem '/'",
     "advanced": "Avançat",
-    "auto-search": "Cerca automàtica",
     "no-results": "No s'han trobat resultats",
     "type-to-search": "Escriviu per cercar...",
     "add-filter": "Afegeix un filtre",
@@ -967,7 +966,6 @@
     "please-enter-your-email-and-password": "Si us plau, introdueix el teu correu electrònic i la teva contrasenya",
     "invalid-credentials": "Credencials no vàlides",
     "account-locked-please-try-again-later": "Compte bloquejat, Si us plau, prova-ho més tard",
-    "user-favorites": "Favorits de l'usuari",
     "password-strength-values": {
       "weak": "Dèbil",
       "good": "Bona",

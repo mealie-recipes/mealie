@@ -768,7 +768,6 @@
     "search-placeholder": "بحث..",
     "search-hint": "اضغط '/'",
     "advanced": "الإعدادات المتقدمة",
-    "auto-search": "البحث التلقائي",
     "no-results": "لم يتم العثور على نتائج",
     "type-to-search": "اكتب للبحث ...",
     "add-filter": "Add Filter",
@@ -967,7 +966,6 @@
     "please-enter-your-email-and-password": "يرجى إدخال البريد الإلكتروني وكلمة المرور",
     "invalid-credentials": "البيانات غير صحيحة",
     "account-locked-please-try-again-later": "الحساب مقفل. الرجاء المحاولة مرة أخرى لاحقاً",
-    "user-favorites": "تفضيلات المستخدم",
     "password-strength-values": {
       "weak": "ضعيفة",
       "good": "جيدة",

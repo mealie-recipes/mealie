@@ -768,7 +768,6 @@
     "search-placeholder": "Caută...",
     "search-hint": "Apasă „/”",
     "advanced": "Avansat",
-    "auto-search": "Căutare automată",
     "no-results": "Nu s-au găsit rezultate",
     "type-to-search": "Tastați pentru a căuta...",
     "add-filter": "Add Filter",
@@ -967,7 +966,6 @@
     "please-enter-your-email-and-password": "Te rugăm să introduci adresa de email și parola",
     "invalid-credentials": "Datele de autentificare sunt invalide",
     "account-locked-please-try-again-later": "Cont blocat. Te rugăm să încerci mai târziu",
-    "user-favorites": "Favoritele Utilizatorului",
     "password-strength-values": {
       "weak": "Slabă",
       "good": "Bună",

@@ -768,7 +768,6 @@
     "search-placeholder": "Hae...",
     "search-hint": "Paina '/'",
     "advanced": "Lisäasetukset",
-    "auto-search": "Automaattinen Haku",
     "no-results": "Ei tuloksia",
     "type-to-search": "Kirjoita haettavaksi...",
     "add-filter": "Add Filter",
@@ -967,7 +966,6 @@
     "please-enter-your-email-and-password": "Anna käyttäjätunnuksesi ja salasanasi",
     "invalid-credentials": "Virheelliset kirjautumistiedot",
     "account-locked-please-try-again-later": "Tili lukittu. Yritä myöhemmin uudelleen",
-    "user-favorites": "Käyttäjien Suosikit",
     "password-strength-values": {
       "weak": "Heikko",
       "good": "Hyvä",
