@@ -768,7 +768,6 @@
     "search-placeholder": "Søg...",
     "search-hint": "Tryk '/'",
     "advanced": "Avanceret",
-    "auto-search": "Automatisk søgning",
     "no-results": "Ingen resultater fundet",
     "type-to-search": "Skriv for at søge...",
     "add-filter": "Add Filter",
@@ -967,7 +966,6 @@
     "please-enter-your-email-and-password": "Indtast venligst dit brugernavn og adgangskode",
     "invalid-credentials": "Ugyldige legitimationsoplysninger",
     "account-locked-please-try-again-later": "Konto låst. Prøv igen senere",
-    "user-favorites": "Brugerfavoritter",
     "password-strength-values": {
       "weak": "Svag",
       "good": "God",
