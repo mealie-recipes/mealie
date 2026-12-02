@@ -111,6 +111,8 @@ households_mealplans_ical = "/api/households/mealplans/ical"
 """`/api/households/mealplans/ical`"""
 households_mealplans_random = "/api/households/mealplans/random"
 """`/api/households/mealplans/random`"""
+households_mealplans_reorder = "/api/households/mealplans/reorder"
+"""`/api/households/mealplans/reorder`"""
 households_mealplans_rules = "/api/households/mealplans/rules"
 """`/api/households/mealplans/rules`"""
 households_mealplans_today = "/api/households/mealplans/today"
@@ -308,6 +310,16 @@ def explore_groups_group_slug_households(group_slug):
 def explore_groups_group_slug_households_household_slug(group_slug, household_slug):
     """`/api/explore/groups/{group_slug}/households/{household_slug}`"""
     return f"{prefix}/explore/groups/{group_slug}/households/{household_slug}"
+
+
+def explore_groups_group_slug_labels(group_slug):
+    """`/api/explore/groups/{group_slug}/labels`"""
+    return f"{prefix}/explore/groups/{group_slug}/labels"
+
+
+def explore_groups_group_slug_labels_item_id(group_slug, item_id):
+    """`/api/explore/groups/{group_slug}/labels/{item_id}`"""
+    return f"{prefix}/explore/groups/{group_slug}/labels/{item_id}"
 
 
 def explore_groups_group_slug_organizers_categories(group_slug):

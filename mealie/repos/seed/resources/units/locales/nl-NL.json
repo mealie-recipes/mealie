@@ -49,9 +49,15 @@
     },
     "centiliter": {
         "name": "centiliter",
-        "plural_name": "centiliters",
+        "plural_name": "centiliter",
         "description": "",
         "abbreviation": "cl"
+    },
+    "deciliter": {
+        "name": "deciliter",
+        "plural_name": "deciliters",
+        "description": "",
+        "abbreviation": "dl"
     },
     "liter": {
         "name": "liter",
@@ -98,7 +104,7 @@
     },
     "dash": {
         "name": "snufje",
-        "plural_name": "snuif",
+        "plural_name": "snufjes",
         "description": "",
         "abbreviation": ""
     },

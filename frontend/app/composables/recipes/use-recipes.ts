@@ -31,13 +31,9 @@ function getParams(
     cookbook: query?.cookbook,
     households: query?.households,
     categories: query?.categories,
-    requireAllCategories: query?.requireAllCategories,
     tags: query?.tags,
-    requireAllTags: query?.requireAllTags,
     tools: query?.tools,
-    requireAllTools: query?.requireAllTools,
     foods: query?.foods,
-    requireAllFoods: query?.requireAllFoods,
     queryFilter,
   };
 };

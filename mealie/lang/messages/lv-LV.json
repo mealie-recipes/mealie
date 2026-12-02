@@ -38,6 +38,8 @@
         "import-errors": {
             "ai-not-enabled": "AI pakalpojumi nav ieslēgti",
             "ai-request-failed": "Mākslīgā intelekta pakalpojuma sniedzējs nevarēja izpildīt pieprasījumu. Lūdzu, mēģiniet vēlreiz",
+            "document-too-many-images": "{filename} has too many images to process (more than {max_images}).",
+            "document-unreadable": "Couldn't read {filename}. It may be empty, damaged or password protected, or contain no text.",
             "image-provider-not-enabled": "AI attēlu pakalpojumi nav ieslēgti",
             "invalid-mealie-export": "This looks like a recipe exported from Mealie, but it could not be imported",
             "no-recipe-found": "Norādītajā avotā netika atrasta neviena recepte",

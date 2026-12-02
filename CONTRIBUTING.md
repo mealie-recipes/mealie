@@ -45,6 +45,11 @@ New or changed strings in `frontend/app/lang/messages/en-US.json` are what users
 - Match the capitalization of similar elements. Short labels such as buttons, titles, menu items, and field labels use Title Case. Messages and descriptions written as sentences use sentence case.
 - Only edit `en-US.json`. All other locales are managed through Crowdin.
 
+### Tooltips and Hover
+Tooltips and controls that only appear on hover don't work on touch screens, or need an awkward tap to reveal. Never make them the only way to use a feature or see a piece of information.
+
+They're fine as extras. For example, a tooltip can name an icon button or show the full text of a value that's cut off, as long as the user can get to the same thing without hovering.
+
 ## Any contributions you make will be under the AGPL Software License
 In short, when you submit code changes, your submissions are understood to be under the same [AGPL License](https://choosealicense.com/licenses/agpl-3.0/) that covers the project. Feel free to contact the maintainers if that's a concern.
 
