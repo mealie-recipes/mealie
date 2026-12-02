@@ -768,7 +768,6 @@
     "search-placeholder": "Keresés...",
     "search-hint": "Üsse be '/'",
     "advanced": "Haladó mód",
-    "auto-search": "Automatikus keresés",
     "no-results": "Nincs találat",
     "type-to-search": "Írja be a keresett szót...",
     "add-filter": "Add Filter",
@@ -967,7 +966,6 @@
     "please-enter-your-email-and-password": "Kérjük, adja meg e-mail-címét és jelszavát",
     "invalid-credentials": "Érvénytelen hitelesítő adatok",
     "account-locked-please-try-again-later": "Fiók zárolva. Kérjük próbálja meg később",
-    "user-favorites": "Felhasználó kedvencei",
     "password-strength-values": {
       "weak": "Gyenge",
       "good": "Jó",
