@@ -46,6 +46,7 @@
             v-bind="tooltipProps"
             color="accent"
             variant="tonal"
+            density="comfortable"
             closable
             :prepend-icon="$globals.icons.filter"
             @click="openAdvanced"
