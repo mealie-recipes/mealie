@@ -768,7 +768,6 @@
     "search-placeholder": "Поиск...",
     "search-hint": "Нажмите '/'",
     "advanced": "Дополнительно",
-    "auto-search": "Авто поиск",
     "no-results": "Ничего не найдено",
     "type-to-search": "Начните печатать для поиска...",
     "add-filter": "Add Filter",
@@ -967,7 +966,6 @@
     "please-enter-your-email-and-password": "Пожалуйста, введите почту и пароль",
     "invalid-credentials": "Неправильные учётные данные",
     "account-locked-please-try-again-later": "Учетная запись заблокирована. Пожалуйста, повторите попытку позже",
-    "user-favorites": "Избранное пользователя",
     "password-strength-values": {
       "weak": "Слабый",
       "good": "Хороший",
