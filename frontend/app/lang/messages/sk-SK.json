@@ -768,7 +768,6 @@
     "search-placeholder": "Hľadať...",
     "search-hint": "Stlač '/'",
     "advanced": "Rozšírené",
-    "auto-search": "Automatické vyhľadávanie",
     "no-results": "Nenašli sa žiadne výsledky",
     "type-to-search": "Napíšte pre vyhľadanie...",
     "add-filter": "Add Filter",
@@ -967,7 +966,6 @@
     "please-enter-your-email-and-password": "Prosím zadajte váš e-mail a heslo",
     "invalid-credentials": "Nesprávne prihlasovacie údaje",
     "account-locked-please-try-again-later": "Účet je uzamknutý. Skúste neskôr, prosím",
-    "user-favorites": "Obľúbené položky používateľa",
     "password-strength-values": {
       "weak": "Slabé",
       "good": "Dobré",
