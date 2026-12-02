@@ -10,6 +10,7 @@
         v-bind="activatorProps"
         :variant="isValid ? 'tonal' : 'outlined'"
         color="accent"
+        density="comfortable"
         class="filter-chip"
         closable
         @click:close="emit('remove')"
