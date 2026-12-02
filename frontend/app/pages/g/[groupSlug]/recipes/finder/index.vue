@@ -376,7 +376,7 @@ import { useRecipeFilterFields } from "~/composables/use-recipe-filter-fields";
 import RecipeSuggestion from "~/components/Domain/Recipe/RecipeSuggestion.vue";
 import SearchFilter from "~/components/Domain/SearchFilter.vue";
 import { useRecipeFinderPreferences } from "~/composables/use-users/preferences";
-import { normalizeMissingItemLimit } from "~/lib/recipe/recipe-finder";
+import { hasSearchCriteria, normalizeMissingItemLimit } from "~/lib/recipe/recipe-finder";
 
 interface RecipeSuggestions {
   readyToMake: RecipeSuggestionResponseItem[];
@@ -547,9 +547,11 @@ async function hydrateTools() {
 onMounted(async () => {
   await Promise.all([hydrateFoods(), hydrateTools(), hydrateFilters()]);
   state.ready = true;
-  if (!selectedFoods.value.length) {
-    state.recipesReady = true;
-  };
+  if (!selectedFoods.value.length && !selectedTools.value.length) {
+    // The watcher does not start a search, because no value changes.
+    // Start the search here. The search can use the On Hand foods.
+    await searchSuggestions();
+  }
 });
 
 const recipeResponseItems = ref<RecipeSuggestionResponseItem[]>([]);
@@ -571,36 +573,44 @@ const recipeSuggestions = computed<RecipeSuggestions>(() => {
   };
 });
 
-watchDebounced(
-  [selectedFoods, selectedTools, state.settings], async () => {
-    // don't search for suggestions if no filter are selected
-    if (!selectedFoods.value.length && !selectedTools.value.length && !state.settings.queryFilter) {
-      recipeResponseItems.value = [];
-      state.recipesReady = true;
-      return;
-    }
-
-    state.loading = true;
-    const { data } = await api.recipes.getSuggestions(
-      {
-        limit: state.settings.limit,
-        queryFilter: state.settings.queryFilter,
-        maxMissingFoods: state.settings.maxMissingFoods,
-        maxMissingTools: state.settings.maxMissingTools,
-        includeFoodsOnHand: state.settings.includeFoodsOnHand,
-        includeToolsOnHand: state.settings.includeToolsOnHand,
-        includeSubstitutions: state.settings.includeSubstitutions,
-      } as RecipeSuggestionQuery,
-      selectedFoods.value.map(food => food.id),
-      selectedTools.value.map(tool => tool.id),
-    );
-    state.loading = false;
-    if (!data) {
-      return;
-    }
-    recipeResponseItems.value = data.items;
+async function searchSuggestions() {
+  const hasCriteria = hasSearchCriteria({
+    foodCount: selectedFoods.value.length,
+    toolCount: selectedTools.value.length,
+    queryFilter: state.settings.queryFilter,
+    includeFoodsOnHand: state.settings.includeFoodsOnHand,
+  });
+  if (!hasCriteria) {
+    recipeResponseItems.value = [];
     state.recipesReady = true;
-  },
+    return;
+  }
+
+  state.loading = true;
+  const { data } = await api.recipes.getSuggestions(
+    {
+      limit: state.settings.limit,
+      queryFilter: state.settings.queryFilter,
+      maxMissingFoods: state.settings.maxMissingFoods,
+      maxMissingTools: state.settings.maxMissingTools,
+      includeFoodsOnHand: state.settings.includeFoodsOnHand,
+      includeToolsOnHand: state.settings.includeToolsOnHand,
+      includeSubstitutions: state.settings.includeSubstitutions,
+    } as RecipeSuggestionQuery,
+    selectedFoods.value.map(food => food.id),
+    selectedTools.value.map(tool => tool.id),
+  );
+  state.loading = false;
+  if (!data) {
+    return;
+  }
+  recipeResponseItems.value = data.items;
+  state.recipesReady = true;
+}
+
+watchDebounced(
+  [selectedFoods, selectedTools, state.settings],
+  searchSuggestions,
   {
     debounce: 500,
   },
