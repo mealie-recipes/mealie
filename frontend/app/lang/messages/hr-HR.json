@@ -768,7 +768,6 @@
     "search-placeholder": "Pretraga...",
     "search-hint": "Pritisni '/'",
     "advanced": "Napredno",
-    "auto-search": "Auto Pretraga",
     "no-results": "No results found",
     "type-to-search": "Type to search...",
     "add-filter": "Add Filter",
@@ -967,7 +966,6 @@
     "please-enter-your-email-and-password": "Molimo unesite svoj e-mail i lozinku",
     "invalid-credentials": "Neispravne Vjerodajnice",
     "account-locked-please-try-again-later": "Račun zaključan. Molimo pokušajte ponovno kasnije",
-    "user-favorites": "Korisnikovi Omiljeni",
     "password-strength-values": {
       "weak": "Slabo",
       "good": "Dobro",
