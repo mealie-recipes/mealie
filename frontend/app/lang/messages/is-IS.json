@@ -768,7 +768,6 @@
     "search-placeholder": "Leita...",
     "search-hint": "Ýttu á '/'",
     "advanced": "Ítarlegt",
-    "auto-search": "Sjálfvirk leit",
     "no-results": "Ekkert fannst",
     "type-to-search": "Skrifa til að leita...",
     "add-filter": "Add Filter",
@@ -967,7 +966,6 @@
     "please-enter-your-email-and-password": "Vinsamlegast sláðu inn netfangið þitt og lykilorð",
     "invalid-credentials": "Ógild auðkenni",
     "account-locked-please-try-again-later": "Aðgangurinn lokaður, vinsamlegast reyndu aftur síðar",
-    "user-favorites": "Uppáhald notanda",
     "password-strength-values": {
       "weak": "Veikt",
       "good": "Gott",
