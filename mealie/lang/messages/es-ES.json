@@ -14,9 +14,7 @@
         "made-this-for-dessert": "{name} hizo esto como postre",
         "recipe-image-deleted": "Imagen de receta eliminada",
         "recipe-defaults": {
-            "ingredient-note": "1 Taza de harina",
-            "name": "Nueva receta",
-            "step-text": "Los pasos de receta, así como otros campos en la página de recetas, soportan sintaxis Markdown.\n\n**Agregar un enlace**\n\n[Mi Enlace](https://demo.mealie.io)\n"
+            "name": "Nueva receta"
         },
         "servings-text": {
             "makes": "Realizadas",
@@ -27,9 +25,21 @@
             "yields": "Raciones"
         },
         "and-amount": "y {amount}",
+        "pdf": {
+            "cookbook": "Cookbook",
+            "contents": "Contents",
+            "ingredients": "Ingredients",
+            "instructions": "Instructions",
+            "notes": "Notes",
+            "prep-time": "Prep",
+            "cook-time": "Cook",
+            "total-time": "Total"
+        },
         "import-errors": {
             "ai-not-enabled": "Los servicios de IA no están activado",
             "ai-request-failed": "El proveedor de IA no pudo completar la solicitud. Por favor, inténtelo de nuevo",
+            "document-too-many-images": "{filename} has too many images to process (more than {max_images}).",
+            "document-unreadable": "Couldn't read {filename}. It may be empty, damaged or password protected, or contain no text.",
             "image-provider-not-enabled": "Los servicios de imágenes IA no están habilitados",
             "invalid-mealie-export": "Parece una receta exportada desde Mealie, pero no se ha podido importar",
             "no-recipe-found": "No se encontró ninguna receta en la fuente proporcionada",
@@ -45,6 +55,7 @@
             "creating-recipe-from-webpage-data": "Creando receta a partir de datos de la página web...",
             "downloading-image": "Descargando imagen...",
             "downloading-video": "Descargando video...",
+            "enriching-instructions": "Adding step details...",
             "extracting-recipe-data": "Extrayendo datos de la receta...",
             "fetching-webpage": "Buscando página web...",
             "organizing-recipe": "Organizando la receta...",

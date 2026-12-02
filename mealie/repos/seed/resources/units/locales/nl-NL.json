@@ -49,9 +49,15 @@
     },
     "centiliter": {
         "name": "centiliter",
-        "plural_name": "centiliters",
+        "plural_name": "centiliter",
         "description": "",
         "abbreviation": "cl"
+    },
+    "deciliter": {
+        "name": "deciliter",
+        "plural_name": "deciliters",
+        "description": "",
+        "abbreviation": "dl"
     },
     "liter": {
         "name": "liter",
@@ -92,13 +98,13 @@
     },
     "splash": {
         "name": "scheutje",
-        "plural_name": "scheutje",
+        "plural_name": "scheutjes",
         "description": "",
         "abbreviation": ""
     },
     "dash": {
         "name": "snufje",
-        "plural_name": "snuif",
+        "plural_name": "snufjes",
         "description": "",
         "abbreviation": ""
     },

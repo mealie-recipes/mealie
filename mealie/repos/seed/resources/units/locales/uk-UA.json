@@ -48,10 +48,16 @@
         "abbreviation": "мл"
     },
     "centiliter": {
-        "name": "centiliter",
-        "plural_name": "centiliters",
+        "name": "сантилітр",
+        "plural_name": "сантилітри",
         "description": "",
-        "abbreviation": "cl"
+        "abbreviation": "сл"
+    },
+    "deciliter": {
+        "name": "deciliter",
+        "plural_name": "deciliters",
+        "description": "",
+        "abbreviation": "dl"
     },
     "liter": {
         "name": "літр",

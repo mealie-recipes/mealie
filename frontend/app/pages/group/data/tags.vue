@@ -73,6 +73,7 @@
       :bulk-actions="[{ icon: $globals.icons.delete, text: $t('general.delete'), event: 'delete-selected' }]"
       :create-form="createForm"
       :edit-form="editForm"
+      :on-edit-dialog-open="onEditDialogOpen"
       @create-one="handleCreate"
       @edit-one="handleEdit"
       @delete-one="tagStore.actions.deleteOne"
@@ -81,6 +82,19 @@
       <template #[`item.recipeCount`]="{ item }">
         <NuxtLink v-if="groupSlug && item.recipeCount > 0" :to="`/g/${groupSlug}?tags=${item.id}`">{{ item.recipeCount }}</NuxtLink>
         <span v-else>{{ item.recipeCount || 0 }}</span>
+      </template>
+
+      <template #edit-dialog-bottom>
+        <GroupDataEditDialogRecipes
+          :recipes="editRecipes"
+          :page="editRecipesPage"
+          :total-pages="editRecipesTotalPages"
+          :loading="editRecipesLoading"
+          :load-failed="editRecipesLoadFailed"
+          :group-slug="groupSlug"
+          @load-page="loadEditRecipesPage"
+          @retry="retryEditRecipes"
+        />
       </template>
 
       <template #table-button-row>
@@ -108,11 +122,12 @@
 import { validators } from "~/composables/use-validators";
 import { useTagStore } from "~/composables/store";
 import { useUserApi } from "~/composables/api";
+import { useEditDialogRecipes } from "~/composables/use-edit-dialog-recipes";
 import { fieldTypes } from "~/composables/forms";
 import { normalizeFilter } from "~/composables/use-utils";
 import { alert } from "~/composables/use-toast";
 import type { AutoFormItems } from "~/types/auto-forms";
-import type { RecipeTag } from "~/lib/api/types/recipe";
+import type { TagOut } from "~/lib/api/types/recipe";
 import type { TableHeaders, TableConfig } from "~/components/global/CrudTable.vue";
 
 const i18n = useI18n();
@@ -164,10 +179,10 @@ const formItems = [
 // Create
 const createForm = reactive({
   items: formItems,
-  data: { name: "" } as RecipeTag,
+  data: { name: "" } as TagOut,
 });
 
-async function handleCreate(createFormData: RecipeTag) {
+async function handleCreate(createFormData: TagOut) {
   await tagStore.actions.createOne(createFormData);
   createForm.data.name = "";
 }
@@ -176,19 +191,38 @@ async function handleCreate(createFormData: RecipeTag) {
 // Edit
 const editForm = reactive({
   items: formItems,
-  data: {} as RecipeTag,
+  data: {} as TagOut,
 });
 
-async function handleEdit(editFormData: RecipeTag) {
+async function handleEdit(editFormData: TagOut) {
   await tagStore.actions.updateOne(editFormData);
-  editForm.data = {} as RecipeTag;
+  editForm.data = {} as TagOut;
+  resetEditRecipes();
+}
+
+// ============================================================
+// Edit Dialog: Associated Recipes
+const {
+  recipes: editRecipes,
+  page: editRecipesPage,
+  totalPages: editRecipesTotalPages,
+  loading: editRecipesLoading,
+  loadFailed: editRecipesLoadFailed,
+  open: openEditRecipes,
+  reset: resetEditRecipes,
+  loadPage: loadEditRecipesPage,
+  retry: retryEditRecipes,
+} = useEditDialogRecipes("tags");
+
+async function onEditDialogOpen(item: TagOut) {
+  await openEditRecipes(item?.id);
 }
 
 // ============================================================
 // Bulk Actions
-async function handleBulkAction(event: string, items: RecipeTag[]) {
+async function handleBulkAction(event: string, items: TagOut[]) {
   if (event === "delete-selected") {
-    const ids = items.filter(item => item.id != null).map(item => item.id!);
+    const ids = items.map(item => item.id);
     await tagStore.actions.deleteMany(ids);
   }
 }
@@ -196,8 +230,8 @@ async function handleBulkAction(event: string, items: RecipeTag[]) {
 // ============================================================
 // Merge Tags
 const mergeDialog = ref(false);
-const fromTag = ref<RecipeTag | null>(null);
-const toTag = ref<RecipeTag | null>(null);
+const fromTag = ref<TagOut | null>(null);
+const toTag = ref<TagOut | null>(null);
 
 const canMerge = computed(() => {
   return fromTag.value && toTag.value && fromTag.value.id !== toTag.value.id;
@@ -227,7 +261,7 @@ async function mergeTags() {
 const DELETE_UNUSED_PREVIEW_LIMIT = 10;
 
 const deleteUnusedDialog = ref(false);
-const unusedTags = ref<RecipeTag[]>([]);
+const unusedTags = ref<TagOut[]>([]);
 const unusedTagIds = computed(() => unusedTags.value.filter(t => t.id != null).map(t => t.id!));
 const unusedTagNamesPreview = computed(() => unusedTags.value.slice(0, DELETE_UNUSED_PREVIEW_LIMIT).map(t => t.name));
 const unusedTagNamesRemaining = computed(() => Math.max(unusedTags.value.length - DELETE_UNUSED_PREVIEW_LIMIT, 0));

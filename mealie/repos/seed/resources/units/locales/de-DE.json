@@ -48,10 +48,16 @@
         "abbreviation": "ml"
     },
     "centiliter": {
-        "name": "Centiliter",
-        "plural_name": "Centiliter",
+        "name": "Zentiliter",
+        "plural_name": "Zentiliter",
         "description": "",
         "abbreviation": "cl"
+    },
+    "deciliter": {
+        "name": "Deziliter",
+        "plural_name": "Deziliter",
+        "description": "",
+        "abbreviation": "dl"
     },
     "liter": {
         "name": "Liter",

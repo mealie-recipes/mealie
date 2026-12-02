@@ -14,9 +14,7 @@
         "made-this-for-dessert": "{name} made this for dessert",
         "recipe-image-deleted": "Reseptikuva poistettu",
         "recipe-defaults": {
-            "ingredient-note": "1 kupillinen jauhoja",
-            "name": "New Recipe",
-            "step-text": "Reseptin vaiheet sekä muut kentät reseptisivulla tukevat markdown-syntaksia.\n\n**Lisää linkki**\n\n[Oma linkki](https://demo.mealie.io)\n"
+            "name": "New Recipe"
         },
         "servings-text": {
             "makes": "Tekee",
@@ -27,9 +25,21 @@
             "yields": "Tuottaa"
         },
         "and-amount": "ja {amount}",
+        "pdf": {
+            "cookbook": "Cookbook",
+            "contents": "Contents",
+            "ingredients": "Ingredients",
+            "instructions": "Instructions",
+            "notes": "Notes",
+            "prep-time": "Prep",
+            "cook-time": "Cook",
+            "total-time": "Total"
+        },
         "import-errors": {
             "ai-not-enabled": "AI services are not enabled",
             "ai-request-failed": "The AI provider was unable to complete the request. Please try again",
+            "document-too-many-images": "{filename} has too many images to process (more than {max_images}).",
+            "document-unreadable": "Couldn't read {filename}. It may be empty, damaged or password protected, or contain no text.",
             "image-provider-not-enabled": "AI image services are not enabled",
             "invalid-mealie-export": "This looks like a recipe exported from Mealie, but it could not be imported",
             "no-recipe-found": "No recipe was found in the provided source",
@@ -45,6 +55,7 @@
             "creating-recipe-from-webpage-data": "Luodaan reseptiä verkkosivun tiedoista...",
             "downloading-image": "Ladataan kuvaa...",
             "downloading-video": "Ladataan videota...",
+            "enriching-instructions": "Adding step details...",
             "extracting-recipe-data": "Puretaan reseptitietoja...",
             "fetching-webpage": "Haetaan verkkosivua...",
             "organizing-recipe": "Organizing recipe...",

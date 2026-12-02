@@ -20,6 +20,7 @@
           <template #prepend>
             <v-checkbox
               v-model="recipeTools[index].onHand"
+              :aria-label="tool.name"
               hide-details
               class="pt-0 py-auto"
               color="secondary"
@@ -37,19 +38,15 @@
 </template>
 
 <script setup lang="ts">
+import type { RecipeToolWithOnHand } from "~/composables/store/use-tool-store";
 import { useLoggedInState } from "~/composables/use-logged-in-state";
 import { usePageState, usePageUser } from "~/composables/recipe-page/shared-state";
 import { useToolStore } from "~/composables/store";
-import type { NoUndefinedField } from "~/lib/api/types/non-generated";
-import type { Recipe, RecipeTool } from "~/lib/api/types/recipe";
+import type { RecipeOut } from "~/lib/api/types/recipe";
 import RecipeIngredients from "~/components/Domain/Recipe/RecipeIngredients.vue";
 
-interface RecipeToolWithOnHand extends RecipeTool {
-  onHand: boolean;
-}
-
 interface Props {
-  recipe: NoUndefinedField<Recipe>;
+  recipe: RecipeOut;
   scale: number;
   isCookMode?: boolean;
   ingredientStorageKey?: string;

@@ -109,156 +109,11 @@
             :sm="config.items.fieldValue.sm(index)"
             :class="config.col.class"
           >
-            <v-select
-              v-if="field.fieldChoices"
-              :model-value="field.values"
-              :items="field.fieldChoices"
-              item-title="label"
-              item-value="value"
-              multiple
-              variant="underlined"
-              @update:model-value="setFieldValues(field, index, $event)"
-            />
-            <v-text-field
-              v-else-if="field.type === 'string'"
-              :model-value="field.value"
-              variant="underlined"
-              @update:model-value="setFieldValue(field, index, $event)"
-            />
-            <v-number-input
-              v-else-if="field.type === 'number'"
-              :model-value="field.value as number || 0"
-              variant="underlined"
-              inset
-              :min="0"
-              :max="5"
-              :precision="null"
-              @update:model-value="setFieldValue(field, index, $event)"
-            />
-            <v-checkbox
-              v-else-if="field.type === 'boolean'"
-              :model-value="field.value"
-              @update:model-value="setFieldValue(field, index, $event!)"
-            />
-            <v-menu
-              v-else-if="field.type === 'date'"
-              v-model="datePickers[index]"
-              :close-on-content-click="false"
-              transition="scale-transition"
-              offset-y
-              max-width="290px"
-              min-width="auto"
-            >
-              <template #activator="{ props: activatorProps }">
-                <v-text-field
-                  :model-value="$d(safeNewDate(field.value + 'T00:00:00'))"
-                  variant="underlined"
-                  color="primary"
-                  class="date-input"
-                  v-bind="activatorProps"
-                  readonly
-                />
-              </template>
-              <v-date-picker
-                :model-value="safeNewDate(field.value + 'T00:00:00')"
-                hide-header
-                :first-day-of-week="firstDayOfWeek"
-                :local="$i18n.locale"
-                @update:model-value="val => setFieldValue(field, index, val ? val.toISOString().slice(0, 10) : '')"
-              />
-            </v-menu>
-            <!--
-              Relative dates are assumed to be negative intervals with a unit of days.
-              The input is a *positive*, interpreted internally as a *negative* offset.
-            -->
-            <v-number-input
-              v-else-if="field.type === 'relativeDate'"
-              :model-value="parseRelativeDateOffset(field.value)"
-              :suffix="$t('query-filter.dates.days-ago', parseRelativeDateOffset(field.value))"
-              variant="underlined"
-              density="compact"
-              inset
-              :min="0"
-              :precision="0"
-              class="date-input"
-              @update:model-value="setFieldValue(field, index, $event)"
-            />
-            <RecipeTimeInput
-              v-else-if="field.type === 'duration'"
-              :seconds="field.value as number || null"
-              hide-text
-              class="w-100"
-              @update:seconds="setFieldValue(field, index, $event ?? '')"
-            />
-            <RecipeOrganizerSelector
-              v-else-if="field.type === Organizer.Category"
-              v-model="field.organizers"
-              :selector-type="Organizer.Category"
-              :show-add="false"
-              :show-label="false"
-              :show-icon="false"
-              variant="underlined"
-              @update:model-value="val => setFieldOrganizers(field, index, (val || []) as OrganizerBase[])"
-            />
-            <RecipeOrganizerSelector
-              v-else-if="field.type === Organizer.Tag"
-              v-model="field.organizers"
-              :selector-type="Organizer.Tag"
-              :show-add="false"
-              :show-label="false"
-              :show-icon="false"
-              variant="underlined"
-              @update:model-value="val => setFieldOrganizers(field, index, (val || []) as OrganizerBase[])"
-            />
-            <RecipeOrganizerSelector
-              v-else-if="field.type === Organizer.Tool"
-              v-model="field.organizers"
-              :selector-type="Organizer.Tool"
-              :show-add="false"
-              :show-label="false"
-              :show-icon="false"
-              variant="underlined"
-              @update:model-value="val => setFieldOrganizers(field, index, (val || []) as OrganizerBase[])"
-            />
-            <RecipeOrganizerSelector
-              v-else-if="field.type === Organizer.Food"
-              v-model="field.organizers"
-              :selector-type="Organizer.Food"
-              :show-add="false"
-              :show-label="false"
-              :show-icon="false"
-              variant="underlined"
-              @update:model-value="val => setFieldOrganizers(field, index, (val || []) as OrganizerBase[])"
-            />
-            <RecipeOrganizerSelector
-              v-else-if="field.type === Organizer.Household"
-              v-model="field.organizers"
-              :selector-type="Organizer.Household"
-              :show-add="false"
-              :show-label="false"
-              :show-icon="false"
-              variant="underlined"
-              @update:model-value="val => setFieldOrganizers(field, index, (val || []) as OrganizerBase[])"
-            />
-            <RecipeOrganizerSelector
-              v-else-if="field.type === Organizer.User"
-              v-model="field.organizers"
-              :selector-type="Organizer.User"
-              :show-add="false"
-              :show-label="false"
-              :show-icon="false"
-              variant="underlined"
-              @update:model-value="val => setFieldOrganizers(field, index, (val || []) as OrganizerBase[])"
-            />
-            <RecipeOrganizerSelector
-              v-else-if="field.type === Organizer.Label"
-              v-model="field.organizers"
-              :selector-type="Organizer.Label"
-              :show-add="false"
-              :show-label="false"
-              :show-icon="false"
-              variant="underlined"
-              @update:model-value="val => setFieldOrganizers(field, index, (val || []) as OrganizerBase[])"
+            <QueryFilterFieldValueInput
+              :field="field"
+              @update:value="setFieldValue(index, $event)"
+              @update:values="setFieldValues(index, $event)"
+              @update:organizers="setFieldOrganizers(index, $event)"
             />
           </v-col>
 
@@ -327,20 +182,15 @@
 <script setup lang="ts">
 import { VueDraggable } from "vue-draggable-plus";
 import { useDebounceFn } from "@vueuse/core";
-import { useHouseholdSelf } from "~/composables/use-households";
-import RecipeOrganizerSelector from "~/components/Domain/Recipe/RecipeOrganizerSelector.vue";
-import RecipeTimeInput from "~/components/Domain/Recipe/RecipeTimeInput.vue";
-import { Organizer } from "~/lib/api/types/non-generated";
+import QueryFilterFieldValueInput from "~/components/Domain/QueryFilterFieldValueInput.vue";
 import type {
   LogicalOperator,
   QueryFilterJSON,
-  QueryFilterJSONPart,
   RelationalKeyword,
   RelationalOperator,
 } from "~/lib/api/types/non-generated";
-import { useCategoryStore, useFoodStore, useHouseholdStore, useLabelStore, useTagStore, useToolStore } from "~/composables/store";
-import { useUserStore } from "~/composables/store/use-user-store";
-import { type Field, type FieldDefinition, type FieldValue, type OrganizerBase, useQueryFilterBuilder } from "~/composables/use-query-filter-builder";
+import { useOrganizerStores } from "~/composables/store";
+import { type Field, type FieldDefinition, type FieldValue, type OrganizerBase, getDefaultFieldValue, useQueryFilterBuilder } from "~/composables/use-query-filter-builder";
 
 const props = defineProps({
   fieldDefs: {
@@ -358,47 +208,28 @@ const emit = defineEmits<{
   (event: "inputJSON", value: QueryFilterJSON | undefined): void;
 }>();
 
-const { household } = useHouseholdSelf();
 const {
   logOps,
-  placeholderKeywords,
-  getRelOps,
   buildQueryFilterString,
+  fieldsFromJSON,
+  fieldsToJSON,
   getFieldFromFieldDef,
   isOrganizerType,
   isNullOperator,
   updateRelationalOperator,
 } = useQueryFilterBuilder();
 
-const firstDayOfWeek = computed(() => {
-  return household.value?.preferences?.firstDayOfWeek || 0;
-});
-
 const state = reactive({
   showAdvanced: false,
   qfValid: false,
-  datePickers: [] as boolean[],
   drag: false,
 });
-const { showAdvanced, datePickers, drag } = toRefs(state);
+const { showAdvanced, drag } = toRefs(state);
 
-const storeMap = {
-  [Organizer.Category]: useCategoryStore(),
-  [Organizer.Tag]: useTagStore(),
-  [Organizer.Tool]: useToolStore(),
-  [Organizer.Food]: useFoodStore(),
-  [Organizer.Label]: useLabelStore(),
-  [Organizer.Household]: useHouseholdStore(),
-  [Organizer.User]: useUserStore(),
-};
+const storeMap = useOrganizerStores(props.fieldDefs.map(fieldDef => fieldDef.type).filter(isOrganizerType));
 
-function onDragEnd(event: any) {
+function onDragEnd() {
   state.drag = false;
-
-  const oldIndex: number = event.oldIndex;
-  const newIndex: number = event.newIndex;
-  state.datePickers[oldIndex] = false;
-  state.datePickers[newIndex] = false;
 }
 
 // add id to fields to prevent reactivity issues
@@ -414,11 +245,9 @@ function addField(field: FieldDefinition) {
     ...getFieldFromFieldDef(field),
     id: useUid(),
   });
-  state.datePickers.push(false);
 }
 
 function setField(index: number, fieldLabel: string) {
-  state.datePickers[index] = false;
   const fieldDef = props.fieldDefs.find(fieldDef => fieldDef.label === fieldLabel);
   if (!fieldDef) {
     return;
@@ -435,20 +264,9 @@ function setField(index: number, fieldLabel: string) {
     id: fields.value[index]!.id, // keep the id
   };
 
-  // Defaults
-  switch (fields.value[index].type) {
-    case "date":
-      fields.value[index].value = safeNewDate("");
-      break;
-    case "relativeDate":
-      fields.value[index].value = "$NOW-30d";
-      break;
-    case "duration":
-      fields.value[index].value = 30 * 60;
-      break;
-
-    default:
-      break;
+  const defaultValue = getDefaultFieldValue(fields.value[index].type);
+  if (defaultValue !== undefined) {
+    fields.value[index].value = defaultValue;
   }
 }
 
@@ -468,24 +286,15 @@ function setLogicalOperatorValue(field: FieldWithId, index: number, value: Logic
   fields.value[index]!.logicalOperator = value ? logOps.value[value] : undefined;
 }
 
-function setFieldValue(field: FieldWithId, index: number, value: FieldValue) {
-  state.datePickers[index] = false;
-
-  if (field.type === "relativeDate") {
-    // Value is set to an int representing the offset from $NOW
-    // Values are assumed to be negative offsets ('-') with a unit of days ('d')
-    fields.value[index]!.value = `$NOW-${Math.abs(value)}d`;
-  }
-  else {
-    fields.value[index]!.value = value;
-  }
+function setFieldValue(index: number, value: FieldValue) {
+  fields.value[index]!.value = value;
 }
 
-function setFieldValues(field: FieldWithId, index: number, values: FieldValue[]) {
+function setFieldValues(index: number, values: FieldValue[]) {
   fields.value[index]!.values = values;
 }
 
-function setFieldOrganizers(field: FieldWithId, index: number, organizers: OrganizerBase[]) {
+function setFieldOrganizers(index: number, organizers: OrganizerBase[]) {
   fields.value[index]!.organizers = organizers;
   // Sync the values array with the organizers array
   fields.value[index]!.values = organizers.map(org => org.id?.toString() || "").filter(id => id);
@@ -493,7 +302,6 @@ function setFieldOrganizers(field: FieldWithId, index: number, organizers: Organ
 
 function removeField(index: number) {
   fields.value.splice(index, 1);
-  state.datePickers.splice(index, 1);
 }
 
 const fieldsUpdater = useDebounceFn(() => {
@@ -504,33 +312,10 @@ const fieldsUpdater = useDebounceFn(() => {
   state.qfValid = !!qf;
 
   emit("input", qf || undefined);
-  emit("inputJSON", qf ? buildQueryFilterJSON() : undefined);
+  emit("inputJSON", qf ? fieldsToJSON(fields.value) : undefined);
 }, 500);
 
 watch(fields, fieldsUpdater, { deep: true });
-
-async function hydrateOrganizers(field: FieldWithId, _index: number) {
-  if (!field.values?.length || !isOrganizerType(field.type)) {
-    return;
-  }
-
-  const { store, actions } = storeMap[field.type];
-  if (!store.value.length) {
-    await actions.refresh();
-  }
-
-  const organizers = field.values.map((value) => {
-    const organizer = store.value.find(item => item?.id?.toString() === value);
-    if (!organizer) {
-      console.error(`Could not find organizer with id ${value}`);
-      return undefined;
-    }
-    return organizer;
-  });
-
-  field.organizers = organizers.filter(organizer => organizer !== undefined) as OrganizerBase[];
-  return field;
-}
 
 function initFieldsError(error = "") {
   if (error) {
@@ -548,90 +333,20 @@ async function initializeFields() {
     return initFieldsError();
   }
 
-  const initFields: FieldWithId[] = [];
-  let error = false;
-
-  for (const [index, part] of props.initialQueryFilter.parts.entries()) {
-    const fieldDef = props.fieldDefs.find(fieldDef => fieldDef.name === part.attributeName);
-    if (!fieldDef) {
-      error = true;
-      return initFieldsError(`Invalid query filter; unknown attribute name "${part.attributeName || ""}"`);
-    }
-
-    const field: FieldWithId = {
-      ...getFieldFromFieldDef(fieldDef),
-      id: useUid(),
-    };
-
-    const relOps = getRelOps(field.type);
-
-    field.leftParenthesis = part.leftParenthesis || field.leftParenthesis;
-    field.rightParenthesis = part.rightParenthesis || field.rightParenthesis;
-    field.logicalOperator = part.logicalOperator
-      ? logOps.value[part.logicalOperator]
-      : field.logicalOperator;
-    field.relationalOperatorValue = part.relationalOperator
-      ? relOps.value[part.relationalOperator]
-      : field.relationalOperatorValue;
-    field.relationalOperatorValue = part.relationalOperator
-      ? relOps.value[part.relationalOperator]
-      : field.relationalOperatorValue;
-
-    if (field.leftParenthesis || field.rightParenthesis) {
-      state.showAdvanced = true;
-    }
-
-    if (isNullOperator(field.relationalOperatorValue)) {
-      field.value = "";
-    }
-    else if (field.fieldChoices?.length || isOrganizerType(field.type)) {
-      if (typeof part.value === "string") {
-        field.values = part.value ? [part.value] : [];
-      }
-      else {
-        field.values = part.value || [];
-      }
-
-      if (isOrganizerType(field.type)) {
-        await hydrateOrganizers(field, index);
-      }
-    }
-    else if (field.type === "boolean") {
-      const boolString = part.value || "false";
-      field.value = (
-        boolString[0].toLowerCase() === "t"
-        || boolString[0].toLowerCase() === "y"
-        || boolString[0] === "1"
-      );
-    }
-    else if (field.type === "number" || field.type === "duration") {
-      field.value = Number(part.value as string || "0");
-      if (isNaN(field.value)) {
-        error = true;
-        return initFieldsError(`Invalid query filter; invalid number value "${(part.value || "").toString()}"`);
-      }
-    }
-    else if (field.type === "date") {
-      field.value = part.value as string || "";
-      const date = new Date(field.value);
-      if (isNaN(date.getTime())) {
-        error = true;
-        return initFieldsError(`Invalid query filter; invalid date value "${(part.value || "").toString()}"`);
-      }
-    }
-    else {
-      field.value = part.value as string || "";
-    }
-
-    initFields.push(field);
+  let initFields: Field[];
+  try {
+    initFields = await fieldsFromJSON(props.initialQueryFilter, props.fieldDefs, storeMap);
+  }
+  catch (error) {
+    return initFieldsError((error as Error).message);
   }
 
-  if (initFields.length && !error) {
-    fields.value = initFields;
+  if (!initFields.length) {
+    return initFieldsError();
   }
-  else {
-    initFieldsError();
-  }
+
+  state.showAdvanced = initFields.some(field => field.leftParenthesis || field.rightParenthesis);
+  fields.value = initFields.map(field => ({ ...field, id: useUid() }));
 }
 
 onMounted(async () => {
@@ -642,81 +357,6 @@ onMounted(async () => {
     initFieldsError(`Error initializing fields: ${(error || "").toString()}`);
   }
 });
-
-function buildQueryFilterJSON(): QueryFilterJSON {
-  const parts = fields.value.map((field) => {
-    const part: QueryFilterJSONPart = {
-      attributeName: field.name,
-      leftParenthesis: field.leftParenthesis,
-      rightParenthesis: field.rightParenthesis,
-      logicalOperator: field.logicalOperator?.value,
-      relationalOperator: field.relationalOperatorValue?.value,
-    };
-
-    if (isNullOperator(field.relationalOperatorValue)) {
-      part.value = null;
-    }
-    else if (field.fieldChoices?.length || isOrganizerType(field.type)) {
-      part.value = field.values.map(value => value.toString());
-    }
-    else if (field.type === "boolean") {
-      part.value = field.value ? "true" : "false";
-    }
-    else {
-      part.value = (field.value || "").toString();
-    }
-
-    return part;
-  });
-
-  const qfJSON = { parts } as QueryFilterJSON;
-  console.debug(`Built query filter JSON: ${JSON.stringify(qfJSON)}`);
-  return qfJSON;
-}
-
-function safeNewDate(input: string): Date {
-  const date = new Date(input);
-  if (isNaN(date.getTime())) {
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    return today;
-  }
-  return date;
-}
-
-/**
- * Parse a relative date string offset (e.g. $NOW-30d --> 30)
- *
- * Currently only values with a negative offset ('-') and a unit of days ('d') are supported
- */
-function parseRelativeDateOffset(value: string): number {
-  const defaultVal = 30;
-  if (!value) {
-    return defaultVal;
-  }
-
-  try {
-    if (!value.startsWith(placeholderKeywords.value["$NOW"].value)) {
-      return defaultVal;
-    }
-
-    const remainder = value.slice(placeholderKeywords.value["$NOW"].value.length);
-    if (!remainder.startsWith("-")) {
-      throw new Error("Invalid operator (not '-')");
-    }
-
-    if (remainder.slice(-1) !== "d") {
-      throw new Error("Invalid unit (not 'd')");
-    }
-
-    // Slice off sign and unit
-    return parseInt(remainder.slice(1, -1));
-  }
-  catch (error) {
-    console.warn(`Unable to parse relative date offset from '${value}': ${error}`);
-    return defaultVal;
-  }
-}
 
 const config = computed(() => {
   const adv = state.showAdvanced;
@@ -784,14 +424,5 @@ const config = computed(() => {
 
 .bg-light {
   background-color: rgba(255, 255, 255, var(--bg-opactity));
-}
-
-:deep(.date-input input) {
-  text-align: end;
-  padding-right: 6px;
-}
-
-:deep(.date-input .v-field__field) {
-  align-items: center;
 }
 </style>

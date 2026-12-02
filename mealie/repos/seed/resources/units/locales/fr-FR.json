@@ -53,6 +53,12 @@
         "description": "",
         "abbreviation": "cl"
     },
+    "deciliter": {
+        "name": "décilitre",
+        "plural_name": "décilitres",
+        "description": "",
+        "abbreviation": "dl"
+    },
     "liter": {
         "name": "litre",
         "plural_name": "litres",

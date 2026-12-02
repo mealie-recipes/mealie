@@ -19,13 +19,13 @@ from mealie.db.models.recipe.settings import RecipeSettings
 from mealie.db.models.recipe.tool import Tool, households_to_tools, recipes_to_tools
 from mealie.db.models.users.users import User
 from mealie.schema.recipe.recipe import RecipeSummary
-from mealie.schema.recipe.recipe_ingredient import IngredientFood, IngredientFoodSummary
+from mealie.schema.recipe.recipe_ingredient import IngredientFoodOut, IngredientFoodSummary
+from mealie.schema.recipe.recipe_organizers import ToolOut
 from mealie.schema.recipe.recipe_suggestion import (
     RecipeSuggestionQuery,
     RecipeSuggestionResponseItem,
     RecipeSuggestionSubstitutedFood,
 )
-from mealie.schema.recipe.recipe_tool import RecipeToolOut
 from mealie.schema.response.pagination import RequestQuery
 from mealie.services.query_filter.builder import QueryFilterBuilder
 
@@ -269,14 +269,14 @@ class RecipeSuggestionMixin:
 
     def _missing_and_substituted_foods(
         self, recipe: RecipeModel, params: RecipeSuggestionQuery, on_hand_food_ids: set[UUID4]
-    ) -> tuple[list[IngredientFood], list[RecipeSuggestionSubstitutedFood]]:
+    ) -> tuple[list[IngredientFoodOut], list[RecipeSuggestionSubstitutedFood]]:
         """
         Splits the recipe's foods the user lacks into the ones a substitute covers and the
         ones nothing covers, using the same satisfaction rule the query ranked on. Judged any
         other way, a food the query counted as covered gets reported back as missing.
         """
 
-        missing_foods: list[IngredientFood] = []
+        missing_foods: list[IngredientFoodOut] = []
         substituted_foods: list[RecipeSuggestionSubstitutedFood] = []
 
         seen_food_ids: set[UUID4] = set(on_hand_food_ids)
@@ -296,18 +296,18 @@ class RecipeSuggestionMixin:
             if substitute:
                 substituted_foods.append(
                     RecipeSuggestionSubstitutedFood(
-                        food=IngredientFood.model_validate(ingredient.food),
+                        food=IngredientFoodOut.model_validate(ingredient.food),
                         substitute_food=IngredientFoodSummary.model_validate(substitute),
                     )
                 )
             else:
-                missing_foods.append(IngredientFood.model_validate(ingredient.food))
+                missing_foods.append(IngredientFoodOut.model_validate(ingredient.food))
 
         return missing_foods, substituted_foods
 
     @staticmethod
-    def _missing_tools(recipe: RecipeModel, on_hand_tool_ids: set[UUID4]) -> list[RecipeToolOut]:
-        missing_tools: list[RecipeToolOut] = []
+    def _missing_tools(recipe: RecipeModel, on_hand_tool_ids: set[UUID4]) -> list[ToolOut]:
+        missing_tools: list[ToolOut] = []
 
         seen_tool_ids: set[UUID4] = set(on_hand_tool_ids)
         for tool in recipe.tools:
@@ -315,7 +315,7 @@ class RecipeSuggestionMixin:
                 continue
 
             seen_tool_ids.add(tool.id)
-            missing_tools.append(RecipeToolOut.model_validate(tool))
+            missing_tools.append(ToolOut.model_validate(tool))
 
         return missing_tools
 
@@ -331,6 +331,10 @@ class RecipeSuggestionMixin:
 
         Results are ordered first by number of missing tools, then foods, and finally by the user-specified order.
         If foods are provided, the query will prefer recipes with more matches to user-provided foods.
+
+        If the request has no foods and no tools, the finder uses the On Hand foods of the user's household.
+        This occurs only when `include_foods_on_hand` is true. Then `max_missing_foods` sets the maximum
+        number of missing foods.
         """
 
         if not params.order_by:
@@ -342,6 +346,14 @@ class RecipeSuggestionMixin:
         user_tool_ids = list(set(tool_ids or []))
         food_ids_with_on_hand, tool_ids_with_on_hand = self._with_on_hand_ids(params, user_food_ids, user_tool_ids)
 
+        # If the user selects no foods and no tools, the On Hand foods become the selected foods.
+        # Each result must then contain one or more On Hand foods. This rule also removes recipes
+        # that have no linked foods. Without a user, there is no household and no On Hand foods.
+        suggest_from_on_hand = (
+            not user_food_ids and not user_tool_ids and params.include_foods_on_hand and self.user_id is not None
+        )
+        match_food_ids = food_ids_with_on_hand if suggest_from_on_hand else user_food_ids
+
         ## Build suggestion query
         settings_alias = orm.aliased(RecipeSettings)
         ingredients_alias = orm.aliased(RecipeIngredientModel)
@@ -350,14 +362,18 @@ class RecipeSuggestionMixin:
         q = sa.select(self.model).filter(self.model.household_id.is_not(None))
         fltr = self._filter_builder()
         q = q.filter_by(**fltr)
+        if suggest_from_on_hand and not match_food_ids:
+            # No recipe can match, because the household has no On Hand foods.
+            # The query still runs, because it must check the query filter.
+            q = q.filter(sa.false())
 
         # Tools goes first so we can order by missing tools count before foods
         if user_tool_ids:
             q = self._filter_suggestions_by_tools(q, params, tools_alias, tool_ids_with_on_hand)
 
-        if user_food_ids:
+        if match_food_ids:
             q = self._filter_suggestions_by_foods(
-                q, params, settings_alias, ingredients_alias, user_food_ids, food_ids_with_on_hand
+                q, params, settings_alias, ingredients_alias, match_food_ids, food_ids_with_on_hand
             )
 
         ## Add filters and loader options
@@ -377,7 +393,7 @@ class RecipeSuggestionMixin:
                 raise HTTPException(status_code=400, detail=str(e)) from e
 
         q = self.add_order_by_to_query(q, params)
-        q = q.limit(params.limit).options(*self._suggestion_loader_options(params, user_food_ids))
+        q = q.limit(params.limit).options(*self._suggestion_loader_options(params, match_food_ids))
 
         ## Execute query
         try:
@@ -394,9 +410,9 @@ class RecipeSuggestionMixin:
         for result in data:
             recipe = cast(RecipeModel, result)
 
-            # only check for missing foods and tools if the user has provided a list of them
+            # find missing foods only if there are foods to compare with
             missing_foods, substituted_foods = (
-                self._missing_and_substituted_foods(recipe, params, on_hand_food_ids) if user_food_ids else ([], [])
+                self._missing_and_substituted_foods(recipe, params, on_hand_food_ids) if match_food_ids else ([], [])
             )
             missing_tools = self._missing_tools(recipe, on_hand_tool_ids) if user_tool_ids else []
 
