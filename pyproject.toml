@@ -45,7 +45,7 @@ dependencies = [
     "yt-dlp==2026.11.23",
     "ingredient-parser-nlp==2.10.0",
     "pint==0.26.2",
-    "httpx-curl-cffi==0.1.5",
+    "httpx-curl-cffi==0.1.6",
     "curl-cffi==0.17.0",
     "fpdf2==2.9.0",
     "pypdf==7.2.0",
