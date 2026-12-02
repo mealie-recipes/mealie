@@ -768,7 +768,6 @@
     "search-placeholder": "Zoeken...",
     "search-hint": "Druk op '/'",
     "advanced": "Geavanceerd",
-    "auto-search": "Automatisch zoeken",
     "no-results": "Geen resultaten gevonden",
     "type-to-search": "Zoek...",
     "add-filter": "Add Filter",
@@ -967,7 +966,6 @@
     "please-enter-your-email-and-password": "Voer je e-mailadres en wachtwoord in",
     "invalid-credentials": "Ongeldige inloggegevens",
     "account-locked-please-try-again-later": "Account geblokkeerd. Probeer het later opnieuw",
-    "user-favorites": "Gebruiker-favorieten",
     "password-strength-values": {
       "weak": "zwak",
       "good": "goed",
