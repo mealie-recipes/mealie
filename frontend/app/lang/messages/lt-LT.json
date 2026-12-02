@@ -768,7 +768,6 @@
     "search-placeholder": "Paieška...",
     "search-hint": "Paspauskite '/'",
     "advanced": "Išplėstinė paieška",
-    "auto-search": "Automatinė paieška",
     "no-results": "No results found",
     "type-to-search": "Type to search...",
     "add-filter": "Add Filter",
@@ -967,7 +966,6 @@
     "please-enter-your-email-and-password": "Prašome įvesti savo el. paštą ir slaptažodį",
     "invalid-credentials": "Neteisingi prisijungimo duomenys",
     "account-locked-please-try-again-later": "Paskyra užrakinta. Prašome bandyti vėliau",
-    "user-favorites": "Naudotojo mėgstami receptai",
     "password-strength-values": {
       "weak": "Silpnas",
       "good": "Geras",
