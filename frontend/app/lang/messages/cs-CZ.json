@@ -768,7 +768,6 @@
     "search-placeholder": "Hledat...",
     "search-hint": "Stiskněte '/'",
     "advanced": "Pokročilé",
-    "auto-search": "Automatické vyhledávání",
     "no-results": "Nebyly nalezeny žádné výsledky",
     "type-to-search": "Zadejte hledaný výraz...",
     "add-filter": "Add Filter",
@@ -967,7 +966,6 @@
     "please-enter-your-email-and-password": "Prosím, zadejte svůj e-mail a heslo",
     "invalid-credentials": "Neplatné údaje",
     "account-locked-please-try-again-later": "Účet je uzamčen. Zkuste to prosím později",
-    "user-favorites": "Oblíbené položky uživatele",
     "password-strength-values": {
       "weak": "Slabé",
       "good": "Dobré",
