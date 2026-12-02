@@ -1,6 +1,7 @@
 import { Organizer } from "~/lib/api/types/non-generated";
 import type { FieldDefinition } from "~/composables/use-query-filter-builder";
 import { icons } from "~/lib/icons";
+import { useLoggedInState } from "~/composables/use-logged-in-state";
 
 /**
  * Names of all recipe fields that can be used in a recipe query filter.
@@ -13,6 +14,7 @@ export type RecipeFilterFieldName
     | "tools.id"
     | "household_id"
     | "user_id"
+    | "favorited_by.id"
     | "rating"
     | "total_time_seconds"
     | "last_made"
@@ -27,6 +29,7 @@ export const DEFAULT_RECIPE_MENU_FIELDS: RecipeFilterFieldName[] = [
   "tools.id",
   "household_id",
   "user_id",
+  "favorited_by.id",
   "rating",
   "total_time_seconds",
   "last_made",
@@ -51,7 +54,14 @@ export interface RecipeFilterFieldOptions {
  */
 export function useRecipeFilterFields(options: RecipeFilterFieldOptions = {}): FieldDefinition[] {
   const i18n = useI18n();
+  const { isOwnGroup } = useLoggedInState();
   const excluded = new Set(options.exclude ?? []);
+
+  // Users are private, so only members of the group can filter by them
+  if (!isOwnGroup.value) {
+    excluded.add("user_id");
+    excluded.add("favorited_by.id");
+  }
 
   const fields: (FieldDefinition & { name: RecipeFilterFieldName })[] = [
     {
@@ -95,6 +105,12 @@ export function useRecipeFilterFields(options: RecipeFilterFieldOptions = {}): F
       label: i18n.t("general.owners"),
       type: Organizer.User,
       icon: icons.user,
+    },
+    {
+      name: "favorited_by.id",
+      label: i18n.t("general.favorites"),
+      type: Organizer.User,
+      icon: icons.heart,
     },
     {
       name: "rating",
