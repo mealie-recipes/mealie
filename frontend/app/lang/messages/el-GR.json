@@ -768,7 +768,6 @@
     "search-placeholder": "Αναζήτηση...",
     "search-hint": "Πατήστε '/'",
     "advanced": "Για προχωρημένους",
-    "auto-search": "Αυτόματη Αναζήτηση",
     "no-results": "Δε βρέθηκαν αποτελέσματα",
     "type-to-search": "Πληκτρολογήστε για αναζήτηση…",
     "add-filter": "Προσθήκη φίλτρου",
@@ -967,7 +966,6 @@
     "please-enter-your-email-and-password": "Παρακαλώ εισάγετε το email και τον κωδικό πρόσβασής σας",
     "invalid-credentials": "Μη έγκυρα διαπιστευτήρια",
     "account-locked-please-try-again-later": "Ο λογαριασμός κλειδώθηκε. Παρακαλώ δοκιμάστε ξανά αργότερα",
-    "user-favorites": "Αγαπημένα Χρήστη",
     "password-strength-values": {
       "weak": "Αδύναμος",
       "good": "Καλός",
