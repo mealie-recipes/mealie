@@ -77,38 +77,16 @@
           </v-card>
         </v-menu>
 
-        <!-- Settings -->
-        <v-menu
-          offset-y
-          bottom
-          start
-          nudge-bottom="3"
-          :close-on-content-click="false"
+        <v-btn
+          size="small"
+          color="accent"
+          @click="reset"
         >
-          <template #activator="{ props }">
-            <v-btn
-              size="small"
-              color="accent"
-              dark
-              v-bind="props"
-            >
-              <v-icon size="small">
-                {{ $globals.icons.cog }}
-              </v-icon>
-            </v-btn>
-          </template>
-          <v-card>
-            <v-card-text>
-              <v-btn
-                block
-                color="primary"
-                @click="reset"
-              >
-                {{ $t("general.reset") }}
-              </v-btn>
-            </v-card-text>
-          </v-card>
-        </v-menu>
+          <v-icon start>
+            {{ $globals.icons.refresh }}
+          </v-icon>
+          {{ $t("general.reset") }}
+        </v-btn>
       </div>
     </form>
   </div>
