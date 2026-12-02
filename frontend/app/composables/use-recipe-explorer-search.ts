@@ -66,7 +66,6 @@ const ORGANIZER_FIELDS: Record<string, RecipeFilterFieldName> = {
 
 interface RecipeExplorerSearchState {
   state: Ref<{
-    auto: boolean;
     ready: boolean;
     search: string;
     orderBy: string;
@@ -107,7 +106,6 @@ function createRecipeExplorerSearchState(): RecipeExplorerSearchState {
   };
 
   const state = ref({
-    auto: true,
     ready: false,
     search: queryDefaults.search,
     orderBy: queryDefaults.orderBy,
@@ -188,7 +186,6 @@ function createRecipeExplorerSearchState(): RecipeExplorerSearchState {
     passedQuery.value = newQueryValue;
     // Only add a query param when it's not the default value
     const query = {
-      auto: state.value.auto ? undefined : "false",
       search: passedQuery.value.search === queryDefaults.search ? undefined : passedQuery.value.search,
       queryFilter: passedQuery.value.queryFilter,
     };
@@ -220,10 +217,6 @@ function createRecipeExplorerSearchState(): RecipeExplorerSearchState {
 
   async function hydrateSearch() {
     const query = router.currentRoute.value.query;
-    if (query.auto?.length) {
-      state.value.auto = query.auto === "true";
-    }
-
     state.value.search = (query.search as string) || queryDefaults.search;
     state.value.orderBy = sortPreferences.value.orderBy;
     state.value.orderDirection = sortPreferences.value.orderDirection as "asc" | "desc";
@@ -296,7 +289,7 @@ function createRecipeExplorerSearchState(): RecipeExplorerSearchState {
       filterFields,
     ],
     async () => {
-      if (state.value.ready && state.value.auto) {
+      if (state.value.ready) {
         await search();
       }
     },

@@ -99,12 +99,6 @@
           </template>
           <v-card>
             <v-card-text>
-              <v-switch
-                v-model="state.auto"
-                :label="$t('search.auto-search')"
-                single-line
-                color="primary"
-              />
               <v-btn
                 block
                 color="primary"
@@ -115,22 +109,6 @@
             </v-card-text>
           </v-card>
         </v-menu>
-      </div>
-      <div
-        v-if="!state.auto"
-        class="search-button-container"
-      >
-        <v-btn
-          size="x-large"
-          color="primary"
-          type="submit"
-          block
-        >
-          <v-icon start>
-            {{ $globals.icons.search }}
-          </v-icon>
-          {{ $t("search.search") }}
-        </v-btn>
       </div>
     </form>
   </div>
@@ -258,10 +236,5 @@ async function setRandomOrderByWrapper() {
 
 .search-box {
   width: 950px;
-}
-
-.search-button-container {
-  margin: 3rem auto 0 auto;
-  max-width: 500px;
 }
 </style>
