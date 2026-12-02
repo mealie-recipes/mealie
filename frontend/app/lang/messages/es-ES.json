@@ -768,7 +768,6 @@
     "search-placeholder": "Buscar...",
     "search-hint": "Presione '/'",
     "advanced": "Avanzado",
-    "auto-search": "Búsqueda automática",
     "no-results": "No se encontraron resultados",
     "type-to-search": "Escribe para buscar...",
     "add-filter": "Add Filter",
@@ -967,7 +966,6 @@
     "please-enter-your-email-and-password": "Por favor, introduzca su nombre de usuario y contraseña",
     "invalid-credentials": "Credenciales inválidas",
     "account-locked-please-try-again-later": "Cuenta bloqueada. Por favor, inténtalo de nuevo más tarde",
-    "user-favorites": "Favoritos del usuario",
     "password-strength-values": {
       "weak": "Débil",
       "good": "Buena",
