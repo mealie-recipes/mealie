@@ -768,7 +768,6 @@
     "search-placeholder": "搜索...",
     "search-hint": "按 '/'",
     "advanced": "高级",
-    "auto-search": "自动搜索",
     "no-results": "未找到任何结果",
     "type-to-search": "键入以搜索……",
     "add-filter": "Add Filter",
@@ -967,7 +966,6 @@
     "please-enter-your-email-and-password": "请输入您的邮箱和密码",
     "invalid-credentials": "账号或密码错误",
     "account-locked-please-try-again-later": "账户已被锁定，请稍后再试。",
-    "user-favorites": "我喜欢的食谱",
     "password-strength-values": {
       "weak": "弱",
       "good": "一般",
