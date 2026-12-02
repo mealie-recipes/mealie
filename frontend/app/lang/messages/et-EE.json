@@ -768,7 +768,6 @@
     "search-placeholder": "Otsi ...",
     "search-hint": "Vajuta \"/\"",
     "advanced": "Lisavalikud",
-    "auto-search": "Automaatotsing",
     "no-results": "Tulemusi ei leitud",
     "type-to-search": "Tippige otsimiseks...",
     "add-filter": "Add Filter",
@@ -967,7 +966,6 @@
     "please-enter-your-email-and-password": "Palun sisesta oma email ja salasõna",
     "invalid-credentials": "Valed kasutajaandmed",
     "account-locked-please-try-again-later": "Kasutaja lukustatud. Palun proovi hiljem uuesti",
-    "user-favorites": "Kasutaja lemmikud",
     "password-strength-values": {
       "weak": "Nõrk",
       "good": "Hea",
