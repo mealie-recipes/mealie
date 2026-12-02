@@ -768,7 +768,6 @@
     "search-placeholder": "Meklēt...",
     "search-hint": "Nospiediet '/'",
     "advanced": "Papildu Opcijas",
-    "auto-search": "Automātiskā meklēšana",
     "no-results": "Nav atrasts neviens rezultāts",
     "type-to-search": "Type to search...",
     "add-filter": "Add Filter",
@@ -967,7 +966,6 @@
     "please-enter-your-email-and-password": "Lūdzu, ievadiet savu e-pastu un paroli",
     "invalid-credentials": "Nederīgi akreditācijas dati",
     "account-locked-please-try-again-later": "Konts ir bloķēts. Lūdzu, mēģiniet vēlreiz vēlāk",
-    "user-favorites": "Lietotāju izlases",
     "password-strength-values": {
       "weak": "Vājš",
       "good": "Labi",
