@@ -877,16 +877,16 @@ zstd = [
 
 [[package]]
 name = "httpx-curl-cffi"
-version = "0.1.6"
+version = "0.1.7"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "curl-cffi" },
     { name = "httpx", extra = ["brotli", "zstd"] },
     { name = "typing-extensions" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/e5/22/35250267295c2070f5893dcf9a7a747bc023e30957caad710eb4eb210729/httpx_curl_cffi-0.1.6.tar.gz", hash = "sha256:afeebd23e3491c1f222f86b8fa42c04dc675ea2a09c6b274c8b3813543bcf2d2", size = 108900, upload-time = "2026-11-26T08:58:28.372Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/a6/c9/0c773e44ec5454666011b725fc4280998c075d3da60c507af76f97a63c4b/httpx_curl_cffi-0.1.7.tar.gz", hash = "sha256:87e9e7313eeaa1b7d17d104d9292f95ad17de73166a9b64a523cece6a7583c0e", size = 120952, upload-time = "2026-11-28T02:24:35.648Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/cb/61/e1738717d340ba6068301ef52fda76ed4d001f6f14507eba334094a52b55/httpx_curl_cffi-0.1.6-py3-none-any.whl", hash = "sha256:100d4929df4b81e8dbbe5b686cf7f1cb4c064eacfcc86ac2386ad6ab9850f8e8", size = 8925, upload-time = "2026-11-26T08:58:27.263Z" },
+    { url = "https://files.pythonhosted.org/packages/3b/6a/a843f6361690c98a5c863c793a23de66ebb0cc53abbbd57ce8663732a2f7/httpx_curl_cffi-0.1.7-py3-none-any.whl", hash = "sha256:be25c9def94e2d7eb5dfe1af8ead3a53fd1e68fb70a07e559d2a522b1b1516d4", size = 10106, upload-time = "2026-11-28T02:24:34.404Z" },
 ]
 
 [[package]]
@@ -1358,7 +1358,7 @@ requires-dist = [
     { name = "fpdf2", specifier = "==2.9.0" },
     { name = "html2text", specifier = "==2025.4.15" },
     { name = "httpx", specifier = "==0.29.0" },
-    { name = "httpx-curl-cffi", specifier = "==0.1.6" },
+    { name = "httpx-curl-cffi", specifier = "==0.1.7" },
     { name = "ingredient-parser-nlp", specifier = "==2.10.0" },
     { name = "isodate", specifier = "==0.7.2" },
     { name = "itsdangerous", specifier = "==2.2.0" },
