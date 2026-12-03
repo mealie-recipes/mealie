@@ -1,18 +1,19 @@
 <template>
   <section
     v-if="photos.length || canEdit"
-    class="pa-4 d-print-none"
+    class="px-4 d-print-none"
+    :class="photos.length ? 'py-4' : 'pb-2'"
     :aria-label="$t('recipe.photos')"
     @dragover.prevent
     @drop.prevent="onDrop"
   >
-    <div class="d-flex align-center flex-wrap ga-2 mb-2">
-      <h2 class="text-h6">
+    <div class="d-flex align-center flex-wrap ga-2" :class="{ 'mb-2': photos.length }">
+      <h2 v-if="photos.length" class="text-h6">
         {{ $t('recipe.photos') }}
       </h2>
-      <v-spacer />
       <v-btn
         v-if="canEdit"
+        class="ml-auto"
         color="primary"
         variant="tonal"
         :loading="busy"
@@ -35,10 +36,10 @@
         @change="onFilesSelected"
       >
     </div>
-    <p v-if="canEdit" class="text-body-2 text-medium-emphasis mb-3">
+    <p v-if="photos.length && canEdit" class="text-body-2 text-medium-emphasis mb-3">
       {{ $t('recipe.add-photos-hint') }}
     </p>
-    <div class="d-flex ga-3 overflow-x-auto pb-2">
+    <div v-if="photos.length" class="d-flex ga-3 overflow-x-auto pb-2">
       <v-card v-for="photo in photos" :key="photo.fileName ?? photo.name" width="144" class="flex-shrink-0">
         <button
           type="button"
@@ -92,6 +93,7 @@
 
 <script setup lang="ts">
 import { useStaticRoutes, useUserApi } from "~/composables/api";
+import { useGlobalI18n } from "~/composables/use-global-i18n";
 import { alert } from "~/composables/use-toast";
 import { usePageState } from "~/composables/recipe-page/shared-state";
 import { findLightboxStartIndex, isImage, useRecipeLightboxItems } from "~/composables/recipe-page/use-recipe-lightbox-items";
@@ -103,14 +105,18 @@ const props = defineProps<{ canEdit: boolean }>();
 const recipe = defineModel<RecipeOut>({ required: true });
 const emit = defineEmits<{ saved: []; busy: [value: boolean] }>();
 const api = useUserApi();
-const { recipeAssetPath } = useStaticRoutes();
+const { recipeAssetPath, recipeImage } = useStaticRoutes();
 const { buildItems } = useRecipeLightboxItems();
 const { imageKey } = usePageState(recipe.value.slug);
-const i18n = useI18n();
+const i18n = useGlobalI18n();
 const uploader = ref<HTMLInputElement>();
 const busy = ref(false);
 const photos = computed(() => recipe.value.assets.filter(asset => isImage(asset.fileName)));
-const lightboxItems = computed(() => buildItems(recipe.value.id, { assets: recipe.value.assets }));
+const lightboxItems = computed(() => buildItems(recipe.value.id, {
+  heroUrl: recipe.value.image ? recipeImage(recipe.value.id, recipe.value.image, imageKey.value) : undefined,
+  heroAlt: recipe.value.name,
+  assets: photos.value,
+}));
 const selectedIndex = ref(0);
 const lightboxOpen = ref(false);
 const pendingDelete = ref<RecipeAsset | null>(null);
