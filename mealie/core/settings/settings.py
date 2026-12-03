@@ -595,6 +595,12 @@ class AppSettings(AppLoggingSettings):
     YTDLP_COOKIEFILE: str | None = None
     """Path to a cookies file for yt_dlp (used for video transcription scraping)"""
 
+    # ===============================================
+    # Tapline Configuration
+    TAPLINE_API_KEY: MaskedNoneString = None
+    """API key for Tapline (https://tapline.sh). When set, Instagram and TikTok video imports fetch the
+    post through Tapline before they fall back to yt-dlp."""
+
 
 def app_settings_constructor(data_dir: Path, production: bool, env_file: Path, env_encoding="utf-8") -> AppSettings:
     """

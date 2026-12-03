@@ -1,10 +1,11 @@
 from unittest.mock import Mock
 
+import httpx
 import pytest
 import yt_dlp
 
 import mealie.services.openai.transcription as transcription_module
-from mealie.services.openai import transcription
+from mealie.services.openai import tapline, transcription
 from mealie.services.recipe.import_workflow.compilers.transcription import TranscriptionCompiler
 
 
@@ -46,6 +47,7 @@ def test_transcription_compiler_uses_resolved_url(monkeypatch: pytest.MonkeyPatc
 
 class _SettingsStub:
     YTDLP_COOKIEFILE: str | None = None
+    TAPLINE_API_KEY: str | None = None
 
 
 @pytest.fixture()
@@ -63,6 +65,7 @@ class _FakeYoutubeDL:
     """Records the ydl_opts it was constructed with instead of hitting the network."""
 
     last_opts: dict | None = None
+    last_url: str | None = None
 
     def __init__(self, opts: dict):
         _FakeYoutubeDL.last_opts = opts
@@ -74,12 +77,14 @@ class _FakeYoutubeDL:
         return False
 
     def extract_info(self, url: str, download: bool = True):
+        _FakeYoutubeDL.last_url = url
         return {"title": "Fake Title", "description": "Fake Description", "thumbnail": None}
 
 
 @pytest.fixture()
 def fake_yt_dlp(monkeypatch):
     _FakeYoutubeDL.last_opts = None
+    _FakeYoutubeDL.last_url = None
     monkeypatch.setattr("yt_dlp.YoutubeDL", _FakeYoutubeDL)
     return _FakeYoutubeDL
 
@@ -96,6 +101,118 @@ def test_download_video_passes_configured_cookiefile(settings_stub, fake_yt_dlp,
     transcription_module.download_video("https://example.com/video", tmp_path)
 
     assert fake_yt_dlp.last_opts["cookiefile"] == "/data/cookies.txt"
+
+
+class _FakeTaplineClient:
+    """Stands in for httpx.Client, capturing the Tapline request and returning a scripted response."""
+
+    last_call: dict | None = None
+
+    def __init__(self, response: httpx.Response, **client_kwargs):
+        self._response = response
+        self._client_kwargs = client_kwargs
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *args):
+        return False
+
+    def get(self, path: str, params: dict):
+        _FakeTaplineClient.last_call = {**self._client_kwargs, "path": path, "params": params}
+        self._response.request = httpx.Request("GET", f"{tapline.TAPLINE_API_URL}{path}")
+        return self._response
+
+
+def _patch_tapline(monkeypatch, status_code: int, json_data: dict):
+    _FakeTaplineClient.last_call = None
+    response = httpx.Response(status_code, json=json_data)
+    monkeypatch.setattr(tapline.httpx, "Client", lambda **kwargs: _FakeTaplineClient(response, **kwargs))
+
+
+_TIKTOK_VIDEO = {
+    "video": {
+        "description": "MasterChef Potatoes",
+        "media": {"cover": {"url_list": ["https://p16.tiktokcdn.com/cover.jpeg"]}},
+    },
+    "transcript": (
+        "WEBVTT\n\n"
+        "00:00:00.000 --> 00:00:02.560\nSlice the potatoes thin\n\n"
+        "00:00:02.640 --> 00:00:04.160\nFry them twice"
+    ),
+}
+
+_INSTAGRAM_POST = {
+    "post": {
+        "title": None,
+        "caption": {"text": "Almond Biscotti recipe"},
+        "media": [
+            {
+                "images": [{"url": "https://scontent.cdninstagram.com/thumb.jpg"}],
+                "audio_url": "https://instagram.fbcdn.net/audio.mp4",
+            }
+        ],
+    }
+}
+
+
+def test_download_video_skips_tapline_without_api_key(settings_stub, fake_yt_dlp, monkeypatch, tmp_path):
+    _patch_tapline(monkeypatch, 200, _TIKTOK_VIDEO)
+
+    transcription_module.download_video("https://www.tiktok.com/@chef/video/1", tmp_path)
+
+    assert _FakeTaplineClient.last_call is None
+    assert fake_yt_dlp.last_url == "https://www.tiktok.com/@chef/video/1"
+
+
+def test_download_video_uses_tapline_tiktok_captions(settings_stub, fake_yt_dlp, monkeypatch, tmp_path):
+    settings_stub.TAPLINE_API_KEY = "test-key"
+    _patch_tapline(monkeypatch, 200, _TIKTOK_VIDEO)
+
+    video_data = transcription_module.download_video("https://www.tiktok.com/@chef/video/1", tmp_path)
+
+    call = _FakeTaplineClient.last_call
+    assert call["path"] == "/v1/tiktok/video"
+    assert call["params"] == {"url": "https://www.tiktok.com/@chef/video/1", "get_transcript": "true"}
+    assert call["headers"] == {"X-API-Key": "test-key", "User-Agent": tapline.TAPLINE_USER_AGENT}
+    assert video_data["transcription"] == "Slice the potatoes thin Fry them twice"
+    assert video_data["description"] == "MasterChef Potatoes"
+    assert video_data["thumbnail_url"] == "https://p16.tiktokcdn.com/cover.jpeg"
+    assert fake_yt_dlp.last_url is None
+
+
+def test_download_video_downloads_tapline_instagram_audio(settings_stub, fake_yt_dlp, monkeypatch, tmp_path):
+    settings_stub.TAPLINE_API_KEY = "test-key"
+    _patch_tapline(monkeypatch, 200, _INSTAGRAM_POST)
+
+    video_data = transcription_module.download_video("https://www.instagram.com/reel/DgarjJyhyML/", tmp_path)
+
+    assert _FakeTaplineClient.last_call["path"] == "/v1/instagram/post"
+    assert fake_yt_dlp.last_url == "https://instagram.fbcdn.net/audio.mp4"
+    assert video_data["title"] == ""
+    assert video_data["description"] == "Almond Biscotti recipe"
+    assert video_data["thumbnail_url"] == "https://scontent.cdninstagram.com/thumb.jpg"
+    assert video_data["transcription"] == ""
+
+
+def test_download_video_falls_back_to_yt_dlp_on_tapline_error(settings_stub, fake_yt_dlp, monkeypatch, tmp_path):
+    settings_stub.TAPLINE_API_KEY = "test-key"
+    _patch_tapline(monkeypatch, 402, {"code": "insufficient_credits"})
+
+    video_data = transcription_module.download_video("https://www.instagram.com/reel/DgarjJyhyML/", tmp_path)
+
+    assert fake_yt_dlp.last_url == "https://www.instagram.com/reel/DgarjJyhyML/"
+    assert video_data["title"] == "Fake Title"
+
+
+def test_download_video_skips_tapline_for_other_sites(settings_stub, fake_yt_dlp, monkeypatch, tmp_path):
+    settings_stub.TAPLINE_API_KEY = "test-key"
+    _patch_tapline(monkeypatch, 200, _TIKTOK_VIDEO)
+
+    transcription_module.download_video("https://www.youtube.com/watch?v=dQw4w9WgXcQ", tmp_path)
+
+    assert _FakeTaplineClient.last_call is None
+    assert fake_yt_dlp.last_url == "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
 
 
 _RealYoutubeDL = yt_dlp.YoutubeDL

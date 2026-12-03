@@ -8,6 +8,7 @@ from mealie.core import exceptions
 from mealie.core.config import get_app_settings
 from mealie.core.root_logger import get_logger
 
+from . import tapline
 from .openai import OpenAIService
 
 SUBTITLE_LANGS = ["en", "fr", "es", "de", "it"]
@@ -56,7 +57,37 @@ def parse_subtitle_content(subtitle_content: str) -> str:
 
 
 def download_video(url: str, temp_path: Path) -> TranscribedAudio:
-    """Downloads audio and subtitles from a video URL."""
+    """
+    Downloads audio and subtitles from a video URL. Instagram and TikTok posts go through
+    Tapline first when `TAPLINE_API_KEY` is set.
+    """
+
+    settings = get_app_settings()
+    if settings.TAPLINE_API_KEY and (tapline_video := tapline.fetch_video(url, settings.TAPLINE_API_KEY)):
+        if tapline_video.transcript_vtt and (captions := parse_subtitle_content(tapline_video.transcript_vtt)):
+            return {
+                "audio": temp_path / "mealie.mp3",
+                "subtitle": None,
+                "title": tapline_video.title,
+                "description": tapline_video.description,
+                "thumbnail_url": tapline_video.thumbnail_url,
+                "transcription": captions,
+            }
+
+        if tapline_video.audio_url:
+            audio = download_with_yt_dlp(tapline_video.audio_url, temp_path)
+            return {
+                **audio,
+                "title": tapline_video.title,
+                "description": tapline_video.description,
+                "thumbnail_url": tapline_video.thumbnail_url,
+            }
+
+    return download_with_yt_dlp(url, temp_path)
+
+
+def download_with_yt_dlp(url: str, temp_path: Path) -> TranscribedAudio:
+    """Downloads audio and subtitles from a video URL with yt-dlp."""
 
     import yt_dlp
 

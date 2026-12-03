@@ -180,6 +180,7 @@ Recipe import can also transcribe a video's audio with AI (e.g. to import a reci
 | Variables | Default | Description |
 |-------------------------------------------------------------------------|:-----------:|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | YTDLP_COOKIEFILE | None | Cookiefile for yt-dlp to use when downloading a video, needed for content that requires sign-in |
+| TAPLINE_API_KEY | None | API key for [Tapline](https://tapline.sh). When set, Instagram and TikTok imports get the post (caption, cover image, and TikTok captions or Instagram audio) from the Tapline API. Mealie uses yt-dlp if the request fails. Each call spends Tapline credits |
 
 ### Recipe Scraper
 
