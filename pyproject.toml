@@ -16,7 +16,7 @@ dependencies = [
     "extruct==0.18.0",
     "fastapi==0.165.0",
     "httpx==0.29.0",
-    "lxml==6.2.0",
+    "lxml==6.2.1",
     "orjson==3.13.0",
     "pydantic==2.14.4",
     "pyhumps==3.8.0",
