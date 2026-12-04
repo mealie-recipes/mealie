@@ -573,7 +573,10 @@ const recipeSuggestions = computed<RecipeSuggestions>(() => {
   };
 });
 
+let latestRequestId = 0;
+
 async function searchSuggestions() {
+  const requestId = ++latestRequestId;
   const hasCriteria = hasSearchCriteria({
     foodCount: selectedFoods.value.length,
     toolCount: selectedTools.value.length,
@@ -582,6 +585,7 @@ async function searchSuggestions() {
   });
   if (!hasCriteria) {
     recipeResponseItems.value = [];
+    state.loading = false;
     state.recipesReady = true;
     return;
   }
@@ -600,6 +604,11 @@ async function searchSuggestions() {
     selectedFoods.value.map(food => food.id),
     selectedTools.value.map(tool => tool.id),
   );
+  // A newer search can finish first
+  if (requestId !== latestRequestId) {
+    return;
+  }
+
   state.loading = false;
   if (!data) {
     return;
