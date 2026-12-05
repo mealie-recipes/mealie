@@ -1,5 +1,5 @@
 <template>
-  <div v-if="model.length > 0 || edit">
+  <div v-if="visibleAssets.length > 0 || edit">
     <v-card class="mt-4">
       <v-list-item class="pr-2 pl-0">
         <v-card-title>
@@ -16,12 +16,12 @@
       </v-list-item>
       <v-divider class="mx-2" />
       <v-list
-        v-if="model.length > 0"
+        v-if="visibleAssets.length > 0"
         lines="two"
         :flat="!edit"
       >
         <v-list-item
-          v-for="(item, i) in model"
+          v-for="(item, i) in visibleAssets"
           :key="i"
           :href="!edit && !isImage(item.fileName) ? assetURL(item.fileName ?? '') : undefined"
           :target="!edit && !isImage(item.fileName) ? '_blank' : undefined"
@@ -175,6 +175,7 @@ const props = defineProps({
     type: Boolean,
     default: true,
   },
+  hideImages: Boolean,
   // Optional so the lightbox can open a gallery that includes the recipe's hero image
   // ahead of the asset list; omit when the caller has no hero to show (or doesn't care).
   heroImageUrl: {
@@ -188,6 +189,9 @@ const props = defineProps({
 });
 
 const model = defineModel<RecipeAsset[]>({ required: true });
+const visibleAssets = computed(() => props.hideImages && !props.edit
+  ? model.value.filter(asset => !isImage(asset.fileName))
+  : model.value);
 
 const api = useUserApi();
 
