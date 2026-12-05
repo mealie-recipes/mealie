@@ -9,6 +9,7 @@
         "made-this-for-breakfast": "{name} lagde dette til frokost",
         "made-this-for-lunch": "{name} lagde dette til lunsj",
         "made-this-for-dinner": "{name} lagde dette til middag",
+        "user-made-this": "{name} har laget dette",
         "made-this-for-snack": "{name} lagde dette som mellommåltid",
         "made-this-for-drink": "{name} lagde dette som drikke",
         "made-this-for-dessert": "{name} lagde dette til dessert",
