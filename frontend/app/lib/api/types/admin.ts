@@ -21,6 +21,7 @@ export interface AdminAboutInfo {
   allowedIframeHosts?: string[];
   brandingName?: string;
   brandingLogoUrl?: string | null;
+  customCssUrl?: string | null;
   versionLatest: string;
   apiPort: number;
   apiDocs: boolean;
@@ -56,6 +57,7 @@ export interface AppInfo {
   allowedIframeHosts?: string[];
   brandingName?: string;
   brandingLogoUrl?: string | null;
+  customCssUrl?: string | null;
 }
 export interface AppStartupInfo {
   isFirstLogin: boolean;

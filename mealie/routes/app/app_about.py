@@ -14,6 +14,8 @@ from mealie.schema.admin.about import AppInfo, AppStartupInfo, AppTheme
 
 router = APIRouter(prefix="/about")
 
+CUSTOM_CSS_ROUTE = "/custom.css"
+
 
 @router.get("", response_model=AppInfo)
 def get_app_info(session: Session = Depends(generate_session)):
@@ -51,6 +53,7 @@ def get_app_info(session: Session = Depends(generate_session)):
         allowed_iframe_hosts=settings.allowed_iframe_hosts,
         branding_name=settings.branding.name,
         branding_logo_url="/api/app/about/branding-logo" if settings.branding.logo_file else None,
+        custom_css_url=f"/api/app/about{CUSTOM_CSS_ROUTE}" if settings.custom_css_file else None,
     )
 
 
@@ -90,3 +93,15 @@ def get_app_branding_logo():
 
     media_type = mimetypes.guess_type(logo_file)[0]
     return FileResponse(logo_file, media_type=media_type, headers={"Cache-Control": "public, max-age=604800"})
+
+
+@router.get(CUSTOM_CSS_ROUTE, response_class=FileResponse)
+def get_app_custom_css() -> FileResponse:
+    """Get the global stylesheet, if configured."""
+    css_file = get_app_settings().custom_css_file
+    if css_file is None:
+        raise not_found()
+
+    return FileResponse(
+        css_file, media_type="text/css", headers={"Cache-Control": "no-cache", "X-Content-Type-Options": "nosniff"}
+    )

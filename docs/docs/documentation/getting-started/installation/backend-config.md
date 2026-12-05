@@ -456,3 +456,27 @@ at least these sensitive environment variables when working within shared enviro
 [docker-secrets]: https://docs.docker.com/compose/use-secrets/
 [secrets]: #docker-secrets
 [unicorn_workers]: https://www.uvicorn.org/deployment/#built-in
+
+### Custom stylesheet
+
+Set `CUSTOM_CSS_PATH` to the path of a local `.css` file inside the container.
+Mealie loads the stylesheet for all users, including visitors to shared recipes and the login page.
+If the setting is unset, Mealie uses its default styles.
+If Mealie cannot read the file, it logs a warning at startup and uses its default styles.
+
+For Docker Compose, save the stylesheet as `customization/custom.css`.
+Add the following to the Mealie service:
+
+```yaml
+volumes:
+  - ./customization:/app/customization:ro
+environment:
+  CUSTOM_CSS_PATH: /app/customization/custom.css
+```
+
+Recreate the container if you change the environment variable or the mount.
+Reload the app to see changes to the contents of the mounted file.
+
+Only use CSS you trust. Mealie serves this file without authentication.
+Do not include secrets or private information in the file.
+Selectors that depend on Mealie's internal markup can stop working after an upgrade.

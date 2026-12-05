@@ -26,6 +26,7 @@ class AppInfo(MealieModel):
     allowed_iframe_hosts: list[str] = []
     branding_name: str = "Mealie"
     branding_logo_url: str | None = None
+    custom_css_url: str | None = None
 
 
 class AppTheme(MealieModel):
