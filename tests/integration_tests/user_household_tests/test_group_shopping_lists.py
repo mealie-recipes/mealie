@@ -826,6 +826,7 @@ def test_shopping_list_remove_recipe_ignores_checked_items(
     assert refs[0]["recipeId"] == str(recipe.id)
     assert refs[0]["recipeQuantity"] == 2
 
+
 @pytest.mark.parametrize("add_order", [(0, 1), (1, 0)])
 @pytest.mark.parametrize("removed", [0, 1])
 def test_shopping_list_remove_recipe_merged_across_units(
@@ -884,6 +885,7 @@ def test_shopping_list_remove_recipe_merged_across_units(
     assert quantity_in_grams == pytest.approx((500, 1000)[kept])
 
     assert remove_recipe(kept) == []
+
 
 def test_shopping_lists_add_recipe_with_merge(
     api_client: TestClient,
