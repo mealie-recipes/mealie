@@ -17,6 +17,7 @@ from mealie.schema.household.group_shopping_list import (
     ShoppingListItemOut,
     ShoppingListItemRecipeRefCreate,
     ShoppingListItemRecipeRefOut,
+    ShoppingListItemRecipeRefUpdate,
     ShoppingListItemsCollectionOut,
     ShoppingListItemUpdate,
     ShoppingListItemUpdateBulk,
@@ -213,6 +214,19 @@ class ShoppingListService:
         if new_list_refs:
             self.list_refs.create_many(new_list_refs)
 
+    def keep_omitted_recipe_references(self, update_items: list[ShoppingListItemUpdateBulk]) -> None:
+        """Copy the saved recipe references to each update which does not include the `recipe_references` field"""
+        items_without_refs = [item for item in update_items if "recipe_references" not in item.model_fields_set]
+        if not items_without_refs:
+            return
+
+        item_ids = ", ".join(f'"{item.id}"' for item in items_without_refs)
+        query = PaginationQuery(per_page=-1, query_filter=f"id IN [{item_ids}]")
+        saved_refs = {item.id: item.recipe_references for item in self.list_items.page_all(query).items}
+
+        for item in items_without_refs:
+            item.recipe_references = [ref.cast(ShoppingListItemRecipeRefUpdate) for ref in saved_refs.get(item.id, [])]
+
     def get_recipe_ids_to_restore(self, update_items: list[ShoppingListItemUpdateBulk]) -> dict[UUID4, set[UUID4]]:
         """Get the recipes referenced by items which are being unchecked, grouped by shopping list"""
         unchecked_items = [item for item in update_items if not item.checked and item.recipe_references]
@@ -324,6 +338,7 @@ class ShoppingListService:
         # Items are household-scoped, but the target list in the body is not, so it is checked separately.
         self._require_lists_in_scope(item.shopping_list_id for item in update_items)
 
+        self.keep_omitted_recipe_references(update_items)
         recipe_ids_to_restore = self.get_recipe_ids_to_restore(update_items)
 
         # consolidate items to be created

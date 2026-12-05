@@ -1748,3 +1748,48 @@ def test_shopping_lists_add_recipe_from_other_group_is_rejected(
     persisted = utils.assert_deserialize(response, 200)
     assert persisted["recipeReferences"] == []
     assert persisted["listItems"] == []
+
+
+@pytest.mark.parametrize("use_bulk_route", [False, True])
+def test_shopping_list_item_update_without_recipe_refs_keeps_them(
+    api_client: TestClient,
+    unique_user: TestUser,
+    shopping_list: ShoppingListOut,
+    recipe_ingredient_only: RecipeOut,
+    use_bulk_route: bool,
+):
+    recipe = recipe_ingredient_only
+    response = api_client.post(
+        api_routes.households_shopping_lists_item_id_recipe(shopping_list.id),
+        json=utils.jsonify([ShoppingListAddRecipeParamsBulk(recipe_id=recipe.id).model_dump()]),
+        headers=unique_user.token,
+    )
+    shopping_list_json = utils.assert_deserialize(response, 200)
+    item = shopping_list_json["listItems"][0]
+
+    def update_item(checked: bool, **kwargs) -> dict:
+        body = {key: item[key] for key in ("shoppingListId", "quantity", "note", "foodId")}
+        body.update(checked=checked, **kwargs)
+        if use_bulk_route:
+            response = api_client.put(
+                api_routes.households_shopping_items, json=[{**body, "id": item["id"]}], headers=unique_user.token
+            )
+        else:
+            response = api_client.put(
+                api_routes.households_shopping_items_item_id(item["id"]), json=body, headers=unique_user.token
+            )
+        return utils.assert_deserialize(response, 200)["updatedItems"][0]
+
+    # check and uncheck the item without sending its recipe refs
+    for checked in (True, False):
+        refs = update_item(checked)["recipeReferences"]
+        assert [(ref["recipeId"], ref["recipeQuantity"], ref["recipeScale"]) for ref in refs] == [
+            (ref["recipeId"], ref["recipeQuantity"], ref["recipeScale"]) for ref in item["recipeReferences"]
+        ]
+
+    response = api_client.get(api_routes.households_shopping_lists_item_id(shopping_list.id), headers=unique_user.token)
+    shopping_list_json = utils.assert_deserialize(response, 200)
+    assert [ref["recipeId"] for ref in shopping_list_json["recipeReferences"]] == [str(recipe.id)]
+
+    # an explicit empty list still clears the refs
+    assert update_item(False, recipeReferences=[])["recipeReferences"] == []
