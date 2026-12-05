@@ -80,6 +80,25 @@ class ShoppingListService:
         # if foods match, we can merge, otherwise compare the notes
         return bool(item1.food_id) or item1.note == item2.note
 
+    @staticmethod
+    def _convert_recipe_quantities(
+        item: ShoppingListItemCreate | ShoppingListItemUpdateBulk | ShoppingListItemOut,
+        from_unit: IngredientUnitOut | IngredientUnitCreate,
+        to_unit: IngredientUnitOut | IngredientUnitCreate,
+    ) -> None:
+        """Express the item's recipe quantities in `to_unit`, so they use the same unit as the merged item"""
+        if from_unit is to_unit:
+            return
+
+        # both units have standard data, since the item quantities are already merged
+        factor, _ = UnitConverter().convert(
+            cast(float, from_unit.standard_quantity),
+            cast(str, from_unit.standard_unit),
+            cast(str, to_unit.standard_unit),
+        )
+        for ref in item.recipe_references:
+            ref.recipe_quantity *= factor / cast(float, to_unit.standard_quantity)
+
     def merge_items(
         self,
         from_item: ShoppingListItemCreate | ShoppingListItemUpdateBulk,
@@ -97,6 +116,8 @@ class ShoppingListService:
             merged_qty, merged_unit = merge_quantity_and_unit(
                 from_item.quantity or 0, from_item_unit, to_item.quantity or 0, to_item_unit
             )
+            self._convert_recipe_quantities(from_item, from_item_unit, merged_unit)
+            self._convert_recipe_quantities(to_item, to_item_unit, merged_unit)
             to_item.quantity = merged_qty
             to_item.unit_id = merged_unit.id
             to_item.unit = merged_unit
@@ -627,6 +648,10 @@ class ShoppingListService:
                 break
 
             if found:
+                # unit conversion can leave a tiny float remainder
+                if abs(item.quantity) < 1e-9:
+                    item.quantity = 0
+
                 # only remove a 0 quantity item if we removed its last recipe reference
                 if item.quantity < 0 or (item.quantity == 0 and not item.recipe_references):
                     delete_items.append(item.id)
