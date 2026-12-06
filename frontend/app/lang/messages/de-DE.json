@@ -98,7 +98,7 @@
     "new": "Neu",
     "never": "Noch nie",
     "no": "Nein",
-    "paste": "Paste",
+    "paste": "Einfügen",
     "plural-name": "Mehrzahl",
     "print": "Drucken",
     "print-preferences": "Druckeinstellungen",
@@ -143,7 +143,7 @@
     "date": "Datum",
     "id": "Id",
     "owner": "Besitzer",
-    "owners": "Owners",
+    "owners": "Besitzer",
     "change-owner": "Besitzer ändern",
     "date-added": "Hinzugefügt am",
     "none": "Nichts",
@@ -152,7 +152,7 @@
     "a-name-is-required": "Ein Name wird benötigt",
     "delete-with-name": "{name} löschen",
     "confirm-delete-generic-with-name": "Bist du dir sicher, dass du {name} löschen möchtest?",
-    "confirm-delete-own-admin-account": "Bitte beachte, dass du versuchst, dein eigenes Administrator-Konto zu löschen! Diese Aktion kann nicht rückgängig gemacht werden und wird dein Konto dauerhaft löschen?",
+    "confirm-delete-own-admin-account": "Bitte beachte, dass du versuchst, dein eigenes Administrator-Konto zu löschen! Diese Aktion kann nicht rückgängig gemacht werden und löscht dein Konto dauerhaft.",
     "organizer": "Organisator",
     "copy": "Kopieren",
     "color": "Farbe",
@@ -172,10 +172,10 @@
     "discard-changes-description": "Du hast ungespeicherte Änderungen. Bist du sicher, dass du sie verwerfen möchtest?",
     "clipboard-copy-failure": "Fehler beim Kopieren in die Zwischenablage.",
     "confirm-delete-generic-items": "Bist du dir sicher, dass du die folgenden Einträge löschen möchtest?",
-    "organizers": "Organisieren",
+    "organizers": "Organizer",
     "caution": "Vorsicht",
     "show-advanced": "Erweiterte Optionen anzeigen",
-    "add-field": "Feld Hinzufügen",
+    "add-field": "Feld hinzufügen",
     "date-created": "Erstellungsdatum",
     "date-updated": "Aktualisiert am",
     "key": "Schlüssel",
@@ -220,7 +220,7 @@
     "report": "Bericht",
     "report-with-id": "Bericht-ID: {id}",
     "group-management": "Gruppenverwaltung",
-    "admin-group-management": "Administrator Gruppenverwaltung",
+    "admin-group-management": "Administrator-Gruppenverwaltung",
     "group-id-value": "Gruppen-ID: {0}",
     "total-households": "Haushalte insgesamt",
     "you-must-select-a-group-before-selecting-a-household": "Du musst eine Gruppe auswählen, bevor du einen Haushalt auswählst",
@@ -281,7 +281,7 @@
       "mode-default": "Standard",
       "mode-append": "Hinzufügen",
       "mode-override": "Überschreiben",
-      "append-description": "Diese Instruktionen werden zu Mealies Prompt hinzugefügt, und haben Vorrang wenn beide sich widersprechen.",
+      "append-description": "Diese Instruktionen werden zu Mealies Prompt hinzugefügt und haben Vorrang, wenn beide sich widersprechen.",
       "override-description": "Dein Prompt ersetzt Mealies Prompt vollständig, sodass künftige Änderungen an Mealies Prompt nicht übernommen werden. Alle Daten, die die Aufgabe benötigt, z. B. deine Liste an Einheiten, werden trotzdem nach deinem Prompt hinzugefügt.",
       "default-changed": "Mealies Prompt hat sich geändert, seit du ihn überschrieben hast. Vergleiche ihn mit deinem oder wechsle zurück zum Standard, um die neue Version zu verwenden.",
       "view-default-prompt": "Standard-Prompt anzeigen",
@@ -294,7 +294,7 @@
         "recipes-enrich-instructions": "Schrittdetails hinzufügen",
         "recipes-parse-recipe-ingredients": "Zutaten analysieren",
         "recipes-parse-recipe-video": "Rezept aus Video",
-        "recipes-resolve-organizers": "Organistator:innen zuweisen",
+        "recipes-resolve-organizers": "Organizer zuweisen",
         "recipes-translate-recipe": "Rezepte übersetzen",
         "system-compile-source": "Quell-Material lesen",
         "system-transcribe-audio": "Audio transkribieren"
@@ -307,7 +307,7 @@
         "recipes-resolve-organizers": "Wählt die Schlagwörter, Kategorien und Utensilien für ein importiertes Rezept aus.",
         "recipes-translate-recipe": "Übersetzt ein importiertes Rezept in die gewünschte Sprache.",
         "system-compile-source": "Verwandelt Webseiten, Fotos und Texte in ein Rezept in Textform.",
-        "system-transcribe-audio": "Transkribiert Audio, wenn deine Audioanbieter:in es nicht direkt transkribieren kann."
+        "system-transcribe-audio": "Transkribiert Audio, wenn dein Audio-Anbieter es nicht direkt transkribieren kann."
       }
     }
   },
@@ -320,7 +320,7 @@
     "household-group": "Gruppe des Haushalts",
     "household-management": "Haushaltsverwaltung",
     "manage-households": "Haushalte verwalten",
-    "admin-household-management": "Administrator Haushaltverwaltung",
+    "admin-household-management": "Administrator-Haushaltsverwaltung",
     "household-id-value": "Haushalts-ID: {0}",
     "private-household": "Privater Haushalt",
     "private-household-description": "Wenn du deinen Haushalt auf privat stellst, werden alle Einstellungen für den öffentlichen Zugriff zurückgesetzt. Individuelle Einstellungen werden überschrieben",
@@ -366,7 +366,7 @@
     "meal-title": "Gericht",
     "meal-note": "Anmerkung zum Gericht",
     "note": "Notiz",
-    "ignore-rules": "Plan Regeln ignorieren",
+    "ignore-rules": "Planregeln ignorieren",
     "plan-for-the-whole-week": "Plan für die ganze Woche",
     "cooking-it-today": "Wird heute gekocht",
     "weekday-rules-skip-week-entries": "Regeln für einen bestimmten Tag gelten nicht für Mahlzeiten für eine ganze Woche.",
@@ -465,9 +465,9 @@
   },
   "new-recipe": {
     "bulk-add": "Mehrere hinzufügen",
-    "error-details": "Mealie kann Rezepte nur von Webseiten importieren, die Id+json oder Mikrodaten enthalten. Die meisten großen Rezeptwebseiten unterstützen diese Datenstruktur. Wenn das Rezept nicht importiert werden kann, aber JSON-Daten im Log vorhanden sind, melde es bitte mit der URL und diesen Daten auf GitHub.",
+    "error-details": "Mealie kann Rezepte nur von Webseiten importieren, die ld+json oder Mikrodaten enthalten. Die meisten großen Rezeptwebseiten unterstützen diese Datenstruktur. Wenn das Rezept nicht importiert werden kann, aber JSON-Daten im Log vorhanden sind, melde es bitte mit der URL und diesen Daten auf GitHub.",
     "error-title": "Anscheinend konnten wir nichts finden",
-    "github-issues": "GitHub Fehlermeldungen",
+    "github-issues": "GitHub-Fehlermeldungen",
     "google-ld-json-info": "Infos zu Google ld+json",
     "html-or-json-error-details": "Mealie konnte in den bereitgestellten Daten kein Rezept finden. Es können nur ld+json oder Mikrodaten mit einem schema.org-Recipe importiert werden. Falls du JSON einfügst, stelle sicher, dass sowohl \"@context\": \"https://schema.org/\" als auch \"@type\": \"Recipe\" enthalten sind.",
     "paste-in-your-recipe-data-each-line-will-be-treated-as-an-item-in-a-list": "Füge deine Rezeptdaten ein. Jede Zeile wird als Eintrag in einer Liste dargestellt",
@@ -482,7 +482,7 @@
     "import-by-url": "Ein Rezept von einer Webseite importieren",
     "create-manually": "Ein Rezept manuell erstellen",
     "add-food": "Lebensmittel",
-    "add-recipe": "Rezepte hinzufügen"
+    "add-recipe": "Rezept hinzufügen"
   },
   "page": {
     "404-page-not-found": "404 Seite nicht gefunden",
@@ -509,7 +509,7 @@
     "comment": "Kommentar",
     "comments": "Kommentare",
     "delete-confirmation": "Bist du dir sicher, dass du dieses Rezept löschen möchtest?",
-    "admin-delete-confirmation": "Du bist dabei ein Rezept, welches nicht deins ist, mit Admin-Rechten zu löschen. Bist du sicher?",
+    "admin-delete-confirmation": "Du bist dabei, ein Rezept, welches nicht deins ist, mit Admin-Rechten zu löschen. Bist du sicher?",
     "delete-recipe": "Rezept löschen",
     "description": "Beschreibung",
     "disable-comments": "Kommentare deaktivieren",
@@ -523,7 +523,7 @@
     "insert-above": "Darüber einfügen",
     "insert-below": "Darunter einfügen",
     "instructions": "Zubereitung",
-    "landscape-view-coming-soon": "Querformat",
+    "landscape-view-coming-soon": "Querformatansicht",
     "milligrams": "mg",
     "note": "Notiz",
     "nutrition": "Nährwerte",
@@ -736,10 +736,10 @@
     "not-linked-ingredients": "Zusätzliche Zutaten",
     "upload-images": "Bilder hochladen",
     "upload-more-images": "Weitere Bilder hochladen",
-    "paste-no-image-found": "No image found on the clipboard. Copy an image or take a screenshot, then paste again.",
-    "clipboard-unavailable": "Can't read the clipboard. Allow clipboard access for this site, or paste with the keyboard.",
-    "paste-image-title": "Use This Image?",
-    "paste-image-description": "The pasted image will replace this recipe's current image.",
+    "paste-no-image-found": "Kein Bild in der Zwischenablage gefunden. Kopiere ein Bild oder erstelle einen Screenshot und füge es erneut ein.",
+    "clipboard-unavailable": "Die Zwischenablage kann nicht gelesen werden. Erlaube den Zugriff für diese Website oder füge über die Tastatur ein.",
+    "paste-image-title": "Dieses Bild verwenden?",
+    "paste-image-description": "Das eingefügte Bild ersetzt das aktuelle Bild dieses Rezepts.",
     "set-as-cover-image": "Als Rezept-Titelbild setzen",
     "cover-image": "Titelbild",
     "include-linked-recipes": "Verknüpfte Rezepte einbeziehen",
@@ -754,7 +754,7 @@
     "missing": "Fehlend",
     "no-recipes-found": "Keine Rezepte gefunden",
     "no-recipes-found-description": "Versuche mehr Zutaten zu deiner Suche hinzuzufügen oder deine Filter anzupassen",
-    "include-ingredients-on-hand": "Zutaten zu Hand einbeziehen",
+    "include-ingredients-on-hand": "Zutaten zur Hand einbeziehen",
     "include-tools-on-hand": "Utensilien zur Hand einbeziehen",
     "include-substitutions": "Alternativen einbeziehen",
     "substituting": "Ersetzt",
@@ -763,8 +763,8 @@
     "max-missing-tools": "Maximal fehlende Utensilien",
     "selected-tools": "Ausgewählte Utensilien",
     "other-filters": "Andere Filter",
-    "ready-to-make": "Bereit zu Machen",
-    "almost-ready-to-make": "Fast bereit zu Machen"
+    "ready-to-make": "Bereit zu machen",
+    "almost-ready-to-make": "Fast bereit zu machen"
   },
   "search": {
     "clear-selection": "Auswahl aufheben",
@@ -775,8 +775,8 @@
     "advanced": "Erweitert",
     "no-results": "Keine Ergebnisse gefunden",
     "type-to-search": "Suchbegriff eingeben...",
-    "add-filter": "Add Filter",
-    "custom-filter": "Custom Filter"
+    "add-filter": "Filter hinzufügen",
+    "custom-filter": "Benutzerdefinierter Filter"
   },
   "settings": {
     "admin-settings": "Admin-Einstellungen",
@@ -853,7 +853,7 @@
     "auth-provider-ready": "{provider} bereit",
     "auth-provider-not-ready": "{provider} ist nicht bereit",
     "auth-provider-disabled": "{provider} deaktiviert",
-    "auth-provider-disabled-text": "Zum aktivieren, setze {envVar} auf true.",
+    "auth-provider-disabled-text": "Zum Aktivieren, setze {envVar} auf true.",
     "auth-provider-error-text": "Es sind nicht alle {provider}-Werte konfiguriert. Wenn du keine {provider}-Authentifizierung benutzt, kannst du das ignorieren.",
     "auth-provider-success-text": "Alle erforderlichen {provider}-Variablen sind hinterlegt.",
     "reverse-proxy": "Reverse-Proxy",
@@ -980,7 +980,7 @@
     "user-management": "Benutzerverwaltung",
     "reset-locked-users": "Gesperrte Benutzer zurücksetzen",
     "admin-user-creation": "Benutzer erstellen",
-    "admin-user-management": "Administrator Benutzerverwaltung",
+    "admin-user-management": "Administrator-Benutzerverwaltung",
     "user-details": "Benutzerdetails",
     "user-name": "Benutzername",
     "authentication-method": "Authentifizierungsmethode",
@@ -1047,7 +1047,7 @@
       "merging-unit-into-unit": "Zusammenführen von {0} in {1}",
       "create-unit": "Einheit erstellen",
       "abbreviation": "Abkürzung",
-      "plural-abbreviation": "Mehrzahl Abkürzung",
+      "plural-abbreviation": "Abkürzung (Mehrzahl)",
       "description": "Beschreibung",
       "edit-unit": "Einheit bearbeiten",
       "use-abbv": "Verwende Abk.",
@@ -1097,7 +1097,7 @@
       "update-settings": "Einstellungen aktualisieren",
       "tag-recipes": "Schlagwort zu Rezepten hinzufügen",
       "categorize-recipes": "Rezepte kategorisieren",
-      "export-recipes": "Rezept exportieren",
+      "export-recipes": "Rezepte exportieren",
       "delete-recipes": "Rezepte löschen",
       "source-unit-will-be-deleted": "Quell-Einheit wird gelöscht"
     },
@@ -1353,7 +1353,7 @@
       "is-not-like": "ist nicht wie"
     },
     "dates": {
-      "days-ago": "vor Tagen|vor Tag|vor Tagen"
+      "days-ago": "Tage zurück|Tag zurück|Tage zurück"
     }
   },
   "validators": {
