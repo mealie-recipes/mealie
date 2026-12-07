@@ -11,7 +11,7 @@
       <template #default="{ plan, index, day }">
         <MealPlanDay :day="day.date" :end-date="day.endDate" :recipes="day.recipes" :actions="actions" inline-actions>
           <VueDraggable
-            v-model="mealplansByDate[planKey(plan)]!"
+            v-model="lists[planKey(plan)]!"
             tag="div"
             handle=".handle"
             :delay="250"
@@ -21,12 +21,14 @@
             :data-box="plan.date"
             :class="{ 'week-meals': plan.endDate }"
             :style="{ minHeight: plan.endDate ? '48px' : '150px' }"
-            @end="onMoveCallback"
+            @start="onStart"
+            @end="onEnd"
           >
             <SpinTransition>
               <v-card
-                v-for="mealplan in mealplansByDate[planKey(plan)]"
+                v-for="mealplan in lists[planKey(plan)]"
                 :key="mealplan.id"
+                :data-meal-id="mealplan.id"
                 class="my-2 ml-4 mr-1"
                 :class="{ handle: $vuetify.display.smAndUp }"
               >
@@ -123,14 +125,13 @@
 </template>
 
 <script setup lang="ts">
-import { format } from "date-fns";
-import type { SortableEvent } from "sortablejs";
 import { VueDraggable } from "vue-draggable-plus";
 import GroupMealPlanEntryDialog from "~/components/Domain/Household/GroupMealPlanEntryDialog.vue";
 import RecipeCardLineItem from "~/components/Domain/Recipe/RecipeCardLineItem.vue";
 import { useUserApi } from "~/composables/api";
 import type { MealsByDate, useMealplans } from "~/composables/use-group-mealplan";
 import { getEntryTypeText, usePlanTypeOptions } from "~/composables/use-group-mealplan";
+import { planKey, useMealPlanDrag } from "~/composables/use-mealplan-drag";
 import type { PlanEntryOut } from "~/lib/api/types/meal-plan";
 
 const props = defineProps<{
@@ -141,56 +142,7 @@ const props = defineProps<{
 const api = useUserApi();
 const planTypeOptions = usePlanTypeOptions();
 
-// a week and the day it starts on share a date, so weeks get their own keys
-function planKey(plan: MealsByDate) {
-  return `${plan.endDate ? "week-" : ""}${plan.date.toString()}`;
-}
-
-// Local mutable meals object
-const mealplansByDate = reactive<{ [key: string]: PlanEntryOut[] }>({});
-watch(
-  () => props.mealplans,
-  (plans) => {
-    for (const plan of plans) {
-      mealplansByDate[planKey(plan)] = plan.meals ? [...plan.meals] : [];
-    }
-    // Remove any dates that no longer exist
-    Object.keys(mealplansByDate).forEach((key) => {
-      if (!plans.find(p => planKey(p) === key)) {
-        mealplansByDate[key] = [];
-      }
-    });
-  },
-  { immediate: true, deep: true },
-);
-
-async function onMoveCallback(evt: SortableEvent) {
-  // VueDraggable has already updated the source and destination arrays.
-  const fromMealsByIndex = parseInt(evt.from.getAttribute("data-index") ?? "");
-  const toMealsByIndex = parseInt(evt.to.getAttribute("data-index") ?? "");
-
-  if (Number.isNaN(fromMealsByIndex) || Number.isNaN(toMealsByIndex)) return;
-
-  const fromDay = props.mealplans[fromMealsByIndex];
-  const toDay = props.mealplans[toMealsByIndex];
-  if (!fromDay || !toDay) return;
-
-  const affectedDays = fromMealsByIndex === toMealsByIndex ? [toDay] : [fromDay, toDay];
-  const movedMeal = mealplansByDate[planKey(toDay)][evt.newIndex as number];
-  if (!movedMeal) return;
-
-  // keep the local entry in sync with the destination before saving both lists
-  movedMeal.date = format(toDay.date, "yyyy-MM-dd");
-  movedMeal.endDate = toDay.endDate ? format(toDay.endDate, "yyyy-MM-dd") : null;
-
-  const orderedDays = affectedDays.map(day => ({
-    date: format(day.date, "yyyy-MM-dd"),
-    endDate: day.endDate ? format(day.endDate, "yyyy-MM-dd") : null,
-    entryIds: mealplansByDate[planKey(day)].map(meal => meal.id),
-  }));
-
-  await props.actions.reorder(orderedDays);
-}
+const { lists, onStart, onEnd } = useMealPlanDrag(() => props.mealplans, props.actions);
 
 // =====================================================
 // Meal Entry Dialog
