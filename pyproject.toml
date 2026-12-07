@@ -12,7 +12,7 @@ dependencies = [
     "SQLAlchemy==2.1.9",
     "alembic==1.20.1",
     "apprise==2.3.0",
-    "bcrypt==5.0.0",
+    "bcrypt==5.1.0",
     "extruct==0.18.0",
     "fastapi==0.165.0",
     "httpx==0.29.0",
