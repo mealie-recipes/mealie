@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { findHttpUrl, normalize, normalizeFilter } from "../use-utils";
+import { compareCookbooksByPosition, findHttpUrl, normalize, normalizeFilter } from "../use-utils";
 
 describe("test normalize", () => {
   test("base case", () => {
@@ -30,6 +30,33 @@ describe("test normalize filter", () => {
     const value = "Cœur de bœuf";
     const query = "coeur";
     expect(normalizeFilter(value, query)).toBeTruthy();
+  });
+});
+
+describe("test compareCookbooksByPosition", () => {
+  test("orders cookbooks by position, not by the order the API returns", () => {
+    // the cookbook store fetches them sorted by name (the API default)
+    const cookbooks = [
+      { name: "Breakfast", position: 2 },
+      { name: "Desserts", position: 0 },
+      { name: "Mains", position: 1 },
+      { name: "Snacks", position: 3 },
+      { name: "Vegan", position: 4 },
+    ];
+    expect(cookbooks.sort(compareCookbooksByPosition).map(c => c.name))
+      .toEqual(["Desserts", "Mains", "Breakfast", "Snacks", "Vegan"]);
+  });
+  test("keeps a valid comparator contract", () => {
+    const a = { position: 0 };
+    const b = { position: 1 };
+    expect(compareCookbooksByPosition(a, b)).toBeLessThan(0);
+    expect(compareCookbooksByPosition(b, a)).toBeGreaterThan(0);
+    expect(compareCookbooksByPosition(a, a)).toBe(0);
+  });
+  test("a missing position counts as 0", () => {
+    const cookbooks = [{ position: 2 }, { position: 1 }, { name: "no position" }];
+    expect(cookbooks.sort(compareCookbooksByPosition).map(c => c.position ?? 0))
+      .toEqual([0, 1, 2]);
   });
 });
 

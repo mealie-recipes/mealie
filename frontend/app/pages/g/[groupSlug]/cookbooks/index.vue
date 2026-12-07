@@ -134,6 +134,7 @@
 <script setup lang="ts">
 import { VueDraggable } from "vue-draggable-plus";
 import { useCookbookStore } from "~/composables/store/use-cookbook-store";
+import { compareCookbooksByPosition } from "~/composables/use-utils";
 import { useHouseholdSelf } from "@/composables/use-households";
 import CookbookEditor from "~/components/Domain/Cookbook/CookbookEditor.vue";
 import type { CookBookCreate, CookBookOut } from "~/lib/api/types/cookbook";
@@ -167,7 +168,7 @@ watch(
     myCookbooks.value
       = cookbooks?.filter(
         cookbook => cookbook.householdId === auth.user.value?.householdId,
-      ).sort((a, b) => a.position > b.position) ?? [];
+      ).sort(compareCookbooksByPosition) ?? [];
   },
   { immediate: true },
 );

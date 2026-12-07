@@ -137,3 +137,15 @@ export function downloadAsJson(data: any, filename: string) {
   a.click();
   URL.revokeObjectURL(url);
 }
+
+/**
+ * Compares two cookbooks by their user-defined position, the order the
+ * cookbook editor and the navigation sidebar display them in. A missing
+ * position counts as 0.
+ */
+export function compareCookbooksByPosition(
+  a: { position?: number | null },
+  b: { position?: number | null },
+): number {
+  return (a.position || 0) - (b.position || 0);
+}
