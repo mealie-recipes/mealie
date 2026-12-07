@@ -33,13 +33,13 @@
           </template>
 
           <v-card>
-            <MealPlanDatePicker
-              v-model="state.range"
-              hide-header
-              :multiple="'range'"
+            <MealPlanRangeCalendar
+              :range="visibleRange"
+              :mode="mealPlanPreferences.mode === 'days' ? 'days' : 'weeks'"
               :first-day-of-week="firstDayOfWeek"
-              :local="$i18n.locale"
+              @select="selectRange"
             />
+            <v-divider />
 
             <template v-if="isDaysMode">
               <v-card-text>
@@ -92,12 +92,13 @@
         <v-btn :icon="$globals.icons.chevronRight" flat rounded="md" density="comfortable" @click="() => changeWeek(1)" />
       </div>
       <v-btn-toggle
-        v-model="mealPlanPreferences.mode"
+        :model-value="mealPlanPreferences.mode"
         mandatory
         divided
         variant="outlined"
         color="primary"
         density="comfortable"
+        @update:model-value="setMode"
       >
         <v-btn value="weeks">
           <v-badge
@@ -173,12 +174,14 @@
 
 <script setup lang="ts">
 import { addDays, addWeeks, differenceInCalendarDays, format, isSameDay, isValid, parseISO } from "date-fns";
+import MealPlanRangeCalendar from "~/components/Domain/Mealplan/MealPlanRangeCalendar.vue";
 import GroupMealPlanCalendarDialog from "~/components/Domain/Household/GroupMealPlanCalendarDialog.vue";
 import RecipeDialogAddToShoppingList from "~/components/Domain/Recipe/RecipeDialogAddToShoppingList.vue";
 import { useAddToShoppingListDialog } from "~/composables/shopping-list-page/use-add-to-shopping-list-dialog";
 import type { MealsByDate } from "~/composables/use-group-mealplan";
 import { getScaledRecipes, getWeekRange, useMealplans } from "~/composables/use-group-mealplan";
 import { useHouseholdSelf } from "~/composables/use-households";
+import type { PlannerMode, PlannerSelection } from "~/composables/use-mealplan-range-calendar";
 import { useUserMealPlanPreferences } from "~/composables/use-users/preferences";
 
 definePageMeta({
@@ -287,9 +290,19 @@ function changeWeek(step: number) {
   ];
 }
 
-watch(isDaysMode, () => {
+/** The mode toggle starts the new mode on its default range. */
+function setMode(mode: PlannerMode) {
+  if (mode === mealPlanPreferences.value.mode) return;
+  mealPlanPreferences.value.mode = mode;
   state.value.range = [defaultStartDate(), defaultEndDate()];
-});
+}
+
+/** A selection in the range calendar sets the mode and the range together, without the default range of the mode. */
+function selectRange(selection: PlannerSelection) {
+  mealPlanPreferences.value.mode = selection.mode;
+  state.value.range = [selection.range.start, selection.range.end];
+  state.value.picker = false;
+}
 
 // In weeks mode the planner shows whole weeks, so the selected range is rounded out to the weeks it touches
 const visibleRange = computed(() => {
