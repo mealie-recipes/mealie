@@ -311,8 +311,10 @@ async def _well_known_not_found(request: Request) -> JSONResponse:
 def register_mcp_routes(app: FastAPI) -> None:
     from mealie.mcp import tools as _tools  # noqa: F401
     from mealie.mcp.consent import router as consent_router
+    from mealie.mcp.uploads import router as uploads_router
 
     app.include_router(consent_router)
+    app.include_router(uploads_router)
     host = urlsplit(_base_url).netloc
     origin = f"{urlsplit(_base_url).scheme}://{host}"
     sdk_app = mcp.streamable_http_app(

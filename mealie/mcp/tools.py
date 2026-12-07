@@ -9,6 +9,7 @@ from uuid import UUID
 
 from mcp.server.auth.middleware.auth_context import get_access_token
 from mcp.types import ToolAnnotations
+from PIL import UnidentifiedImageError
 from pydantic import BaseModel, ConfigDict
 
 from mealie.db.db_setup import session_context
@@ -29,6 +30,7 @@ from mealie.schema.recipe.recipe import RecipeCreate, RecipeDraft, RecipeSummary
 from mealie.schema.response.pagination import PaginationQuery
 from mealie.schema.user import PrivateUser
 from mealie.services.household_services.shopping_lists import ShoppingListService
+from mealie.services.recipe.recipe_data_service import InvalidDomainError, NotAnImageError, RecipeDataService
 from mealie.services.recipe.recipe_service import RecipeService
 
 TOOL_SCOPES = {
@@ -37,6 +39,8 @@ TOOL_SCOPES = {
     "get_recipe": "recipes:read",
     "create_recipe": "recipes:write",
     "update_recipe": "recipes:write",
+    "create_recipe_image_upload": "recipes:write",
+    "set_recipe_image_from_url": "recipes:write",
     "list_meal_plan": "mealplans:read",
     "add_meal_plan_entry": "mealplans:write",
     "update_meal_plan_entry": "mealplans:write",
@@ -200,6 +204,80 @@ def update_recipe(slug_or_id: str, name: str | None = None, description: str | N
         updated = service.update_one(existing.slug, RecipeDraft.model_validate({**existing.model_dump(), **changes}))
         logger.info("MCP update_recipe by user %s", user.id)
         return {"id": str(updated.id), "slug": updated.slug, "name": updated.name}
+
+
+def _editable_recipe(slug_or_id: str) -> tuple[str, UUID]:
+    with _context("recipes:write") as (user, repos, household):
+        service = RecipeService(repos, user, household, get_locale_provider("en-US"))
+        existing = service.get_one(slug_or_id)
+        if not repos.recipes.get_one(existing.id, "id"):
+            raise ValueError("Recipe not found in this household")
+        if not service.can_update([existing.slug]):
+            raise PermissionError("You do not have permission to edit this recipe")
+        return existing.slug, existing.id
+
+
+@mcp.tool(
+    description=(
+        "Create a one-time URL that sets a recipe's image from a file upload, where the connected user may edit "
+        "the recipe. Use this for a local image file so that the image data does not pass through the conversation: "
+        "run the returned command, for example `curl --fail -T /path/to/photo.jpg '<upload_url>'`. "
+        "The URL expires after 10 minutes and accepts one image of at most 20 MB "
+        "(JPEG, PNG, WebP, HEIC, AVIF, GIF, BMP, or TIFF)."
+    ),
+    annotations=WRITE,
+    meta=_tool_meta("create_recipe_image_upload"),
+)
+def create_recipe_image_upload(slug_or_id: str) -> dict:
+    from mealie.mcp.oauth import public_base_url
+    from mealie.mcp.uploads import MAX_IMAGE_BYTES, UPLOAD_PATH, UPLOAD_TTL_SECONDS, create_upload_token
+
+    slug, recipe_id = _editable_recipe(slug_or_id)
+    token = get_access_token()
+    claims = (token.claims if token else None) or {}
+    with _context("recipes:write") as (user, _, __):
+        upload_token = create_upload_token(recipe_id, user.id, claims["household_id"], claims["grant_id"])
+    upload_url = f"{public_base_url()}{UPLOAD_PATH}/{upload_token}"
+    logger.info("MCP create_recipe_image_upload by user %s", user.id)
+    return {
+        "slug": slug,
+        "upload_url": upload_url,
+        "method": "PUT",
+        "command": f"curl --fail -T <path-to-image> '{upload_url}'",
+        "expires_in_seconds": UPLOAD_TTL_SECONDS,
+        "max_bytes": MAX_IMAGE_BYTES,
+    }
+
+
+@mcp.tool(
+    description=(
+        "Set a recipe's image from a public image URL that Mealie downloads, "
+        "where the connected user may edit the recipe."
+    ),
+    annotations=UPDATE,
+    meta=_tool_meta("set_recipe_image_from_url"),
+)
+async def set_recipe_image_from_url(slug_or_id: str, image_url: str) -> dict:
+    from mealie.mcp.oauth import public_base_url
+
+    if not image_url.strip():
+        raise ValueError("Provide an image URL")
+    # The download runs outside a database session, after the permission checks.
+    slug, recipe_id = _editable_recipe(slug_or_id)
+    try:
+        image_path = await RecipeDataService(recipe_id).scrape_image(image_url.strip())
+    except NotAnImageError as e:
+        raise ValueError("The URL is not an image") from e
+    except InvalidDomainError as e:
+        raise ValueError("The URL is not from an allowed domain") from e
+    except UnidentifiedImageError as e:
+        raise ValueError("The URL is not a supported image") from e
+    if image_path is None:
+        raise ValueError("The image could not be downloaded")
+    with _context("recipes:write") as (user, repos, _):
+        image = repos.recipes.update_image(slug)
+    logger.info("MCP set_recipe_image_from_url by user %s", user.id)
+    return {"slug": slug, "image": image, "url": f"{public_base_url()}/g/{user.group_slug}/r/{slug}"}
 
 
 @mcp.tool(

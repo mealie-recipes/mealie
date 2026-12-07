@@ -7,12 +7,14 @@ import os
 import subprocess
 import sys
 from datetime import UTC, datetime, timedelta
+from io import BytesIO
 from urllib.parse import parse_qs, urlsplit
 from uuid import UUID, uuid4
 
 from bs4 import BeautifulSoup
 from fastapi import HTTPException
 from fastapi.testclient import TestClient
+from PIL import Image
 from pytest import mark, raises
 from sqlalchemy import event
 from sqlalchemy.orm import ORMExecuteState
@@ -80,6 +82,12 @@ def _consent_form(page: str) -> dict:
     form: dict = {item["name"]: item["value"] for item in soup.select("input[type=hidden]")}
     form["scope"] = [item["value"] for item in soup.select("input[name=scope][checked]")]
     return form
+
+
+def _png() -> bytes:
+    buffer = BytesIO()
+    Image.new("RGB", (32, 24), (200, 80, 40)).save(buffer, format="PNG")
+    return buffer.getvalue()
 
 
 def _tool_result(response) -> dict:
@@ -408,6 +416,27 @@ def test_native_mcp_oauth_flow_and_switch():
         _tool_result(
             _tool(client, write_access, "update_recipe", {"slug_or_id": recipe["slug"], "name": "MCP recipe updated"})
         )
+        upload = _tool_result(_tool(client, write_access, "create_recipe_image_upload", {"slug_or_id": recipe["id"]}))
+        assert upload["method"] == "PUT" and upload["upload_url"] in upload["command"]
+        upload_path = urlsplit(upload["upload_url"]).path
+        assert client.put(upload_path, content=b"plain text").status_code == 400
+        uploaded = client.put(upload_path, content=_png())
+        assert uploaded.status_code == 200, uploaded.text
+        stored = client.get(f"/api/recipes/{uploaded.json()['slug']}", headers=mealie_auth).json()
+        assert stored["image"] == uploaded.json()["image"]
+        media = client.get(f"/api/media/recipes/{stored['id']}/images/original.webp")
+        assert media.status_code == 200
+        assert Image.open(BytesIO(media.content)).size == (32, 24)
+        assert client.put(upload_path, content=_png()).status_code == 409
+        assert client.put(upload_path + "x", content=_png()).status_code == 404
+        too_large = _tool_result(
+            _tool(client, write_access, "create_recipe_image_upload", {"slug_or_id": recipe["id"]})
+        )
+        too_large_path = urlsplit(too_large["upload_url"]).path
+        assert client.put(too_large_path, content=b"x" * (20 * 1024 * 1024 + 1)).status_code == 413
+        assert _tool(
+            client, write_access, "set_recipe_image_from_url", {"slug_or_id": recipe["id"], "image_url": " "}
+        ).json()["result"]["isError"]
         meal = _tool_result(
             _tool(
                 client,
@@ -468,6 +497,17 @@ def test_native_mcp_oauth_flow_and_switch():
         assert _tool(client, write_access, "update_recipe", {"slug_or_id": other_slug, "name": "Wrong"}).json()[
             "result"
         ]["isError"]
+        assert _tool(client, write_access, "create_recipe_image_upload", {"slug_or_id": other_slug}).json()["result"][
+            "isError"
+        ]
+        assert _tool(
+            client,
+            write_access,
+            "set_recipe_image_from_url",
+            {"slug_or_id": other_slug, "image_url": "https://example.com/image.png"},
+        ).json()["result"]["isError"]
+        other_stored = client.get(f"/api/recipes/{other_slug}", headers=other_auth).json()
+        assert other_stored["image"] is None
         other_meal = client.post(
             "/api/households/mealplans",
             json={"date": datetime.now(UTC).date().isoformat(), "entry_type": "dinner", "title": "Other dinner"},

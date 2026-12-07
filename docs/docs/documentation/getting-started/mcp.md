@@ -61,6 +61,13 @@ The administrator can disable MCP for the whole instance without disabling the n
 
 - Account profile identification.
 - Recipe search, retrieval, creation, and name or description changes.
+- Recipe images from a public image URL or from a one-time upload URL.
+
+To set a recipe image from a local file, the client asks for an upload URL.
+The client then sends the file with an HTTP `PUT` request, for example `curl --fail -T photo.jpg '<upload_url>'`.
+The image data does not go through the MCP conversation.
+Each upload URL is valid for one image, for one recipe, for 10 minutes.
+An upload URL stops working when you remove the recipe write permission or disconnect the app.
 - Meal plan retrieval, new entries, and entry changes.
 - Shopping list retrieval, creation, and name changes.
 - Shopping item addition, changes, deletion, and checked-state controls.
