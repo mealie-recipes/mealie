@@ -167,7 +167,7 @@ watch(
     myCookbooks.value
       = cookbooks?.filter(
         cookbook => cookbook.householdId === auth.user.value?.householdId,
-      ).sort((a, b) => a.position > b.position) ?? [];
+      ).sort((a, b) => a.position - b.position) ?? [];
   },
   { immediate: true },
 );
