@@ -163,6 +163,7 @@ def _create_provider_with_secrets(unique_user: TestUser):
             base_url="https://1.1.1.1/v1",
             request_headers={"Authorization": "Bearer header-secret"},
             request_params={"token": "param-secret"},
+            request_body_params={"user": "body-secret"},
         )
     )
 
@@ -177,8 +178,10 @@ def test_get_provider_redacts_header_and_param_values(api_client: TestClient, un
         assert response.status_code == 200
         assert "header-secret" not in response.text
         assert "param-secret" not in response.text
+        assert "body-secret" not in response.text
         assert list(response.json()["requestHeaders"]) == ["Authorization"]
         assert list(response.json()["requestParams"]) == ["token"]
+        assert list(response.json()["requestBodyParams"]) == ["user"]
     finally:
         api_client.delete(api_routes.groups_ai_providers_providers_provider_id(provider.id), headers=unique_user.token)
 
@@ -205,6 +208,7 @@ def test_update_provider_keeps_redacted_header_values_when_base_url_is_unchanged
         assert stored.api_key == "original-key"
         assert stored.request_headers == {"Authorization": "Bearer header-secret"}
         assert stored.request_params == {"token": "param-secret"}
+        assert stored.request_body_params == {"user": "body-secret"}
     finally:
         api_client.delete(api_routes.groups_ai_providers_providers_provider_id(provider.id), headers=unique_user.token)
 
@@ -761,6 +765,7 @@ def test_test_saved_provider_with_new_base_url_does_not_use_stored_secrets(
             assert seen.api_key == "typed-key"
             assert seen.request_headers == {}
             assert seen.request_params == {}
+            assert seen.request_body_params == {}
     finally:
         api_client.delete(api_routes.groups_ai_providers_providers_provider_id(provider.id), headers=unique_user.token)
 

@@ -29,6 +29,7 @@ function provider(overrides: Partial<AIProviderOut>): AIProviderOut {
     timeout: 300,
     requestHeaders: {},
     requestParams: {},
+    requestBodyParams: {},
     ...overrides,
   } as AIProviderOut;
 }
@@ -190,5 +191,35 @@ describe("groupAIProviderDialog", () => {
       expect(testButton().attributes("disabled")).toBeUndefined();
       expect(wrapper.text()).not.toContain("re-enter each hidden");
     });
+
+    test("needs hidden body parameter values re-entered even with a new API key", async () => {
+      const { wrapper, apiKey, baseUrl, testButton } = await mountSaved({
+        requestBodyParams: { reasoning_effort: "********" },
+      });
+
+      await baseUrl.setValue("https://other.example.com/v1");
+      await apiKey.setValue("new-key");
+      expect(testButton().attributes("disabled")).toBeDefined();
+      expect(wrapper.text()).toContain("re-enter each hidden");
+    });
+  });
+
+  test("a saved provider test sends the stored body parameters", async () => {
+    mocks.getOne.mockResolvedValue({
+      data: provider({ id: "provider-a", requestBodyParams: { reasoning_effort: "********" } }),
+    });
+    mocks.testSavedOne.mockResolvedValue({ data: { success: true, message: null, supportsImages: null } });
+
+    const wrapper = mountDialog("provider-a");
+    await flushPromises();
+
+    const testButton = wrapper.findAll("button").find(button => button.text() === "Test Connection");
+    await testButton!.trigger("click");
+    await flushPromises();
+
+    expect(mocks.testSavedOne).toHaveBeenCalledWith(
+      "provider-a",
+      expect.objectContaining({ requestBodyParams: { reasoning_effort: "********" } }),
+    );
   });
 });
