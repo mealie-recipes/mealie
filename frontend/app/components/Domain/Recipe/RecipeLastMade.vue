@@ -124,6 +124,17 @@
             :local="$i18n.locale"
           />
         </v-card-text>
+        <template #custom-card-action>
+          <v-btn
+            v-if="lastMade"
+            variant="text"
+            color="error"
+            :disabled="editLastMadeLoading"
+            @click="clearLastMade"
+          >
+            {{ $t("general.clear") }}
+          </v-btn>
+        </template>
       </BaseDialog>
     </div>
     <div>
@@ -263,12 +274,20 @@ function openEditLastMade() {
 }
 
 async function saveLastMade() {
-  editLastMadeLoading.value = true;
   // the user only selects the date, so we set the time to end of day local time
   const dateString = formatISO(editLastMadeDate.value, { representation: "date" });
-  const timestamp = new Date(dateString + "T23:59:59").toISOString();
+  await setLastMade(new Date(dateString + "T23:59:59").toISOString());
+}
+
+async function clearLastMade() {
+  await setLastMade(undefined);
+  editLastMadeDialog.value = false;
+}
+
+async function setLastMade(timestamp: string | undefined) {
+  editLastMadeLoading.value = true;
   try {
-    await userApi.recipes.updateLastMade(props.recipe.slug, timestamp);
+    await userApi.recipes.updateLastMade(props.recipe.slug, timestamp ?? null);
     lastMade.value = timestamp;
   }
   catch (error) {
