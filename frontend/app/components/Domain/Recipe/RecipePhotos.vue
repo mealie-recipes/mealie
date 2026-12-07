@@ -22,7 +22,7 @@
         <v-icon start>
           {{ $globals.icons.create }}
         </v-icon>
-        {{ $t('recipe.add-photos') }}
+        {{ $t('recipe.upload-images') }}
       </v-btn>
       <input
         v-if="canEdit"
@@ -32,7 +32,7 @@
         :accept="RECIPE_PHOTO_ACCEPT"
         :disabled="busy"
         multiple
-        :aria-label="$t('recipe.add-photos')"
+        :aria-label="$t('recipe.upload-images')"
         @change="onFilesSelected"
       >
     </div>
@@ -65,7 +65,7 @@
             <v-list density="compact">
               <v-list-item :title="$t('general.view')" @click="openPhoto(photo)" />
               <v-list-item :title="$t('general.download')" :href="assetURL(photo)" download />
-              <v-list-item v-if="canEdit" :title="$t('recipe.set-as-cover')" @click="setCover(photo)" />
+              <v-list-item v-if="canEdit" :title="$t('recipe.set-as-cover-image')" @click="setCover(photo)" />
               <v-list-item v-if="canEdit" :title="$t('general.delete')" @click="pendingDelete = photo" />
             </v-list>
           </v-menu>
@@ -149,7 +149,7 @@ async function uploadPhotos(files: File[]) {
   try {
     for (const file of files) {
       if (!isImage(file.name)) {
-        alert.error(i18n.t("recipe.photo-upload-invalid", { name: file.name }));
+        alert.error(i18n.t("recipe.import-with-ai-unsupported-file-generic", { name: file.name }));
         continue;
       }
       try {
@@ -164,7 +164,7 @@ async function uploadPhotos(files: File[]) {
         emit("saved");
       }
       catch {
-        alert.error(i18n.t("recipe.photo-upload-failed", { name: file.name }));
+        alert.error(i18n.t("recipe.failed-to-attach-image"));
       }
     }
   }
@@ -187,7 +187,7 @@ async function setCover(photo: RecipeAsset) {
     emit("saved");
   }
   catch {
-    alert.error(i18n.t("recipe.photo-cover-failed"));
+    alert.error(i18n.t("recipe.failed-to-update-recipe"));
   }
   finally {
     busy.value = false;
@@ -211,7 +211,7 @@ async function deletePhoto() {
     emit("saved");
   }
   catch {
-    alert.error(i18n.t("recipe.photo-delete-failed"));
+    alert.error(i18n.t("recipe.failed-to-update-recipe"));
   }
   finally {
     busy.value = false;

@@ -89,7 +89,7 @@ describe("RecipePhotos", () => {
   test("shows only the upload button until the first photo is added", async () => {
     mocks.createAsset.mockResolvedValue({ data: photo });
     const { wrapper } = mountPhotos(true, [document]);
-    expect(wrapper.get("section").text()).toBe("Add photos");
+    expect(wrapper.get("section").text()).toBe("Upload images");
     expect(wrapper.find("h2").exists()).toBe(false);
     expect(wrapper.find("p").exists()).toBe(false);
 
@@ -107,7 +107,7 @@ describe("RecipePhotos", () => {
     expect(mocks.createAsset).toHaveBeenCalledTimes(2);
     expect(mocks.createAsset).toHaveBeenNthCalledWith(2, recipe.slug, expect.objectContaining({ name: "card", extension: "png" }));
     expect(recipe.assets).toEqual([photo, document, card]);
-    expect(mocks.error).toHaveBeenCalledOnce();
+    expect(mocks.error).toHaveBeenCalledExactlyOnceWith("Failed to attach image");
     expect(wrapper.emitted("saved")).toHaveLength(1);
     expect((wrapper.get("input").element as HTMLInputElement).value).toBe("");
     expect(wrapper.emitted("busy")).toEqual([[true], [false]]);
@@ -122,14 +122,14 @@ describe("RecipePhotos", () => {
     });
     await flushPromises();
     expect(mocks.createAsset).toHaveBeenCalledOnce();
-    expect(mocks.error).toHaveBeenCalledOnce();
+    expect(mocks.error).toHaveBeenCalledExactlyOnceWith("notes.pdf isn't a supported format.");
     wrapper.unmount();
   });
 
   test("allows readers to view photos but hides mutation controls and ignores drops", async () => {
     const { wrapper } = mountPhotos(false);
     expect(wrapper.find("input").exists()).toBe(false);
-    expect(wrapper.text()).not.toContain("Set as cover");
+    expect(wrapper.text()).not.toContain("Set as recipe cover image");
     expect(wrapper.text()).not.toContain("Delete");
     await wrapper.get("section").trigger("drop", { dataTransfer: { files: [new File(["a"], "new.jpg")] } });
     expect(mocks.createAsset).not.toHaveBeenCalled();
@@ -159,7 +159,7 @@ describe("RecipePhotos", () => {
     await wrapper.findComponent({ name: "BaseDialog" }).vm.$emit("delete");
     await flushPromises();
     expect(recipe.assets).toEqual([photo]);
-    expect(mocks.error).toHaveBeenCalledOnce();
+    expect(mocks.error).toHaveBeenCalledExactlyOnceWith("Failed to update recipe");
     wrapper.unmount();
   });
 
@@ -167,7 +167,7 @@ describe("RecipePhotos", () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: true, blob: () => Promise.resolve(new Blob(["photo"])) }));
     mocks.updateImage.mockResolvedValue({ data: { image: "new-version" } });
     const { wrapper, recipe } = mountPhotos(true, [photo]);
-    await wrapper.findAll("button").find(button => button.text() === "Set as cover")!.trigger("click");
+    await wrapper.findAll("button").find(button => button.text() === "Set as recipe cover image")!.trigger("click");
     await flushPromises();
     expect(mocks.updateImage).toHaveBeenCalledWith(recipe.slug, expect.objectContaining({ name: "dish.jpg" }));
     expect(recipe.image).toBe("new-version");
