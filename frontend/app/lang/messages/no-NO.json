@@ -98,6 +98,7 @@
     "new": "Legg til",
     "never": "Aldri",
     "no": "Nei",
+    "paste": "Paste",
     "plural-name": "Navn på flertallsform",
     "print": "Skriv ut",
     "print-preferences": "Skriv ut innstillinger",
@@ -142,6 +143,7 @@
     "date": "Dato",
     "id": "Id",
     "owner": "Eier",
+    "owners": "Owners",
     "change-owner": "Bytt eier",
     "date-added": "Dato lagt til",
     "none": "Ingen",
@@ -734,6 +736,10 @@
     "not-linked-ingredients": "Tilleggsingredienser",
     "upload-images": "Last opp bilder",
     "upload-more-images": "Last opp flere bilder",
+    "paste-no-image-found": "No image found on the clipboard. Copy an image or take a screenshot, then paste again.",
+    "clipboard-unavailable": "Can't read the clipboard. Allow clipboard access for this site, or paste with the keyboard.",
+    "paste-image-title": "Use This Image?",
+    "paste-image-description": "The pasted image will replace this recipe's current image.",
     "set-as-cover-image": "Bruk som forsidebilde for oppskriften",
     "cover-image": "Forsidebilde",
     "include-linked-recipes": "Inkluder lenkede oppskrifter",
@@ -761,17 +767,16 @@
     "almost-ready-to-make": "Nesten klar til å lages"
   },
   "search": {
-    "has-any": "Har minst én av",
-    "has-all": "Har alle",
     "clear-selection": "Tøm valg",
     "results": "Resultater",
     "search": "Søk",
     "search-placeholder": "Søk...",
     "search-hint": "Trykk på '/'",
     "advanced": "Avansert",
-    "auto-search": "Autosøk",
     "no-results": "Ingen resultater funnet",
-    "type-to-search": "Skriv for å søke..."
+    "type-to-search": "Skriv for å søke...",
+    "add-filter": "Add Filter",
+    "custom-filter": "Custom Filter"
   },
   "settings": {
     "admin-settings": "Administratorinnstillinger",
@@ -966,7 +971,6 @@
     "please-enter-your-email-and-password": "Skriv inn e-postadressen og passordet ditt.",
     "invalid-credentials": "Ugyldig brukerinformasjon",
     "account-locked-please-try-again-later": "Kontoen er låst. Prøv igjen senere",
-    "user-favorites": "Brukerfavoritter",
     "password-strength-values": {
       "weak": "Svak",
       "good": "God",

@@ -98,6 +98,7 @@
     "new": "Nowy",
     "never": "Nigdy",
     "no": "Nie",
+    "paste": "Paste",
     "plural-name": "Nazwa w liczbie mnogiej",
     "print": "Drukuj",
     "print-preferences": "Właściwości drukowania",
@@ -142,6 +143,7 @@
     "date": "Data",
     "id": "ID",
     "owner": "Właściciel",
+    "owners": "Owners",
     "change-owner": "Zmień właściciela",
     "date-added": "Data dodania",
     "none": "Brak",
@@ -734,6 +736,10 @@
     "not-linked-ingredients": "Dodatkowe składniki",
     "upload-images": "Prześlij obrazy",
     "upload-more-images": "Prześlij więcej obrazów",
+    "paste-no-image-found": "No image found on the clipboard. Copy an image or take a screenshot, then paste again.",
+    "clipboard-unavailable": "Can't read the clipboard. Allow clipboard access for this site, or paste with the keyboard.",
+    "paste-image-title": "Use This Image?",
+    "paste-image-description": "The pasted image will replace this recipe's current image.",
     "set-as-cover-image": "Ustaw jako okładkę przepisu",
     "cover-image": "Okładka",
     "include-linked-recipes": "Dołącz połączone przepisy",
@@ -761,17 +767,16 @@
     "almost-ready-to-make": "Prawie gotowe do przygotowania"
   },
   "search": {
-    "has-any": "Ma dowolny",
-    "has-all": "Ma wszystkie",
     "clear-selection": "Wyczyść zaznaczenie",
     "results": "Wyniki",
     "search": "Szukaj",
     "search-placeholder": "Szukaj...",
     "search-hint": "Naciśnij '/'",
     "advanced": "Zaawansowane",
-    "auto-search": "Auto wyszukiwanie",
     "no-results": "Nie znaleziono wyników",
-    "type-to-search": "Wpisz, aby wyszukać..."
+    "type-to-search": "Wpisz, aby wyszukać...",
+    "add-filter": "Add Filter",
+    "custom-filter": "Custom Filter"
   },
   "settings": {
     "admin-settings": "Ustawienia administratora",
@@ -966,7 +971,6 @@
     "please-enter-your-email-and-password": "Wprowadź swój email i hasło",
     "invalid-credentials": "Nieprawidłowe poświadczenia",
     "account-locked-please-try-again-later": "Konto zablokowane. Spróbuj ponownie później",
-    "user-favorites": "Ulubione",
     "password-strength-values": {
       "weak": "Słabe",
       "good": "Dobre",

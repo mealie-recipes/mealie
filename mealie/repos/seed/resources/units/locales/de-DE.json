@@ -155,5 +155,29 @@
         "plural_name": "Zweige",
         "description": "",
         "abbreviation": ""
+    },
+    "slice": {
+        "name": "Scheibe",
+        "plural_name": "Scheiben",
+        "description": "",
+        "abbreviation": ""
+    },
+    "stalk": {
+        "name": "Stange",
+        "plural_name": "Stangen",
+        "description": "",
+        "abbreviation": ""
+    },
+    "sheet": {
+        "name": "Blatt",
+        "plural_name": "Blätter",
+        "description": "",
+        "abbreviation": ""
+    },
+    "drop": {
+        "name": "Tropfen",
+        "plural_name": "Tropfen",
+        "description": "",
+        "abbreviation": ""
     }
 }

@@ -98,6 +98,7 @@
     "new": "Uusi",
     "never": "Ei koskaan",
     "no": "Ei",
+    "paste": "Paste",
     "plural-name": "Monikollinen nimi",
     "print": "Tulosta",
     "print-preferences": "Tulostusasetukset",
@@ -142,6 +143,7 @@
     "date": "Päivämäärä",
     "id": "Id",
     "owner": "Omistaja",
+    "owners": "Owners",
     "change-owner": "Vaihda Omistajaa",
     "date-added": "Lisätty",
     "none": "Tyhjä",
@@ -734,6 +736,10 @@
     "not-linked-ingredients": "Muut ainesosat",
     "upload-images": "Lataa kuva",
     "upload-more-images": "Lataa lisää kuvia",
+    "paste-no-image-found": "No image found on the clipboard. Copy an image or take a screenshot, then paste again.",
+    "clipboard-unavailable": "Can't read the clipboard. Allow clipboard access for this site, or paste with the keyboard.",
+    "paste-image-title": "Use This Image?",
+    "paste-image-description": "The pasted image will replace this recipe's current image.",
     "set-as-cover-image": "Aseta reseptin kansikuvaksi",
     "cover-image": "Kansikuva",
     "include-linked-recipes": "Sisällytä Linkitetyt Reseptit",
@@ -761,17 +767,16 @@
     "almost-ready-to-make": "Melkein valmis tekemään"
   },
   "search": {
-    "has-any": "On Mikä Tahansa",
-    "has-all": "On Kaikki",
     "clear-selection": "Tyhjennä valinnat",
     "results": "Tulokset",
     "search": "Hae",
     "search-placeholder": "Hae...",
     "search-hint": "Paina '/'",
     "advanced": "Lisäasetukset",
-    "auto-search": "Automaattinen Haku",
     "no-results": "Ei tuloksia",
-    "type-to-search": "Kirjoita haettavaksi..."
+    "type-to-search": "Kirjoita haettavaksi...",
+    "add-filter": "Add Filter",
+    "custom-filter": "Custom Filter"
   },
   "settings": {
     "admin-settings": "Ylläpitäjän asetukset",
@@ -966,7 +971,6 @@
     "please-enter-your-email-and-password": "Anna käyttäjätunnuksesi ja salasanasi",
     "invalid-credentials": "Virheelliset kirjautumistiedot",
     "account-locked-please-try-again-later": "Tili lukittu. Yritä myöhemmin uudelleen",
-    "user-favorites": "Käyttäjien Suosikit",
     "password-strength-values": {
       "weak": "Heikko",
       "good": "Hyvä",

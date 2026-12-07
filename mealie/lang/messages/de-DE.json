@@ -3,7 +3,7 @@
         "server-error": "Ein unerwarteter Fehler ist aufgetreten"
     },
     "recipe": {
-        "unique-name-error": "Rezeptnamen müssen einzigartig sein",
+        "unique-name-error": "Rezeptnamen müssen eindeutig sein",
         "recipe-created": "Rezept erstellt",
         "made-this-as-side": "{name} hat das als Beilage gemacht",
         "made-this-for-breakfast": "{name} hat das zum Frühstück gemacht",
@@ -84,7 +84,7 @@
         "ldap-update-password-unavailable": "Das Passwort kann nicht aktualisiert werden, da der Benutzer über LDAP verwaltet wird"
     },
     "group": {
-        "report-deleted": "Bericht gelöscht."
+        "report-deleted": "Bericht gelöscht"
     },
     "exceptions": {
         "permission-denied": "Du hast keine Berechtigung, diese Aktion auszuführen",
@@ -158,7 +158,7 @@
             "button_text": "Passwort zurücksetzen"
         },
         "invitation": {
-            "subject": "Einladung Mealie beizutreten",
+            "subject": "Einladung, Mealie beizutreten",
             "header_text": "Du wurdest eingeladen!",
             "message_top": "Du wurdest zu Mealie eingeladen.",
             "message_bottom": "Bitte klicke auf den Button oben, um die Einladung anzunehmen.",

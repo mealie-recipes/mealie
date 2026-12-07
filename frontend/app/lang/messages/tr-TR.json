@@ -98,6 +98,7 @@
     "new": "Yeni",
     "never": "Asla",
     "no": "Hayır",
+    "paste": "Paste",
     "plural-name": "Çoğul Ad",
     "print": "Yazdır",
     "print-preferences": "Yazdırma Tercihleri",
@@ -142,6 +143,7 @@
     "date": "Tarih",
     "id": "Kimlik",
     "owner": "Sahip",
+    "owners": "Owners",
     "change-owner": "Sahibini Değiştir",
     "date-added": "Eklenme Tarihi",
     "none": "Yok",
@@ -734,6 +736,10 @@
     "not-linked-ingredients": "Ek Malzemeler",
     "upload-images": "Görsel yükle",
     "upload-more-images": "Daha fazla görsel yükle",
+    "paste-no-image-found": "No image found on the clipboard. Copy an image or take a screenshot, then paste again.",
+    "clipboard-unavailable": "Can't read the clipboard. Allow clipboard access for this site, or paste with the keyboard.",
+    "paste-image-title": "Use This Image?",
+    "paste-image-description": "The pasted image will replace this recipe's current image.",
     "set-as-cover-image": "Tarif kapak görseli olarak ayarla",
     "cover-image": "Kapak resmi",
     "include-linked-recipes": "Bağlantılı Tarifleri Dahil Et",
@@ -761,17 +767,16 @@
     "almost-ready-to-make": "Yapmaya Neredeyse Hazır"
   },
   "search": {
-    "has-any": "Herhangi biri var",
-    "has-all": "Hepsi var",
     "clear-selection": "Seçimi Temizle",
     "results": "Sonuçlar",
     "search": "Ara",
     "search-placeholder": "Ara...",
     "search-hint": "'/' Tuşuna Basın",
     "advanced": "Gelişmiş",
-    "auto-search": "Otomatik Arama",
     "no-results": "Sonuç bulunamadı",
-    "type-to-search": "Aramak için yaz..."
+    "type-to-search": "Aramak için yaz...",
+    "add-filter": "Add Filter",
+    "custom-filter": "Custom Filter"
   },
   "settings": {
     "admin-settings": "Yönetici Ayarları",
@@ -966,7 +971,6 @@
     "please-enter-your-email-and-password": "Lütfen e-posta ve şifrenizi girin",
     "invalid-credentials": "Geçersiz kimlik bilgileri",
     "account-locked-please-try-again-later": "Hesap kilitlendi. Lütfen daha sonra tekrar deneyin",
-    "user-favorites": "Kullanıcı Favorileri",
     "password-strength-values": {
       "weak": "Zayıf",
       "good": "İyi",

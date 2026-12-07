@@ -98,6 +98,7 @@
     "new": "새로운",
     "never": "절대 안 함",
     "no": "아니오",
+    "paste": "Paste",
     "plural-name": "복수형 이름",
     "print": "인쇄",
     "print-preferences": "인쇄 설정",
@@ -142,6 +143,7 @@
     "date": "날짜",
     "id": "Id",
     "owner": "작성자",
+    "owners": "Owners",
     "change-owner": "소유자 변경",
     "date-added": "추가된 날짜",
     "none": "없음",
@@ -734,6 +736,10 @@
     "not-linked-ingredients": "추가 재료",
     "upload-images": "이미지 업로드",
     "upload-more-images": "이미지 추가 업로드",
+    "paste-no-image-found": "No image found on the clipboard. Copy an image or take a screenshot, then paste again.",
+    "clipboard-unavailable": "Can't read the clipboard. Allow clipboard access for this site, or paste with the keyboard.",
+    "paste-image-title": "Use This Image?",
+    "paste-image-description": "The pasted image will replace this recipe's current image.",
     "set-as-cover-image": "레시피 표지 이미지로 설정",
     "cover-image": "표지 이미지",
     "include-linked-recipes": "링크된 레시피 포함",
@@ -761,17 +767,16 @@
     "almost-ready-to-make": "거의 만들 수 있음"
   },
   "search": {
-    "has-any": "적어도 하나 포함",
-    "has-all": "전부 포함",
     "clear-selection": "모두 선택 취소",
     "results": "결과",
     "search": "검색",
     "search-placeholder": "검색...",
     "search-hint": "'/'를 눌러보세요",
     "advanced": "고급",
-    "auto-search": "자동 검색",
     "no-results": "검색 결과가 없습니다.",
-    "type-to-search": "검색어를 입력하세요..."
+    "type-to-search": "검색어를 입력하세요...",
+    "add-filter": "Add Filter",
+    "custom-filter": "Custom Filter"
   },
   "settings": {
     "admin-settings": "관리자 설정",
@@ -966,7 +971,6 @@
     "please-enter-your-email-and-password": "이메일과 비밀번호를 입력하세요.",
     "invalid-credentials": "유효하지 않은 자격 증명",
     "account-locked-please-try-again-later": "계정이 잠겼습니다. 나중에 다시 시도해 주세요.",
-    "user-favorites": "사용자 즐겨찾기",
     "password-strength-values": {
       "weak": "약함",
       "good": "좋음",

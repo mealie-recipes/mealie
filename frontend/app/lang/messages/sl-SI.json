@@ -98,6 +98,7 @@
     "new": "Novo",
     "never": "Nikoli",
     "no": "Ne",
+    "paste": "Paste",
     "plural-name": "Množina",
     "print": "Natisni",
     "print-preferences": "Nastavitve za tisk",
@@ -142,6 +143,7 @@
     "date": "Datum",
     "id": "Id",
     "owner": "Lastnik",
+    "owners": "Owners",
     "change-owner": "Zamenjava lastnika",
     "date-added": "Dodano dne",
     "none": "Brez",
@@ -734,6 +736,10 @@
     "not-linked-ingredients": "Dodatne sestavine",
     "upload-images": "Naloži slike",
     "upload-more-images": "Naloži več slik",
+    "paste-no-image-found": "No image found on the clipboard. Copy an image or take a screenshot, then paste again.",
+    "clipboard-unavailable": "Can't read the clipboard. Allow clipboard access for this site, or paste with the keyboard.",
+    "paste-image-title": "Use This Image?",
+    "paste-image-description": "The pasted image will replace this recipe's current image.",
     "set-as-cover-image": "Nastavi kot sliko naslovnice recepta",
     "cover-image": "Naslovna slika",
     "include-linked-recipes": "Vključi povezane recepte",
@@ -761,17 +767,16 @@
     "almost-ready-to-make": "Skoraj pripravljeno za izdelavo"
   },
   "search": {
-    "has-any": "Ima enega izmed",
-    "has-all": "Ima vse",
     "clear-selection": "Počisti izbor",
     "results": "Rezultati",
     "search": "Iskanje",
     "search-placeholder": "Išči...",
     "search-hint": "Pritisni '/'",
     "advanced": "Napredno",
-    "auto-search": "Avtomatsko iskanje",
     "no-results": "Ni zadetkov",
-    "type-to-search": "Vpiši iskalni niz..."
+    "type-to-search": "Vpiši iskalni niz...",
+    "add-filter": "Add Filter",
+    "custom-filter": "Custom Filter"
   },
   "settings": {
     "admin-settings": "Administratorske nastavitve",
@@ -966,7 +971,6 @@
     "please-enter-your-email-and-password": "Vnesi svoj email in geslo",
     "invalid-credentials": "Neveljavni podatki za prijavo",
     "account-locked-please-try-again-later": "Račun zaklenjen. Ponovno lahko poskusiš kasneje",
-    "user-favorites": "Najljubši recepti",
     "password-strength-values": {
       "weak": "Šibko",
       "good": "Dobro",

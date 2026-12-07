@@ -98,6 +98,7 @@
     "new": "Nový",
     "never": "Nikdy",
     "no": "Ne",
+    "paste": "Paste",
     "plural-name": "Název v množném čísle",
     "print": "Tisk",
     "print-preferences": "Tisk předvoleb",
@@ -142,6 +143,7 @@
     "date": "Datum",
     "id": "Id",
     "owner": "Vlastník",
+    "owners": "Owners",
     "change-owner": "Změnit vlastníka",
     "date-added": "Datum přidání",
     "none": "Žádný",
@@ -734,6 +736,10 @@
     "not-linked-ingredients": "Další ingredience",
     "upload-images": "Nahrát obrázky",
     "upload-more-images": "Nahrát více obrázků",
+    "paste-no-image-found": "No image found on the clipboard. Copy an image or take a screenshot, then paste again.",
+    "clipboard-unavailable": "Can't read the clipboard. Allow clipboard access for this site, or paste with the keyboard.",
+    "paste-image-title": "Use This Image?",
+    "paste-image-description": "The pasted image will replace this recipe's current image.",
     "set-as-cover-image": "Nastavit recept jako úvodní obrázek",
     "cover-image": "Úvodní obrázek",
     "include-linked-recipes": "Zahrnout připojené recepty",
@@ -761,17 +767,16 @@
     "almost-ready-to-make": "Téměř připraveno"
   },
   "search": {
-    "has-any": "Má nějaké",
-    "has-all": "Má všechny",
     "clear-selection": "Zrušit výběr",
     "results": "Výsledky",
     "search": "Hledat",
     "search-placeholder": "Hledat...",
     "search-hint": "Stiskněte '/'",
     "advanced": "Pokročilé",
-    "auto-search": "Automatické vyhledávání",
     "no-results": "Nebyly nalezeny žádné výsledky",
-    "type-to-search": "Zadejte hledaný výraz..."
+    "type-to-search": "Zadejte hledaný výraz...",
+    "add-filter": "Add Filter",
+    "custom-filter": "Custom Filter"
   },
   "settings": {
     "admin-settings": "Nastavení Správce",
@@ -966,7 +971,6 @@
     "please-enter-your-email-and-password": "Prosím, zadejte svůj e-mail a heslo",
     "invalid-credentials": "Neplatné údaje",
     "account-locked-please-try-again-later": "Účet je uzamčen. Zkuste to prosím později",
-    "user-favorites": "Oblíbené položky uživatele",
     "password-strength-values": {
       "weak": "Slabé",
       "good": "Dobré",

@@ -98,6 +98,7 @@
     "new": "Új",
     "never": "Soha",
     "no": "Nem",
+    "paste": "Paste",
     "plural-name": "Név többes számban",
     "print": "Nyomtatás",
     "print-preferences": "Nyomtatási beállítások",
@@ -142,6 +143,7 @@
     "date": "Dátum",
     "id": "Azonosító",
     "owner": "Tulajdonos",
+    "owners": "Owners",
     "change-owner": "Tulajdonos módosítása",
     "date-added": "Hozzáadás Dátuma",
     "none": "Nincs",
@@ -734,6 +736,10 @@
     "not-linked-ingredients": "Kiegészítő hozzávalók",
     "upload-images": "Képek feltöltése",
     "upload-more-images": "További képek feltöltése",
+    "paste-no-image-found": "No image found on the clipboard. Copy an image or take a screenshot, then paste again.",
+    "clipboard-unavailable": "Can't read the clipboard. Allow clipboard access for this site, or paste with the keyboard.",
+    "paste-image-title": "Use This Image?",
+    "paste-image-description": "The pasted image will replace this recipe's current image.",
     "set-as-cover-image": "Beállítás a recept borítóképének",
     "cover-image": "Borítókép",
     "include-linked-recipes": "Kapcsolódó receptek hozzáadása",
@@ -761,17 +767,16 @@
     "almost-ready-to-make": "Majdnem készen áll"
   },
   "search": {
-    "has-any": "Bármely",
-    "has-all": "Mind",
     "clear-selection": "Kijelölés törlése",
     "results": "Találatok",
     "search": "Keresés",
     "search-placeholder": "Keresés...",
     "search-hint": "Üsse be '/'",
     "advanced": "Haladó mód",
-    "auto-search": "Automatikus keresés",
     "no-results": "Nincs találat",
-    "type-to-search": "Írja be a keresett szót..."
+    "type-to-search": "Írja be a keresett szót...",
+    "add-filter": "Add Filter",
+    "custom-filter": "Custom Filter"
   },
   "settings": {
     "admin-settings": "Admin beállítások",
@@ -966,7 +971,6 @@
     "please-enter-your-email-and-password": "Kérjük, adja meg e-mail-címét és jelszavát",
     "invalid-credentials": "Érvénytelen hitelesítő adatok",
     "account-locked-please-try-again-later": "Fiók zárolva. Kérjük próbálja meg később",
-    "user-favorites": "Felhasználó kedvencei",
     "password-strength-values": {
       "weak": "Gyenge",
       "good": "Jó",

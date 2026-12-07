@@ -98,6 +98,7 @@
     "new": "Nova",
     "never": "Nunca",
     "no": "Non",
+    "paste": "Paste",
     "plural-name": "Nome Plural",
     "print": "Imprimir",
     "print-preferences": "Preferencias de impresión",
@@ -142,6 +143,7 @@
     "date": "Data",
     "id": "Id",
     "owner": "Dono",
+    "owners": "Owners",
     "change-owner": "Mudar Proprietario",
     "date-added": "Engadida o",
     "none": "Nada",
@@ -734,6 +736,10 @@
     "not-linked-ingredients": "Ingredientes Adicionais",
     "upload-images": "Cargar imaxens",
     "upload-more-images": "Cargar mais imaxens",
+    "paste-no-image-found": "No image found on the clipboard. Copy an image or take a screenshot, then paste again.",
+    "clipboard-unavailable": "Can't read the clipboard. Allow clipboard access for this site, or paste with the keyboard.",
+    "paste-image-title": "Use This Image?",
+    "paste-image-description": "The pasted image will replace this recipe's current image.",
     "set-as-cover-image": "Set as recipe cover image",
     "cover-image": "Cover image",
     "include-linked-recipes": "Include Linked Recipes",
@@ -761,17 +767,16 @@
     "almost-ready-to-make": "Case listo para facer"
   },
   "search": {
-    "has-any": "Ten Algun",
-    "has-all": "Ten Todos",
     "clear-selection": "Limpar Seleción",
     "results": "Resultados",
     "search": "Pesquisar",
     "search-placeholder": "Pesquisar...",
     "search-hint": "Prema '/'",
     "advanced": "Avanzado",
-    "auto-search": "Pesquisa Automática",
     "no-results": "Nengun resultado encontrado",
-    "type-to-search": "Type to search..."
+    "type-to-search": "Type to search...",
+    "add-filter": "Add Filter",
+    "custom-filter": "Custom Filter"
   },
   "settings": {
     "admin-settings": "Definicións de Administrador",
@@ -966,7 +971,6 @@
     "please-enter-your-email-and-password": "Por favor, dixite o seu email e seña",
     "invalid-credentials": "Credenciais Inválidas",
     "account-locked-please-try-again-later": "Conta bloqueada. Por favor, tente mais tarde",
-    "user-favorites": "Favoritos do usuario",
     "password-strength-values": {
       "weak": "Fraca",
       "good": "Boa",

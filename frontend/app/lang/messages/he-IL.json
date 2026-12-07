@@ -98,6 +98,7 @@
     "new": "חדש",
     "never": "אף פעם",
     "no": "לא",
+    "paste": "Paste",
     "plural-name": "שם ברבים",
     "print": "הדפסה",
     "print-preferences": "העדפות הדפסה",
@@ -142,6 +143,7 @@
     "date": "תאריך",
     "id": "מזהה",
     "owner": "בעלים",
+    "owners": "Owners",
     "change-owner": "שינוי בעלים",
     "date-added": "תאריך הוספה",
     "none": "ללא",
@@ -734,6 +736,10 @@
     "not-linked-ingredients": "מרכיבים נוספים",
     "upload-images": "העלאת תמונות",
     "upload-more-images": "העלאת תמונות נוספות",
+    "paste-no-image-found": "No image found on the clipboard. Copy an image or take a screenshot, then paste again.",
+    "clipboard-unavailable": "Can't read the clipboard. Allow clipboard access for this site, or paste with the keyboard.",
+    "paste-image-title": "Use This Image?",
+    "paste-image-description": "The pasted image will replace this recipe's current image.",
     "set-as-cover-image": "הגדרה כתמונת השער של המתכון",
     "cover-image": "תמונת שער",
     "include-linked-recipes": "הכללת מתכונים מקושרים",
@@ -761,17 +767,16 @@
     "almost-ready-to-make": "כמעט מוכן להכנה"
   },
   "search": {
-    "has-any": "מכיל חלק",
-    "has-all": "מכיל הכול",
     "clear-selection": "ניקוי בחירה",
     "results": "תוצאות",
     "search": "חיפוש",
     "search-placeholder": "חיפוש...",
     "search-hint": "לחץ '/'",
     "advanced": "מתקדם",
-    "auto-search": "חיפוש אוטומטי",
     "no-results": "לא נמצאו תוצאות",
-    "type-to-search": "הקלד לחיפוש..."
+    "type-to-search": "הקלד לחיפוש...",
+    "add-filter": "Add Filter",
+    "custom-filter": "Custom Filter"
   },
   "settings": {
     "admin-settings": "הגדרות מנהל",
@@ -966,7 +971,6 @@
     "please-enter-your-email-and-password": "נא להזין דוא״ל וסיסמא",
     "invalid-credentials": "פרטי התחברות שגויים",
     "account-locked-please-try-again-later": "המשתמש נעול. אנא נסה שוב מאוחר יותר",
-    "user-favorites": "מועדפים",
     "password-strength-values": {
       "weak": "חלש",
       "good": "טוב",

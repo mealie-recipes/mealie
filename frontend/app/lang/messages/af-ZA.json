@@ -98,6 +98,7 @@
     "new": "Nuwe",
     "never": "Nooit",
     "no": "Nee",
+    "paste": "Paste",
     "plural-name": "Meervoudsnaam",
     "print": "Druk",
     "print-preferences": "Drukvoorkeure",
@@ -142,6 +143,7 @@
     "date": "Datum",
     "id": "Id",
     "owner": "Eienaar",
+    "owners": "Owners",
     "change-owner": "Verander Eienaar",
     "date-added": "Datum bygevoeg",
     "none": "Geen",
@@ -734,6 +736,10 @@
     "not-linked-ingredients": "Bykomende Bestanddele",
     "upload-images": "Laai beelde op",
     "upload-more-images": "Upload more images",
+    "paste-no-image-found": "No image found on the clipboard. Copy an image or take a screenshot, then paste again.",
+    "clipboard-unavailable": "Can't read the clipboard. Allow clipboard access for this site, or paste with the keyboard.",
+    "paste-image-title": "Use This Image?",
+    "paste-image-description": "The pasted image will replace this recipe's current image.",
     "set-as-cover-image": "Set as recipe cover image",
     "cover-image": "Cover image",
     "include-linked-recipes": "Include Linked Recipes",
@@ -761,17 +767,16 @@
     "almost-ready-to-make": "Almost Ready to Make"
   },
   "search": {
-    "has-any": "Het een van",
-    "has-all": "Bevat alles",
     "clear-selection": "Clear Selection",
     "results": "Resultate",
     "search": "Soek",
     "search-placeholder": "Soek...",
     "search-hint": "Druk '/'",
     "advanced": "Gevorderd",
-    "auto-search": "Outomatiese soektog",
     "no-results": "No results found",
-    "type-to-search": "Type to search..."
+    "type-to-search": "Type to search...",
+    "add-filter": "Add Filter",
+    "custom-filter": "Custom Filter"
   },
   "settings": {
     "admin-settings": "Admin verstellings",
@@ -966,7 +971,6 @@
     "please-enter-your-email-and-password": "Voer jou e-posadres en wagwoord in",
     "invalid-credentials": "Ongeldige magtigingsbewyse",
     "account-locked-please-try-again-later": "Rekening gesluit. Probeer asseblief weer later",
-    "user-favorites": "Gebruikersgunstelinge",
     "password-strength-values": {
       "weak": "Swak",
       "good": "Goed",

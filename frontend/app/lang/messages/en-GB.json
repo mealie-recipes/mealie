@@ -98,6 +98,7 @@
     "new": "New",
     "never": "Never",
     "no": "No",
+    "paste": "Paste",
     "plural-name": "Plural Name",
     "print": "Print",
     "print-preferences": "Print Preferences",
@@ -142,6 +143,7 @@
     "date": "Date",
     "id": "Id",
     "owner": "Owner",
+    "owners": "Owners",
     "change-owner": "Change Owner",
     "date-added": "Date Added",
     "none": "None",
@@ -734,6 +736,10 @@
     "not-linked-ingredients": "Additional Ingredients",
     "upload-images": "Upload images",
     "upload-more-images": "Upload more images",
+    "paste-no-image-found": "No image found on the clipboard. Copy an image or take a screenshot, then paste again.",
+    "clipboard-unavailable": "Can't read the clipboard. Allow clipboard access for this site, or paste with the keyboard.",
+    "paste-image-title": "Use This Image?",
+    "paste-image-description": "The pasted image will replace this recipe's current image.",
     "set-as-cover-image": "Set as recipe cover image",
     "cover-image": "Cover image",
     "include-linked-recipes": "Include Linked Recipes",
@@ -761,17 +767,16 @@
     "almost-ready-to-make": "Almost Ready to Make"
   },
   "search": {
-    "has-any": "Has Any",
-    "has-all": "Has All",
     "clear-selection": "Clear Selection",
     "results": "Results",
     "search": "Search",
     "search-placeholder": "Search...",
     "search-hint": "Press '/'",
     "advanced": "Advanced",
-    "auto-search": "Auto Search",
     "no-results": "No results found",
-    "type-to-search": "Type to search..."
+    "type-to-search": "Type to search...",
+    "add-filter": "Add Filter",
+    "custom-filter": "Custom Filter"
   },
   "settings": {
     "admin-settings": "Admin Settings",
@@ -966,7 +971,6 @@
     "please-enter-your-email-and-password": "Please enter your email and password",
     "invalid-credentials": "Invalid Credentials",
     "account-locked-please-try-again-later": "Account Locked. Please try again later",
-    "user-favorites": "User Favourites",
     "password-strength-values": {
       "weak": "Weak",
       "good": "Good",

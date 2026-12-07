@@ -98,6 +98,7 @@
     "new": "Nou",
     "never": "Mai",
     "no": "No",
+    "paste": "Enganxa",
     "plural-name": "Nom en plural",
     "print": "Imprimiu",
     "print-preferences": "Imprimiu les preferències",
@@ -142,6 +143,7 @@
     "date": "Data",
     "id": "Id",
     "owner": "Propietari",
+    "owners": "Propietaris",
     "change-owner": "Canviar propietari",
     "date-added": "Data d'alta",
     "none": "Cap",
@@ -734,6 +736,10 @@
     "not-linked-ingredients": "Ingredients addicionals",
     "upload-images": "Puja imatges",
     "upload-more-images": "Puja més imatges",
+    "paste-no-image-found": "No s'ha trobat cap imatge al porta-retalls. Copia una imatge o fes una captura de pantalla i torna a enganxar-la.",
+    "clipboard-unavailable": "No es pot llegir el porta-retalls. Permet l'accés al porta-retalls per a aquest lloc o enganxa amb el teclat.",
+    "paste-image-title": "Vols fer servir aquesta imatge?",
+    "paste-image-description": "La imatge enganxada substituirà la imatge actual d'aquesta recepta.",
     "set-as-cover-image": "Estableix com a imatge de portada de recepta",
     "cover-image": "Imatge de portada",
     "include-linked-recipes": "Inclou les receptes enllaçades",
@@ -761,17 +767,16 @@
     "almost-ready-to-make": "Gairebé llest per a preparar-ho"
   },
   "search": {
-    "has-any": "Conté qualsevol",
-    "has-all": "Ho conté tot",
     "clear-selection": "Netejar la selecció",
     "results": "Resultats",
     "search": "Cerca",
     "search-placeholder": "Cerca...",
     "search-hint": "Prem '/'",
     "advanced": "Avançat",
-    "auto-search": "Cerca automàtica",
     "no-results": "No s'han trobat resultats",
-    "type-to-search": "Escriviu per cercar..."
+    "type-to-search": "Escriviu per cercar...",
+    "add-filter": "Afegeix un filtre",
+    "custom-filter": "Filtre personalitzat"
   },
   "settings": {
     "admin-settings": "Opcions de l'administrador",
@@ -966,7 +971,6 @@
     "please-enter-your-email-and-password": "Si us plau, introdueix el teu correu electrònic i la teva contrasenya",
     "invalid-credentials": "Credencials no vàlides",
     "account-locked-please-try-again-later": "Compte bloquejat, Si us plau, prova-ho més tard",
-    "user-favorites": "Favorits de l'usuari",
     "password-strength-values": {
       "weak": "Dèbil",
       "good": "Bona",

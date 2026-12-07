@@ -98,6 +98,7 @@
     "new": "Nový",
     "never": "Nikdy",
     "no": "Nie",
+    "paste": "Paste",
     "plural-name": "Meno v množnom čísle",
     "print": "Tlačiť",
     "print-preferences": "Nastavenia tlače",
@@ -142,6 +143,7 @@
     "date": "Dátum",
     "id": "Id",
     "owner": "Vlastník",
+    "owners": "Owners",
     "change-owner": "Zmeniť vlastníka",
     "date-added": "Dátum pridania",
     "none": "Žiadny",
@@ -734,6 +736,10 @@
     "not-linked-ingredients": "Ďalšie suroviny",
     "upload-images": "Nahrať obrázky",
     "upload-more-images": "Nahrať ďalšie obrázky",
+    "paste-no-image-found": "No image found on the clipboard. Copy an image or take a screenshot, then paste again.",
+    "clipboard-unavailable": "Can't read the clipboard. Allow clipboard access for this site, or paste with the keyboard.",
+    "paste-image-title": "Use This Image?",
+    "paste-image-description": "The pasted image will replace this recipe's current image.",
     "set-as-cover-image": "Nastaviť ako titulný obrázok receptu",
     "cover-image": "Titulný obrázok",
     "include-linked-recipes": "Zahrnúť prepojené Recepty",
@@ -761,17 +767,16 @@
     "almost-ready-to-make": "Takmer pripravené"
   },
   "search": {
-    "has-any": "Obsahuje ktorýkoľvek",
-    "has-all": "Obsahuje všetky",
     "clear-selection": "Zrušiť výber",
     "results": "Výsledky",
     "search": "Vyhľadať",
     "search-placeholder": "Hľadať...",
     "search-hint": "Stlač '/'",
     "advanced": "Rozšírené",
-    "auto-search": "Automatické vyhľadávanie",
     "no-results": "Nenašli sa žiadne výsledky",
-    "type-to-search": "Napíšte pre vyhľadanie..."
+    "type-to-search": "Napíšte pre vyhľadanie...",
+    "add-filter": "Add Filter",
+    "custom-filter": "Custom Filter"
   },
   "settings": {
     "admin-settings": "Nastavenia správcu",
@@ -966,7 +971,6 @@
     "please-enter-your-email-and-password": "Prosím zadajte váš e-mail a heslo",
     "invalid-credentials": "Nesprávne prihlasovacie údaje",
     "account-locked-please-try-again-later": "Účet je uzamknutý. Skúste neskôr, prosím",
-    "user-favorites": "Obľúbené položky používateľa",
     "password-strength-values": {
       "weak": "Slabé",
       "good": "Dobré",

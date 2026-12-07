@@ -98,6 +98,7 @@
     "new": "Nou",
     "never": "Niciodată",
     "no": "Nu",
+    "paste": "Paste",
     "plural-name": "Denumire Plural",
     "print": "Imprimare",
     "print-preferences": "Preferințe de imprimare",
@@ -142,6 +143,7 @@
     "date": "Dată",
     "id": "Id",
     "owner": "Proprietar",
+    "owners": "Owners",
     "change-owner": "Modifica proprietar",
     "date-added": "Data adăugării",
     "none": "Niciuna",
@@ -734,6 +736,10 @@
     "not-linked-ingredients": "Ingrediente suplimentare",
     "upload-images": "Încărcă imagini",
     "upload-more-images": "Încărcă mai multe imagini",
+    "paste-no-image-found": "No image found on the clipboard. Copy an image or take a screenshot, then paste again.",
+    "clipboard-unavailable": "Can't read the clipboard. Allow clipboard access for this site, or paste with the keyboard.",
+    "paste-image-title": "Use This Image?",
+    "paste-image-description": "The pasted image will replace this recipe's current image.",
     "set-as-cover-image": "Setează ca imagine copertă rețetă",
     "cover-image": "Imagine copertă",
     "include-linked-recipes": "Include rețetele conectate",
@@ -761,17 +767,16 @@
     "almost-ready-to-make": "Aproape gata de făcut"
   },
   "search": {
-    "has-any": "Are orice",
-    "has-all": "Are toate",
     "clear-selection": "Anulează selecția",
     "results": "Rezultate",
     "search": "Caută",
     "search-placeholder": "Caută...",
     "search-hint": "Apasă „/”",
     "advanced": "Avansat",
-    "auto-search": "Căutare automată",
     "no-results": "Nu s-au găsit rezultate",
-    "type-to-search": "Tastați pentru a căuta..."
+    "type-to-search": "Tastați pentru a căuta...",
+    "add-filter": "Add Filter",
+    "custom-filter": "Custom Filter"
   },
   "settings": {
     "admin-settings": "Setări administrator",
@@ -966,7 +971,6 @@
     "please-enter-your-email-and-password": "Te rugăm să introduci adresa de email și parola",
     "invalid-credentials": "Datele de autentificare sunt invalide",
     "account-locked-please-try-again-later": "Cont blocat. Te rugăm să încerci mai târziu",
-    "user-favorites": "Favoritele Utilizatorului",
     "password-strength-values": {
       "weak": "Slabă",
       "good": "Bună",

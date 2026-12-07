@@ -98,6 +98,7 @@
     "new": "Ny",
     "never": "Aldrig",
     "no": "Nej",
+    "paste": "Paste",
     "plural-name": "Namn i plural",
     "print": "Skriv ut",
     "print-preferences": "Utskriftsinställningar",
@@ -142,6 +143,7 @@
     "date": "Datum",
     "id": "ID",
     "owner": "Ägare",
+    "owners": "Owners",
     "change-owner": "Ändra ägare",
     "date-added": "Tillagd",
     "none": "Inga",
@@ -734,6 +736,10 @@
     "not-linked-ingredients": "Ytterligare ingredienser",
     "upload-images": "Ladda upp bilder",
     "upload-more-images": "Ladda upp fler bilder",
+    "paste-no-image-found": "No image found on the clipboard. Copy an image or take a screenshot, then paste again.",
+    "clipboard-unavailable": "Can't read the clipboard. Allow clipboard access for this site, or paste with the keyboard.",
+    "paste-image-title": "Use This Image?",
+    "paste-image-description": "The pasted image will replace this recipe's current image.",
     "set-as-cover-image": "Använd som receptbild",
     "cover-image": "Receptbild",
     "include-linked-recipes": "Ta med länkade recept",
@@ -761,17 +767,16 @@
     "almost-ready-to-make": "Nästan redo att laga"
   },
   "search": {
-    "has-any": "Innehåller minst en",
-    "has-all": "Innehåller alla",
     "clear-selection": "Rensa markering",
     "results": "Resultat",
     "search": "Sök",
     "search-placeholder": "Sök...",
     "search-hint": "Tryck på /",
     "advanced": "Avancerat",
-    "auto-search": "Autosök",
     "no-results": "Inga resultat hittades",
-    "type-to-search": "Skriv för att söka..."
+    "type-to-search": "Skriv för att söka...",
+    "add-filter": "Add Filter",
+    "custom-filter": "Custom Filter"
   },
   "settings": {
     "admin-settings": "Administratörsinställningar",
@@ -966,7 +971,6 @@
     "please-enter-your-email-and-password": "Ange din e-postadress och ditt lösenord",
     "invalid-credentials": "Ogiltiga inloggningsuppgifter",
     "account-locked-please-try-again-later": "Kontot är låst. Försök igen senare",
-    "user-favorites": "Användarens favoriter",
     "password-strength-values": {
       "weak": "svagt",
       "good": "bra",

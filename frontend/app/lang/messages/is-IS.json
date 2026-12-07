@@ -98,6 +98,7 @@
     "new": "Nýtt",
     "never": "Aldrei",
     "no": "Nei",
+    "paste": "Paste",
     "plural-name": "Nafn í fleirtölu",
     "print": "Prenta",
     "print-preferences": "Prent valmöguleikar",
@@ -142,6 +143,7 @@
     "date": "Dagsetning",
     "id": "Eingildi",
     "owner": "Eigandi",
+    "owners": "Owners",
     "change-owner": "Breyta um eiganda",
     "date-added": "Dagsetningu bætt við",
     "none": "Ekkert",
@@ -734,6 +736,10 @@
     "not-linked-ingredients": "Viðbótarinnihaldsefni",
     "upload-images": "Setja inn mynd",
     "upload-more-images": "Setja inn fleiri myndir",
+    "paste-no-image-found": "No image found on the clipboard. Copy an image or take a screenshot, then paste again.",
+    "clipboard-unavailable": "Can't read the clipboard. Allow clipboard access for this site, or paste with the keyboard.",
+    "paste-image-title": "Use This Image?",
+    "paste-image-description": "The pasted image will replace this recipe's current image.",
     "set-as-cover-image": "Velja sem forsíðumynd fyrir uppskriftina",
     "cover-image": "Forsíðumynd",
     "include-linked-recipes": "Hafa með tengda uppskrift",
@@ -761,17 +767,16 @@
     "almost-ready-to-make": "Næstum allt er til"
   },
   "search": {
-    "has-any": "Inniheldur sumt",
-    "has-all": "Innheldur allt",
     "clear-selection": "Hreinsa val",
     "results": "Niðurstöður",
     "search": "Leita",
     "search-placeholder": "Leita...",
     "search-hint": "Ýttu á '/'",
     "advanced": "Ítarlegt",
-    "auto-search": "Sjálfvirk leit",
     "no-results": "Ekkert fannst",
-    "type-to-search": "Skrifa til að leita..."
+    "type-to-search": "Skrifa til að leita...",
+    "add-filter": "Add Filter",
+    "custom-filter": "Custom Filter"
   },
   "settings": {
     "admin-settings": "Stjórnanda stillingar",
@@ -966,7 +971,6 @@
     "please-enter-your-email-and-password": "Vinsamlegast sláðu inn netfangið þitt og lykilorð",
     "invalid-credentials": "Ógild auðkenni",
     "account-locked-please-try-again-later": "Aðgangurinn lokaður, vinsamlegast reyndu aftur síðar",
-    "user-favorites": "Uppáhald notanda",
     "password-strength-values": {
       "weak": "Veikt",
       "good": "Gott",

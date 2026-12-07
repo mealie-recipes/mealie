@@ -98,6 +98,7 @@
     "new": "Nieuw",
     "never": "Nooit",
     "no": "Nee",
+    "paste": "Paste",
     "plural-name": "Naam voor meervoud",
     "print": "Afdrukken",
     "print-preferences": "Afdrukvoorkeuren",
@@ -142,6 +143,7 @@
     "date": "Datum",
     "id": "Id",
     "owner": "Eigenaar",
+    "owners": "Owners",
     "change-owner": "Verander eigenaar",
     "date-added": "Toegevoegd op",
     "none": "Geen",
@@ -734,6 +736,10 @@
     "not-linked-ingredients": "Extra ingrediënten",
     "upload-images": "Afbeelding uploaden",
     "upload-more-images": "Meer afbeeldingen uploaden",
+    "paste-no-image-found": "No image found on the clipboard. Copy an image or take a screenshot, then paste again.",
+    "clipboard-unavailable": "Can't read the clipboard. Allow clipboard access for this site, or paste with the keyboard.",
+    "paste-image-title": "Use This Image?",
+    "paste-image-description": "The pasted image will replace this recipe's current image.",
     "set-as-cover-image": "Als recept omslagfoto instellen",
     "cover-image": "Omslagfoto",
     "include-linked-recipes": "Reken gekoppelde recepten mee",
@@ -761,17 +767,16 @@
     "almost-ready-to-make": "Bijna klaar om te maken"
   },
   "search": {
-    "has-any": "Heeft een van",
-    "has-all": "Bevat alles",
     "clear-selection": "Selectie wissen",
     "results": "Resultaten",
     "search": "Zoek",
     "search-placeholder": "Zoeken...",
     "search-hint": "Druk op '/'",
     "advanced": "Geavanceerd",
-    "auto-search": "Automatisch zoeken",
     "no-results": "Geen resultaten gevonden",
-    "type-to-search": "Zoek..."
+    "type-to-search": "Zoek...",
+    "add-filter": "Add Filter",
+    "custom-filter": "Custom Filter"
   },
   "settings": {
     "admin-settings": "Beheerdersinstellingen",
@@ -966,7 +971,6 @@
     "please-enter-your-email-and-password": "Voer je e-mailadres en wachtwoord in",
     "invalid-credentials": "Ongeldige inloggegevens",
     "account-locked-please-try-again-later": "Account geblokkeerd. Probeer het later opnieuw",
-    "user-favorites": "Gebruiker-favorieten",
     "password-strength-values": {
       "weak": "zwak",
       "good": "goed",

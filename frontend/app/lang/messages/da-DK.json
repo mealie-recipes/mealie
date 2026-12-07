@@ -98,6 +98,7 @@
     "new": "Ny",
     "never": "Aldrig",
     "no": "Nej",
+    "paste": "Sæt ind",
     "plural-name": "Navn i flertal",
     "print": "Udskriv",
     "print-preferences": "Printindstillinger",
@@ -142,6 +143,7 @@
     "date": "Dato",
     "id": "ID",
     "owner": "Ejer",
+    "owners": "Ejere",
     "change-owner": "Skift ejer",
     "date-added": "Oprettelsesdato",
     "none": "Ingen",
@@ -734,6 +736,10 @@
     "not-linked-ingredients": "Yderligere ingredienser",
     "upload-images": "Upload billeder",
     "upload-more-images": "Upload flere billeder",
+    "paste-no-image-found": "Der er intet billede i udklipsholderen. Kopiér et billede, eller tag et screenshot, og sæt så ind igen.",
+    "clipboard-unavailable": "Kunne ikke læse udklipsholderen. Tillad adgang til udklipsholderen i browseren, eller sæt ind med tastaturet.",
+    "paste-image-title": "Benyt dette billede?",
+    "paste-image-description": "Det indsatte billede vil erstatte opskriftens nuværende billede.",
     "set-as-cover-image": "Angiv som opskriftens coverbillede",
     "cover-image": "Coverbillede",
     "include-linked-recipes": "Inkluder Relaterede Opskrifter",
@@ -761,17 +767,16 @@
     "almost-ready-to-make": "Næsten klar til at lave"
   },
   "search": {
-    "has-any": "Har nogen",
-    "has-all": "Har alle",
     "clear-selection": "Ryd valg",
     "results": "Resultater",
     "search": "Søg",
     "search-placeholder": "Søg...",
     "search-hint": "Tryk '/'",
     "advanced": "Avanceret",
-    "auto-search": "Automatisk søgning",
     "no-results": "Ingen resultater fundet",
-    "type-to-search": "Skriv for at søge..."
+    "type-to-search": "Skriv for at søge...",
+    "add-filter": "Tilføj filter",
+    "custom-filter": "Brugerdefineret filter"
   },
   "settings": {
     "admin-settings": "Administratorindstillinger",
@@ -966,7 +971,6 @@
     "please-enter-your-email-and-password": "Indtast venligst dit brugernavn og adgangskode",
     "invalid-credentials": "Ugyldige legitimationsoplysninger",
     "account-locked-please-try-again-later": "Konto låst. Prøv igen senere",
-    "user-favorites": "Brugerfavoritter",
     "password-strength-values": {
       "weak": "Svag",
       "good": "God",

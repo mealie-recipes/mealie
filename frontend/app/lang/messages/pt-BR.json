@@ -98,6 +98,7 @@
     "new": "Novo",
     "never": "Nunca",
     "no": "Não",
+    "paste": "Paste",
     "plural-name": "Nome Plural",
     "print": "Imprimir",
     "print-preferences": "Preferências de impressão",
@@ -142,6 +143,7 @@
     "date": "Data",
     "id": "Id",
     "owner": "Dono",
+    "owners": "Owners",
     "change-owner": "Alterar Dono",
     "date-added": "Data de inclusão",
     "none": "Nenhum",
@@ -734,6 +736,10 @@
     "not-linked-ingredients": "Ingredientes adicionais",
     "upload-images": "Carregar imagens",
     "upload-more-images": "Carregar mais imagens",
+    "paste-no-image-found": "No image found on the clipboard. Copy an image or take a screenshot, then paste again.",
+    "clipboard-unavailable": "Can't read the clipboard. Allow clipboard access for this site, or paste with the keyboard.",
+    "paste-image-title": "Use This Image?",
+    "paste-image-description": "The pasted image will replace this recipe's current image.",
     "set-as-cover-image": "Definir como imagem de capa da receita",
     "cover-image": "Imagem de capa",
     "include-linked-recipes": "Incluir Receita Linkada",
@@ -761,17 +767,16 @@
     "almost-ready-to-make": "Quase Pronto Para Fazer"
   },
   "search": {
-    "has-any": "Tem alguma",
-    "has-all": "Tem todos",
     "clear-selection": "Limpar Seleção",
     "results": "Resultados",
     "search": "Pesquisar",
     "search-placeholder": "Pesquisar...",
     "search-hint": "Pressione '/'",
     "advanced": "Avançado",
-    "auto-search": "Pesquisa automática",
     "no-results": "Nenhum resultado encontrado",
-    "type-to-search": "Digite para pesquisar..."
+    "type-to-search": "Digite para pesquisar...",
+    "add-filter": "Add Filter",
+    "custom-filter": "Custom Filter"
   },
   "settings": {
     "admin-settings": "Configurações de administrador",
@@ -966,7 +971,6 @@
     "please-enter-your-email-and-password": "Por favor, digite seu e-mail e senha",
     "invalid-credentials": "Credenciais inválidas",
     "account-locked-please-try-again-later": "Conta bloqueada. Por favor, tente novamente mais tarde",
-    "user-favorites": "Favoritos do usuário",
     "password-strength-values": {
       "weak": "Fraca",
       "good": "Boa",

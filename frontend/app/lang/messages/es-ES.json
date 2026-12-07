@@ -98,6 +98,7 @@
     "new": "Nuevo",
     "never": "Nunca",
     "no": "No",
+    "paste": "Paste",
     "plural-name": "Nombre en plural",
     "print": "Imprimir",
     "print-preferences": "Preferencias de impresión",
@@ -142,6 +143,7 @@
     "date": "Fecha",
     "id": "Id",
     "owner": "Propietario",
+    "owners": "Owners",
     "change-owner": "Cambiar dueño",
     "date-added": "Fecha creación",
     "none": "Nada",
@@ -734,6 +736,10 @@
     "not-linked-ingredients": "Ingredientes adicionales",
     "upload-images": "Subir imágenes",
     "upload-more-images": "Subir más imágenes",
+    "paste-no-image-found": "No image found on the clipboard. Copy an image or take a screenshot, then paste again.",
+    "clipboard-unavailable": "Can't read the clipboard. Allow clipboard access for this site, or paste with the keyboard.",
+    "paste-image-title": "Use This Image?",
+    "paste-image-description": "The pasted image will replace this recipe's current image.",
     "set-as-cover-image": "Establecer como imagen de portada de receta",
     "cover-image": "Imagen de portada",
     "include-linked-recipes": "Incluye recetas vinculadas",
@@ -761,17 +767,16 @@
     "almost-ready-to-make": "Casi listo para hacer"
   },
   "search": {
-    "has-any": "Tiene alguna",
-    "has-all": "Tiene todo",
     "clear-selection": "Borrar selección",
     "results": "Resultados",
     "search": "Buscar",
     "search-placeholder": "Buscar...",
     "search-hint": "Presione '/'",
     "advanced": "Avanzado",
-    "auto-search": "Búsqueda automática",
     "no-results": "No se encontraron resultados",
-    "type-to-search": "Escribe para buscar..."
+    "type-to-search": "Escribe para buscar...",
+    "add-filter": "Add Filter",
+    "custom-filter": "Custom Filter"
   },
   "settings": {
     "admin-settings": "Opciones del adminstrador",
@@ -966,7 +971,6 @@
     "please-enter-your-email-and-password": "Por favor, introduzca su nombre de usuario y contraseña",
     "invalid-credentials": "Credenciales inválidas",
     "account-locked-please-try-again-later": "Cuenta bloqueada. Por favor, inténtalo de nuevo más tarde",
-    "user-favorites": "Favoritos del usuario",
     "password-strength-values": {
       "weak": "Débil",
       "good": "Buena",

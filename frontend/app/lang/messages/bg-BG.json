@@ -98,6 +98,7 @@
     "new": "Добавяне",
     "never": "няма данни",
     "no": "Не",
+    "paste": "Paste",
     "plural-name": "Име в множествено число",
     "print": "Отпечатване",
     "print-preferences": "Настройки на печата",
@@ -142,6 +143,7 @@
     "date": "Дата",
     "id": "Идентификатор",
     "owner": "Собственик",
+    "owners": "Owners",
     "change-owner": "Промени собственика",
     "date-added": "Дата на добавяне",
     "none": "Няма",
@@ -734,6 +736,10 @@
     "not-linked-ingredients": "Допълнителни съставки",
     "upload-images": "Качване на изображения",
     "upload-more-images": "Качете още изображения",
+    "paste-no-image-found": "No image found on the clipboard. Copy an image or take a screenshot, then paste again.",
+    "clipboard-unavailable": "Can't read the clipboard. Allow clipboard access for this site, or paste with the keyboard.",
+    "paste-image-title": "Use This Image?",
+    "paste-image-description": "The pasted image will replace this recipe's current image.",
     "set-as-cover-image": "Задай като изображение на корицата на рецептата",
     "cover-image": "Изображение на корицата",
     "include-linked-recipes": "Влючване на свързаните рецепти",
@@ -761,17 +767,16 @@
     "almost-ready-to-make": "Почти готови за приготвяне"
   },
   "search": {
-    "has-any": "Има някое",
-    "has-all": "Има всички",
     "clear-selection": "Изчистване на избора",
     "results": "Резултати",
     "search": "Търсене",
     "search-placeholder": "Търсене...",
     "search-hint": "Натисни '/'",
     "advanced": "Разширени",
-    "auto-search": "Автоматично търсене",
     "no-results": "Не са намерени резултати",
-    "type-to-search": "Въведете текст за търсене..."
+    "type-to-search": "Въведете текст за търсене...",
+    "add-filter": "Add Filter",
+    "custom-filter": "Custom Filter"
   },
   "settings": {
     "admin-settings": "Системни настройки",
@@ -966,7 +971,6 @@
     "please-enter-your-email-and-password": "Моля, въведете вашият имейл и парола",
     "invalid-credentials": "Невалидни идентификационни данни",
     "account-locked-please-try-again-later": "Акаунтът е заключен. Моля, опитайте отново по-късно",
-    "user-favorites": "Любими на потребителя",
     "password-strength-values": {
       "weak": "Слаба",
       "good": "Добра",

@@ -98,6 +98,7 @@
     "new": "جديد",
     "never": "أبداً",
     "no": "لا",
+    "paste": "Paste",
     "plural-name": "إسم المعدود",
     "print": "طباعة",
     "print-preferences": "إعدادات الطباعة",
@@ -142,6 +143,7 @@
     "date": "التاريخ",
     "id": "المعرف",
     "owner": "المالك",
+    "owners": "Owners",
     "change-owner": "تغير المالك",
     "date-added": "تاريخ الإضافة",
     "none": "لا شيء",
@@ -734,6 +736,10 @@
     "not-linked-ingredients": "مكونات إضافية",
     "upload-images": "رفع الصور",
     "upload-more-images": "رفع المزيد من الصور",
+    "paste-no-image-found": "No image found on the clipboard. Copy an image or take a screenshot, then paste again.",
+    "clipboard-unavailable": "Can't read the clipboard. Allow clipboard access for this site, or paste with the keyboard.",
+    "paste-image-title": "Use This Image?",
+    "paste-image-description": "The pasted image will replace this recipe's current image.",
     "set-as-cover-image": "تعيين كصورة غلاف الوصفة",
     "cover-image": "صورة الغلاف",
     "include-linked-recipes": "أضف وصفات مرتبطة",
@@ -761,17 +767,16 @@
     "almost-ready-to-make": "شبه جَاهِز للتحضير"
   },
   "search": {
-    "has-any": "لديه أي",
-    "has-all": "لديه كل",
     "clear-selection": "حذف الاختيار",
     "results": "النتائج",
     "search": "بحث",
     "search-placeholder": "بحث..",
     "search-hint": "اضغط '/'",
     "advanced": "الإعدادات المتقدمة",
-    "auto-search": "البحث التلقائي",
     "no-results": "لم يتم العثور على نتائج",
-    "type-to-search": "اكتب للبحث ..."
+    "type-to-search": "اكتب للبحث ...",
+    "add-filter": "Add Filter",
+    "custom-filter": "Custom Filter"
   },
   "settings": {
     "admin-settings": "إعدادات المشرف",
@@ -966,7 +971,6 @@
     "please-enter-your-email-and-password": "يرجى إدخال البريد الإلكتروني وكلمة المرور",
     "invalid-credentials": "البيانات غير صحيحة",
     "account-locked-please-try-again-later": "الحساب مقفل. الرجاء المحاولة مرة أخرى لاحقاً",
-    "user-favorites": "تفضيلات المستخدم",
     "password-strength-values": {
       "weak": "ضعيفة",
       "good": "جيدة",

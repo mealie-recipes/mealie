@@ -155,5 +155,29 @@
         "plural_name": "kviste",
         "description": "",
         "abbreviation": ""
+    },
+    "slice": {
+        "name": "skive",
+        "plural_name": "skiver",
+        "description": "",
+        "abbreviation": ""
+    },
+    "stalk": {
+        "name": "stængel",
+        "plural_name": "stængler",
+        "description": "",
+        "abbreviation": ""
+    },
+    "sheet": {
+        "name": "ark",
+        "plural_name": "ark",
+        "description": "",
+        "abbreviation": ""
+    },
+    "drop": {
+        "name": "dråbe",
+        "plural_name": "dråber",
+        "description": "",
+        "abbreviation": ""
     }
 }

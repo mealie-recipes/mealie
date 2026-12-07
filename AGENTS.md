@@ -206,6 +206,7 @@ Read `CONTRIBUTING.md` first. Its "Writing Style" section sets the rules for PR 
 - Are complex operations documented with clear comments?
 - Do component names follow the strict naming conventions (Domain/Global/Layout/Page prefixes)?
 - Are composables used for shared frontend logic instead of duplication?
+- Does every feature and piece of information work without hover? Tooltips and hover-only controls can supplement the UI but must never be the only way to reach something (see "Tooltips and Hover" in `CONTRIBUTING.md`).
 
 **Translations:**
 - Were only `en-US` locale files modified for new translation strings?

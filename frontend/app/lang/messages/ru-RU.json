@@ -98,6 +98,7 @@
     "new": "Новый",
     "never": "Никогда",
     "no": "Нет",
+    "paste": "Paste",
     "plural-name": "Название в мн. ч",
     "print": "Печать",
     "print-preferences": "Настройки печати",
@@ -142,6 +143,7 @@
     "date": "Дата",
     "id": "Id",
     "owner": "Владелец",
+    "owners": "Owners",
     "change-owner": "Сменить владельца",
     "date-added": "Дата добавления",
     "none": "Ничего",
@@ -734,6 +736,10 @@
     "not-linked-ingredients": "Дополнительные ингредиенты",
     "upload-images": "Загрузить изображения",
     "upload-more-images": "Загрузить больше изображений",
+    "paste-no-image-found": "No image found on the clipboard. Copy an image or take a screenshot, then paste again.",
+    "clipboard-unavailable": "Can't read the clipboard. Allow clipboard access for this site, or paste with the keyboard.",
+    "paste-image-title": "Use This Image?",
+    "paste-image-description": "The pasted image will replace this recipe's current image.",
     "set-as-cover-image": "Установить как обложку рецепта",
     "cover-image": "Обложка",
     "include-linked-recipes": "Включить привязанные рецепты",
@@ -761,17 +767,16 @@
     "almost-ready-to-make": "Почти готово к приготовлению"
   },
   "search": {
-    "has-any": "Включает любое",
-    "has-all": "Включает все",
     "clear-selection": "Снять выделение",
     "results": "Результаты",
     "search": "Поиск",
     "search-placeholder": "Поиск...",
     "search-hint": "Нажмите '/'",
     "advanced": "Дополнительно",
-    "auto-search": "Авто поиск",
     "no-results": "Ничего не найдено",
-    "type-to-search": "Начните печатать для поиска..."
+    "type-to-search": "Начните печатать для поиска...",
+    "add-filter": "Add Filter",
+    "custom-filter": "Custom Filter"
   },
   "settings": {
     "admin-settings": "Настройки администратора",
@@ -966,7 +971,6 @@
     "please-enter-your-email-and-password": "Пожалуйста, введите почту и пароль",
     "invalid-credentials": "Неправильные учётные данные",
     "account-locked-please-try-again-later": "Учетная запись заблокирована. Пожалуйста, повторите попытку позже",
-    "user-favorites": "Избранное пользователя",
     "password-strength-values": {
       "weak": "Слабый",
       "good": "Хороший",

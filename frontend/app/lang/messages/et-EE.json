@@ -98,6 +98,7 @@
     "new": "Uus",
     "never": "Mitte kunagi",
     "no": "Ei",
+    "paste": "Paste",
     "plural-name": "Nimi mitmuses",
     "print": "Prindi",
     "print-preferences": "Printimise eelistused",
@@ -142,6 +143,7 @@
     "date": "Kuupäev",
     "id": "ID",
     "owner": "Omanik",
+    "owners": "Owners",
     "change-owner": "Muuda omanikku",
     "date-added": "Kuupäev lisatud",
     "none": "Puudub",
@@ -734,6 +736,10 @@
     "not-linked-ingredients": "Lisa-koostisosad",
     "upload-images": "Lae üles pilte",
     "upload-more-images": "Lae üles veel pilte",
+    "paste-no-image-found": "No image found on the clipboard. Copy an image or take a screenshot, then paste again.",
+    "clipboard-unavailable": "Can't read the clipboard. Allow clipboard access for this site, or paste with the keyboard.",
+    "paste-image-title": "Use This Image?",
+    "paste-image-description": "The pasted image will replace this recipe's current image.",
     "set-as-cover-image": "Määra retsepti kaanepildiks",
     "cover-image": "Kaanepilt",
     "include-linked-recipes": "Arva kaasa viidatud retseptid",
@@ -761,17 +767,16 @@
     "almost-ready-to-make": "Peaaegu valmistamiseks valmis"
   },
   "search": {
-    "has-any": "Hõlmab ühtegi",
-    "has-all": "Hõlmab kõiki",
     "clear-selection": "Tühjenda valik",
     "results": "Tulemused",
     "search": "Otsing",
     "search-placeholder": "Otsi ...",
     "search-hint": "Vajuta \"/\"",
     "advanced": "Lisavalikud",
-    "auto-search": "Automaatotsing",
     "no-results": "Tulemusi ei leitud",
-    "type-to-search": "Tippige otsimiseks..."
+    "type-to-search": "Tippige otsimiseks...",
+    "add-filter": "Add Filter",
+    "custom-filter": "Custom Filter"
   },
   "settings": {
     "admin-settings": "Administraatori sätted",
@@ -966,7 +971,6 @@
     "please-enter-your-email-and-password": "Palun sisesta oma email ja salasõna",
     "invalid-credentials": "Valed kasutajaandmed",
     "account-locked-please-try-again-later": "Kasutaja lukustatud. Palun proovi hiljem uuesti",
-    "user-favorites": "Kasutaja lemmikud",
     "password-strength-values": {
       "weak": "Nõrk",
       "good": "Hea",

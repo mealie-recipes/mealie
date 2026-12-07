@@ -98,6 +98,7 @@
     "new": "Naujas",
     "never": "Niekada",
     "no": "Ne",
+    "paste": "Paste",
     "plural-name": "Daugiskaitos pavadinimas",
     "print": "Spausdinti",
     "print-preferences": "Spausdinimo nustatymai",
@@ -142,6 +143,7 @@
     "date": "Data",
     "id": "Id",
     "owner": "Savininkas",
+    "owners": "Owners",
     "change-owner": "Keisti savininką",
     "date-added": "Įkėlimo data",
     "none": "Nėra",
@@ -734,6 +736,10 @@
     "not-linked-ingredients": "Papildomi ingredientai",
     "upload-images": "Įkelti vaizdus",
     "upload-more-images": "Įkelti daugiau vaizdų",
+    "paste-no-image-found": "No image found on the clipboard. Copy an image or take a screenshot, then paste again.",
+    "clipboard-unavailable": "Can't read the clipboard. Allow clipboard access for this site, or paste with the keyboard.",
+    "paste-image-title": "Use This Image?",
+    "paste-image-description": "The pasted image will replace this recipe's current image.",
     "set-as-cover-image": "Nustatyti kaip recepto viršelio vaizdą",
     "cover-image": "Viršelio vaizdas",
     "include-linked-recipes": "Įtraukti susietus receptus",
@@ -761,17 +767,16 @@
     "almost-ready-to-make": "Almost Ready to Make"
   },
   "search": {
-    "has-any": "Bet kuris",
-    "has-all": "Visi",
     "clear-selection": "Clear Selection",
     "results": "Rezultatai",
     "search": "Ieškoti",
     "search-placeholder": "Paieška...",
     "search-hint": "Paspauskite '/'",
     "advanced": "Išplėstinė paieška",
-    "auto-search": "Automatinė paieška",
     "no-results": "No results found",
-    "type-to-search": "Type to search..."
+    "type-to-search": "Type to search...",
+    "add-filter": "Add Filter",
+    "custom-filter": "Custom Filter"
   },
   "settings": {
     "admin-settings": "Administratoriaus nustatymai",
@@ -966,7 +971,6 @@
     "please-enter-your-email-and-password": "Prašome įvesti savo el. paštą ir slaptažodį",
     "invalid-credentials": "Neteisingi prisijungimo duomenys",
     "account-locked-please-try-again-later": "Paskyra užrakinta. Prašome bandyti vėliau",
-    "user-favorites": "Naudotojo mėgstami receptai",
     "password-strength-values": {
       "weak": "Silpnas",
       "good": "Geras",

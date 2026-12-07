@@ -98,6 +98,7 @@
     "new": "新",
     "never": "なし",
     "no": "いいえ",
+    "paste": "Paste",
     "plural-name": "複数の名前",
     "print": "印刷",
     "print-preferences": "印刷設定",
@@ -142,6 +143,7 @@
     "date": "日付",
     "id": "Id",
     "owner": "所有者",
+    "owners": "Owners",
     "change-owner": "所有者の変更",
     "date-added": "追加日",
     "none": "なし",
@@ -734,6 +736,10 @@
     "not-linked-ingredients": "追加の材料",
     "upload-images": "画像のアップロード",
     "upload-more-images": "Upload more images",
+    "paste-no-image-found": "No image found on the clipboard. Copy an image or take a screenshot, then paste again.",
+    "clipboard-unavailable": "Can't read the clipboard. Allow clipboard access for this site, or paste with the keyboard.",
+    "paste-image-title": "Use This Image?",
+    "paste-image-description": "The pasted image will replace this recipe's current image.",
     "set-as-cover-image": "Set as recipe cover image",
     "cover-image": "カバー画像",
     "include-linked-recipes": "リンクされたレシピを含める",
@@ -761,17 +767,16 @@
     "almost-ready-to-make": "ほぼ準備完了"
   },
   "search": {
-    "has-any": "いずれかの",
-    "has-all": "すべての",
     "clear-selection": "選択を解除",
     "results": "検索結果",
     "search": "検索",
     "search-placeholder": "検索...",
     "search-hint": "'/' を押す",
     "advanced": "詳細",
-    "auto-search": "自動検索",
     "no-results": "結果は見つかりませんでした。",
-    "type-to-search": "Type to search..."
+    "type-to-search": "Type to search...",
+    "add-filter": "Add Filter",
+    "custom-filter": "Custom Filter"
   },
   "settings": {
     "admin-settings": "管理設定",
@@ -966,7 +971,6 @@
     "please-enter-your-email-and-password": "メールアドレスとパスワードを入力してください",
     "invalid-credentials": "無効な資格情報",
     "account-locked-please-try-again-later": "アカウントがロックされています。後でもう一度試してください。",
-    "user-favorites": "ユーザーのお気に入り",
     "password-strength-values": {
       "weak": "弱い",
       "good": "良い",
