@@ -4,6 +4,7 @@ Integration tests for AI provider CRUD, settings, permissions, and API key secur
 
 from uuid import uuid4
 
+import pytest
 from fastapi.testclient import TestClient
 
 from mealie.schema.group.ai_providers import (
@@ -58,6 +59,13 @@ def test_create_provider(api_client: TestClient, unique_user: TestUser):
     assert "id" in provider
 
     api_client.delete(api_routes.groups_ai_providers_providers_provider_id(provider["id"]), headers=unique_user.token)
+
+
+@pytest.mark.parametrize("key", ["model", "messages", "response_format", "stream"])
+def test_create_provider_rejects_reserved_body_params(api_client: TestClient, unique_user: TestUser, key: str):
+    data = {"name": random_string(), "model": "gpt-4o", "apiKey": "test-key", "requestBodyParams": {key: "x"}}
+    response = api_client.post(api_routes.groups_ai_providers_providers, json=data, headers=unique_user.token)
+    assert response.status_code == 422
 
 
 def test_get_provider(api_client: TestClient, unique_user: TestUser):

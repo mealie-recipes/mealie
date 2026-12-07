@@ -21,6 +21,9 @@ from mealie.schema._mealie.mealie_model import MealieOutModel
 REDACTED_VALUE = "********"
 """Stands in for header and param values in API responses. Clients send it back to mean "keep the stored value"."""
 
+RESERVED_BODY_PARAMS = frozenset({"model", "messages", "response_format", "stream"})
+"""Body fields that Mealie sets for each chat request. A body parameter must not replace them."""
+
 
 class AIProviderCreate(MealieModel):
     name: str
@@ -48,6 +51,13 @@ class AIProviderCreate(MealieModel):
     def validate_non_negative_number(cls, val: int, info: ValidationInfo) -> int:
         if val < 0:
             raise ValueError(f"{info.field_name} cannot be less than zero")
+
+        return val
+
+    @field_validator("request_body_params")
+    def validate_body_params_not_reserved(cls, val: dict[str, str]) -> dict[str, str]:
+        if reserved := sorted(RESERVED_BODY_PARAMS.intersection(val)):
+            raise ValueError(f"Mealie sets these body parameters itself: {', '.join(reserved)}")
 
         return val
 
