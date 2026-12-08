@@ -14,7 +14,7 @@ dependencies = [
     "apprise==2.3.0",
     "bcrypt==5.1.0",
     "extruct==0.18.0",
-    "fastapi==0.165.0",
+    "fastapi==0.165.1",
     "httpx==0.29.0",
     "lxml==6.2.1",
     "orjson==3.13.0",
