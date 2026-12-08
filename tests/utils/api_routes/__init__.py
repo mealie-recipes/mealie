@@ -602,6 +602,11 @@ def recipes_slug_image(slug):
     return f"{prefix}/recipes/{slug}/image"
 
 
+def recipes_slug_ingredients(slug):
+    """`/api/recipes/{slug}/ingredients`"""
+    return f"{prefix}/recipes/{slug}/ingredients"
+
+
 def recipes_slug_last_made(slug):
     """`/api/recipes/{slug}/last-made`"""
     return f"{prefix}/recipes/{slug}/last-made"
