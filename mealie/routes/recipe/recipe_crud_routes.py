@@ -130,6 +130,8 @@ def asset_name_from_url(url: str) -> str:
     # extensionless URL, or one whose filename is entirely non-ASCII) needs a fallback.
     return stem if slugify(stem) else "image"
 
+# Keeps a strong reference to running stream tasks, so the event loop cannot drop them mid-import.
+_stream_tasks: set[asyncio.Task[None]] = set()
 
 router = UserAPIRouter(prefix="/recipes", route_class=MealieCrudRoute)
 
@@ -322,6 +324,11 @@ class RecipeController(BaseRecipeController):
 
         queue: asyncio.Queue[ServerSentEvent | None] = asyncio.Queue()
 
+        # Request background tasks run only when the response completes. A client disconnect
+        # cancels the response, but not the creation task, so the creation task sends its own events.
+        events = BackgroundTasks()
+        self.event_bus.bg = events
+
         async def on_progress(message: str) -> None:
             await queue.put(
                 ServerSentEvent(
@@ -350,7 +357,15 @@ class RecipeController(BaseRecipeController):
             finally:
                 await queue.put(None)
 
-        asyncio.create_task(run())
+            
+            try:
+                await events()
+            except Exception:
+                self.logger.exception("Error in sending recipe creation events")
+
+        task = asyncio.create_task(run())
+        _stream_tasks.add(task)
+        task.add_done_callback(_stream_tasks.discard)
         while (event := await queue.get()) is not None:
             yield event
 
