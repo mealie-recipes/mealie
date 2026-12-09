@@ -142,6 +142,8 @@ async def resolve_transcription(
     Resolves a video's transcript, preferring one that's already known, then its subtitles,
     and falling back to transcribing the audio with AI. `before_transcribe` is awaited only
     if that fallback is needed.
+
+    Returns an empty string when the audio has no speech, such as a video with only music.
     """
 
     if video_data["transcription"]:
@@ -161,6 +163,7 @@ async def resolve_transcription(
         raise exceptions.OpenAIServiceError(f"Failed to transcribe audio: {e}") from e
 
     if not transcript:
-        raise exceptions.OpenAIServiceError("No transcription returned from OpenAI")
+        logger.warning("The audio transcription is empty")
+        return ""
 
     return transcript
