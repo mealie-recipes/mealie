@@ -14,7 +14,7 @@ import sqlalchemy as sa
 from fastapi import UploadFile
 
 from mealie.core import exceptions
-from mealie.lang.providers import Translator
+from mealie.lang.providers import Translator, get_all_translations
 from mealie.pkgs import cache
 from mealie.pkgs.archive import ArchiveBudget
 from mealie.repos.all_repositories import get_repositories
@@ -33,8 +33,14 @@ from mealie.schema.recipe.recipe_ingredient import (
 from mealie.schema.recipe.recipe_organizers import ToolSave
 from mealie.schema.recipe.recipe_settings import RecipeSettings
 from mealie.schema.recipe.recipe_step import RecipeStep
-from mealie.schema.recipe.recipe_timeline_events import RecipeTimelineEventCreate, TimelineEventType
+from mealie.schema.recipe.recipe_timeline_events import (
+    RECIPE_MADE_EVENT_SUBJECT,
+    RECIPE_USER_MADE_EVENT_SUBJECT,
+    RecipeTimelineEventCreate,
+    TimelineEventType,
+)
 from mealie.schema.recipe.request_helpers import RecipeDuplicate
+from mealie.schema.response.pagination import PaginationQuery
 from mealie.schema.user.user import PrivateUser, UserRatingSave
 from mealie.services._base_service import BaseService
 from mealie.services.household_services.household_service import HouseholdService
@@ -50,6 +56,21 @@ MAX_RECIPE_ZIP_SIZE = 100 * 1024**2
 MAX_RECIPE_ZIP_ENTRIES = 100
 
 RECIPE_CREATED_EVENT_SUBJECT = "recipe.recipe-created"
+
+
+def is_made_event_subject(subject: str) -> bool:
+    if subject.startswith(RECIPE_MADE_EVENT_SUBJECT):
+        return True
+    if subject.startswith(RECIPE_USER_MADE_EVENT_SUBJECT):
+        return True
+
+    for translation in get_all_translations("recipe.user-made-this").values():
+        prefix, separator, suffix = translation.partition("{name}")
+
+        if separator and subject.startswith(prefix) and subject.endswith(suffix):
+            return True
+
+    return False
 
 
 class RecipeServiceBase(BaseService):
@@ -824,6 +845,37 @@ class RecipeService(RecipeServiceBase):
         household_service.set_household_recipe(slug_or_id, HouseholdRecipeUpdate(last_made=timestamp))
 
         return self.get_one(slug_or_id)
+
+    def recalculate_last_made(self, recipe_id: UUID) -> RecipeOut:
+        events = self.repos.recipe_timeline_events.page_all(
+            PaginationQuery(
+                page=1,
+                per_page=-1,
+                query_filter=f'recipe_id = "{recipe_id}"',
+            )
+        ).items
+
+        made_events = [
+            event for event in events if is_made_event_subject(event.subject) and event.timestamp is not None
+        ]
+
+        latest_timestamp = max(
+            (event.timestamp for event in made_events),
+            default=None,
+        )
+
+        household_service = HouseholdService(
+            self.user.group_id,
+            self.user.household_id,
+            self.repos,
+        )
+
+        household_service.set_household_recipe(
+            recipe_id,
+            HouseholdRecipeUpdate(last_made=latest_timestamp),
+        )
+
+        return self.get_one(recipe_id)
 
     def delete_one(self, slug_or_id: str | UUID) -> RecipeOut:
         recipe = self.get_one(slug_or_id)

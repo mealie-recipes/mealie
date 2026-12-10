@@ -7,6 +7,7 @@ from fastapi.testclient import TestClient
 from mealie.lang.providers import get_all_translations
 from mealie.schema.recipe.recipe import RecipeDraft, RecipeOut
 from mealie.schema.recipe.recipe_timeline_events import (
+    RECIPE_USER_MADE_EVENT_SUBJECT,
     RecipeTimelineEventOut,
     RecipeTimelineEventPagination,
     TimelineEventImage,
@@ -565,3 +566,67 @@ def test_admin_can_modify_and_delete_other_users_timeline_event(
     assert response.json()["subject"] == new_subject
 
     assert api_client.delete(item_url, headers=unique_admin.token).status_code == 200
+
+
+def test_delete_made_event_recalculates_last_made(
+    api_client: TestClient,
+    unique_user: TestUser,
+    recipes: list[RecipeOut],
+):
+    recipe = recipes[0]
+
+    older_timestamp = datetime.now(UTC) - timedelta(days=2)
+    latest_timestamp = datetime.now(UTC) - timedelta(days=1)
+
+    event_ids = []
+
+    for timestamp in (older_timestamp, latest_timestamp):
+        response = api_client.post(
+            api_routes.recipes_timeline_events,
+            json={
+                "recipe_id": str(recipe.id),
+                "subject": f"{RECIPE_USER_MADE_EVENT_SUBJECT}|Alice",
+                "event_type": TimelineEventType.comment.value,
+                "timestamp": timestamp.isoformat(),
+            },
+            headers=unique_user.token,
+        )
+
+        assert response.status_code == 201
+        event = RecipeTimelineEventOut.model_validate(response.json())
+        event_ids.append(event.id)
+
+    response = api_client.patch(
+        api_routes.recipes_slug_last_made(recipe.slug),
+        json={"timestamp": latest_timestamp.isoformat()},
+        headers=unique_user.token,
+    )
+    assert response.status_code == 200
+
+    response = api_client.delete(
+        api_routes.recipes_timeline_events_item_id(event_ids[1]),
+        headers=unique_user.token,
+    )
+    assert response.status_code == 200
+
+    response = api_client.get(
+        api_routes.households_self_recipes_recipe_slug(recipe.slug),
+        headers=unique_user.token,
+    )
+
+    assert response.status_code == 200
+    assert datetime.fromisoformat(response.json()["lastMade"].replace("Z", "+00:00")) == older_timestamp
+
+    response = api_client.delete(
+        api_routes.recipes_timeline_events_item_id(event_ids[0]),
+        headers=unique_user.token,
+    )
+    assert response.status_code == 200
+
+    response = api_client.get(
+        api_routes.households_self_recipes_recipe_slug(recipe.slug),
+        headers=unique_user.token,
+    )
+
+    assert response.status_code == 200
+    assert response.json()["lastMade"] is None
