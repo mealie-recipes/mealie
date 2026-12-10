@@ -18,7 +18,10 @@
         />
       </div>
       <div class="search-row">
-        <RecipeExplorerPageSearchFilters />
+        <QueryFilterChips
+          v-model:fields="filterFields"
+          :field-defs="fieldDefs"
+        />
         <!-- Sort Options -->
         <v-menu
           offset-y
@@ -74,68 +77,29 @@
           </v-card>
         </v-menu>
 
-        <!-- Settings -->
-        <v-menu
-          offset-y
-          bottom
-          start
-          nudge-bottom="3"
-          :close-on-content-click="false"
-        >
-          <template #activator="{ props }">
-            <v-btn
-              size="small"
-              color="accent"
-              dark
-              v-bind="props"
-            >
-              <v-icon size="small">
-                {{ $globals.icons.cog }}
-              </v-icon>
-            </v-btn>
-          </template>
-          <v-card>
-            <v-card-text>
-              <v-switch
-                v-model="state.auto"
-                :label="$t('search.auto-search')"
-                single-line
-                color="primary"
-              />
-              <v-switch
-                v-if="canSearchSemantically"
-                v-model="state.semantic"
-                :label="$t('search.semantic-search')"
-                :hint="$t('search.semantic-search-hint')"
-                persistent-hint
-                class="mb-4"
-                color="primary"
-              />
-              <v-btn
-                block
-                color="primary"
-                @click="reset"
-              >
-                {{ $t("general.reset") }}
-              </v-btn>
-            </v-card-text>
-          </v-card>
-        </v-menu>
-      </div>
-      <div
-        v-if="!state.auto"
-        class="search-button-container"
-      >
         <v-btn
-          size="x-large"
-          color="primary"
-          type="submit"
-          block
+          v-if="canSearchSemantically"
+          size="small"
+          :color="state.semantic ? 'primary' : 'accent'"
+          :title="$t('search.semantic-search-hint')"
+          :aria-pressed="state.semantic"
+          @click="state.semantic = !state.semantic"
+        >
+          <v-icon :start="!$vuetify.display.xs">
+            {{ $globals.icons.autoFix }}
+          </v-icon>
+          {{ $vuetify.display.xs ? null : $t("search.semantic-search") }}
+        </v-btn>
+
+        <v-btn
+          size="small"
+          color="accent"
+          @click="reset"
         >
           <v-icon start>
-            {{ $globals.icons.search }}
+            {{ $globals.icons.refresh }}
           </v-icon>
-          {{ $t("search.search") }}
+          {{ $t("general.reset") }}
         </v-btn>
       </div>
     </form>
@@ -143,7 +107,7 @@
 </template>
 
 <script setup lang="ts">
-import RecipeExplorerPageSearchFilters from "./RecipeExplorerPageSearchFilters.vue";
+import QueryFilterChips from "~/components/Domain/QueryFilterChips.vue";
 import { useRecipeExplorerSearch, clearRecipeExplorerSearchState } from "~/composables/use-recipe-explorer-search";
 
 const emit = defineEmits<{
@@ -161,6 +125,8 @@ const groupSlug = computed(() => route.params.groupSlug as string || auth.user.v
 
 const {
   state,
+  fieldDefs,
+  filterFields,
   passedQueryWithSeed,
   canSearchSemantically,
   search,
@@ -263,10 +229,5 @@ async function setRandomOrderByWrapper() {
 
 .search-box {
   width: 950px;
-}
-
-.search-button-container {
-  margin: 3rem auto 0 auto;
-  max-width: 500px;
 }
 </style>

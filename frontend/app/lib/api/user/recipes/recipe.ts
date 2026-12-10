@@ -76,16 +76,9 @@ export type RecipeSearchQuery = {
   households?: string[];
 
   categories?: string[];
-  requireAllCategories?: boolean;
-
   tags?: string[];
-  requireAllTags?: boolean;
-
   tools?: string[];
-  requireAllTools?: boolean;
-
   foods?: string[];
-  requireAllFoods?: boolean;
 
   page?: number;
   perPage?: number;
@@ -252,6 +245,7 @@ export class RecipeAPI extends BaseCRUDAPI<RecipeCreate, RecipeOut, RecipeDraft,
       content?: string | null;
       url?: string | null;
       images?: (Blob | File)[];
+      documents?: File[];
       translateLanguage?: string | null;
       createNewOrganizers?: boolean;
     },
@@ -265,6 +259,9 @@ export class RecipeAPI extends BaseCRUDAPI<RecipeCreate, RecipeOut, RecipeDraft,
     if (payload.url) {
       formData.append("url", payload.url);
     }
+    (payload.documents || []).forEach((document) => {
+      formData.append("documents", document, document.name);
+    });
     if (payload.translateLanguage) {
       formData.append("translateLanguage", payload.translateLanguage);
     }
@@ -298,7 +295,7 @@ export class RecipeAPI extends BaseCRUDAPI<RecipeCreate, RecipeOut, RecipeDraft,
     return await this.requests.patch<RecipeOut[], Partial<RecipeDraft>[]>(routes.recipesBase, payload);
   }
 
-  async updateLastMade(recipeSlug: string, timestamp: string) {
+  async updateLastMade(recipeSlug: string, timestamp: string | null) {
     return await this.requests.patch<RecipeOut, RecipeLastMade>(routes.recipesSlugLastMade(recipeSlug), { timestamp });
   }
 

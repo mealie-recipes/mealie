@@ -5,15 +5,18 @@ from gzip import GzipFile
 from io import BytesIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from uuid import UUID
 from zipfile import ZipFile
 
 import pytest
 from fastapi.testclient import TestClient
+from slugify import slugify
 
 from mealie.schema.group.group_migration import SupportedMigrations
 from mealie.schema.recipe.recipe import RecipeOut
 from mealie.schema.recipe.recipe_organizers import ToolSave
 from mealie.schema.reports.reports import ReportEntryOut
+from mealie.services.migrations import _migration_base
 from mealie.services.migrations.utils import migration_helpers
 from tests import data as test_data
 from tests.utils import api_routes
@@ -525,3 +528,62 @@ def test_cookn_reimport_attaches_image_to_renamed_duplicate(
     for slug in ("fresh-fruit-pizza", "fresh-fruit-pizza-1"):
         response = api_client.get(api_routes.recipes_slug(slug), headers=unique_user.token)
         assert RecipeOut.model_validate(assert_deserialize(response)).image
+
+
+@pytest.mark.parametrize(
+    ("typ", "archive", "slug"),
+    [
+        (SupportedMigrations.nextcloud, test_data.migrations_nextcloud, "air-fryer-shrimp"),
+        (SupportedMigrations.myrecipebox, test_data.migrations_myrecipebox, "beef-cheese-piroshki"),
+        (SupportedMigrations.plantoeat, test_data.migrations_plantoeat, "test-recipe"),
+    ],
+    ids=["nextcloud", "myrecipebox", "plantoeat"],
+)
+def test_reimport_attaches_image_to_renamed_duplicate(
+    api_client: TestClient,
+    unique_user_fn_scoped: TestUser,
+    monkeypatch: pytest.MonkeyPatch,
+    typ: SupportedMigrations,
+    archive: Path,
+    slug: str,
+) -> None:
+    """A second import renames duplicates, so an image can't be looked up by the slug the source name would get."""
+
+    async def fake_scrape_image(image_url: str, recipe_id: UUID) -> Path:
+        return Path("original.webp")
+
+    # some sources only contain image URLs, and tests must not download them
+    monkeypatch.setattr(_migration_base, "scrape_image", fake_scrape_image)
+
+    unique_user = unique_user_fn_scoped
+    for _ in range(2):
+        report = _run_migration(api_client, unique_user, typ, archive.read_bytes())
+        assert all(entry["success"] for entry in report["entries"])
+
+    for recipe_slug in (slug, f"{slug}-1"):
+        response = api_client.get(api_routes.recipes_slug(recipe_slug), headers=unique_user.token)
+        assert RecipeOut.model_validate(assert_deserialize(response)).image
+
+
+def test_mealie_alpha_reimport_copies_files_to_renamed_duplicate(
+    api_client: TestClient, unique_user_fn_scoped: TestUser
+) -> None:
+    unique_user = unique_user_fn_scoped
+    name = random_string()
+    slug = slugify(name)
+    recipe = {"name": name, "slug": slug, "tags": [], "categories": [], "extras": {}}
+    archive = _zip_bytes(
+        {
+            f"export/recipes/{slug}/{slug}.json": json.dumps(recipe),
+            f"export/recipes/{slug}/assets/note.txt": "kept",
+        }
+    )
+
+    for _ in range(2):
+        report = _run_migration(api_client, unique_user, SupportedMigrations.mealie_alpha, archive)
+        assert all(entry["success"] for entry in report["entries"])
+
+    for recipe_slug in (slug, f"{slug}-1"):
+        response = api_client.get(api_routes.recipes_slug(recipe_slug), headers=unique_user.token)
+        recipe_id = UUID(assert_deserialize(response)["id"])
+        assert (RecipeOut.directory_from_id(recipe_id) / "assets" / "note.txt").read_text() == "kept"

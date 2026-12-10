@@ -1,8 +1,8 @@
 """add embedding provider to ai_provider_settings
 
 Revision ID: fc74d6f87f5d
-Revises: 08880d089634
-Create Date: 2026-11-16 20:20:59.337297
+Revises: a136609cde0f
+Create Date: 2026-12-10 00:00:00.000000
 
 """
 
@@ -13,7 +13,7 @@ import mealie.db.migration_types
 
 # revision identifiers, used by Alembic.
 revision = "fc74d6f87f5d"
-down_revision: str | None = "08880d089634"
+down_revision: str | None = "a136609cde0f"
 branch_labels: str | tuple[str, ...] | None = None
 depends_on: str | tuple[str, ...] | None = None
 
