@@ -9,6 +9,7 @@ schema can't depend on it. It holds derived data only, so it is safe to drop at 
 from typing import NamedTuple
 
 import sqlalchemy as sa
+from sqlalchemy.dialects.postgresql.base import ischema_names
 from sqlalchemy.orm import Session
 
 from mealie.core.root_logger import get_logger
@@ -28,6 +29,10 @@ class Vector(sa.types.UserDefinedType):
     def get_col_spec(self, **_) -> str:
         return "vector"
 
+
+# Lets SQLAlchemy name the type when it reflects a database that has the table. Without it,
+# every reflection (the backup export, the migration tests) warns about an unknown type.
+ischema_names["vector"] = Vector
 
 recipe_embeddings = sa.table(
     EMBEDDINGS_TABLE,
