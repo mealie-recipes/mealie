@@ -9,7 +9,7 @@ dependencies = [
     "Jinja2==3.1.6",
     "Pillow==13.0.0",
     "PyYAML==6.0.4",
-    "SQLAlchemy==2.1.9",
+    "SQLAlchemy==2.1.10",
     "alembic==1.20.1",
     "apprise==2.3.0",
     "bcrypt==5.1.0",
