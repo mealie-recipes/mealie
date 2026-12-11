@@ -440,7 +440,11 @@ class RecipeIngredientBase(MealieModel):
         if self.quantity and self.unit:
             components.append(self._format_unit_for_display())
 
-        if self.food:
+        # A sub-recipe takes the place of the food, as on the recipe page
+        if self.referenced_recipe:
+            if self.referenced_recipe.name:
+                components.append(self.referenced_recipe.name)
+        elif self.food:
             components.append(self._format_food_for_display(plural_food_handling))
 
         if self.note:
