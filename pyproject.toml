@@ -17,6 +17,9 @@ dependencies = [
     "fastapi==0.165.2",
     "httpx==0.29.0",
     "lxml==6.2.1",
+    # meteorjson-orjson redirects `import orjson` to meteorjson, a patched fork of orjson.
+    "meteorjson==3.13.0",
+    "meteorjson-orjson==0.1.0",
     "orjson==3.13.0",
     "pydantic==2.14.4",
     "pyhumps==3.8.0",
@@ -204,3 +207,6 @@ add-bounds = "exact"
 # supply-chain attacks (compromised releases are usually caught and yanked
 # within days). Evaluated at resolve time as a rolling window.
 exclude-newer = "5 days"
+# meteorjson fixes the published orjson 3.13.0 advisories (GHSA-8w9h-qcf8-jg86,
+# GHSA-gxwc-9pfr-x84p, GHSA-xx49-6mph-j9xm, GHSA-x24x-6cph-g679).
+exclude-newer-package = { meteorjson = "2026-12-10T00:00:00Z", meteorjson-orjson = "2026-12-10T00:00:00Z" }
