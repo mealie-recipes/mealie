@@ -9,8 +9,9 @@ from .base import SourceCompiler, SourceType
 
 class TranscriptionCompiler(SourceCompiler):
     """
-    Compiles a video into its transcript. The audio provider does the transcribing, but the
-    transcript itself is already a faithful record of the source, so no further AI call is made.
+    Compiles a video into its description and transcript. The audio provider does the transcribing,
+    but the transcript itself is already a faithful record of the source, so no further AI call is
+    made. A video without speech compiles from its description alone.
     """
 
     source_type = SourceType.URL
@@ -43,14 +44,15 @@ class TranscriptionCompiler(SourceCompiler):
                 video_data, self.ctx.ai, before_transcribe=report_transcribing
             )
 
-        if not transcript:
-            self.logger.error("Could not extract a transcript (no data)")
+        if not (transcript or video_data["description"]):
+            self.logger.error("Could not extract a transcript or a description (no data)")
             return None
 
         content_parts = [f"# {video_data['title']}"] if video_data["title"] else []
         if video_data["description"]:
             content_parts.append(f"## Video description\n\n{video_data['description']}")
-        content_parts.append(f"## Video transcript\n\n{transcript}")
+        if transcript:
+            content_parts.append(f"## Video transcript\n\n{transcript}")
 
         return OpenAICompiledSource(
             contains_recipe=True,
