@@ -13,7 +13,7 @@ from collections.abc import Sequence
 from functools import cached_property
 from pathlib import Path
 from textwrap import dedent
-from typing import TYPE_CHECKING, TypeVar
+from typing import TYPE_CHECKING, Any, TypeVar
 
 if TYPE_CHECKING:
     from openai import AsyncOpenAI
@@ -176,6 +176,26 @@ class OpenAIService(BaseService):
             default_headers=provider.request_headers or None,
             default_query=provider.request_params or None,
         )
+
+    @staticmethod
+    def get_body_params(provider: AIProviderOut) -> dict[str, Any] | None:
+        """
+        Extra fields for the JSON body of each chat request.
+
+        A value that is valid JSON goes as the decoded value (e.g. `false`, `1024` or an object).
+        Other values go as strings (e.g. `none`).
+        """
+        if not provider.request_body_params:
+            return None
+
+        body: dict[str, Any] = {}
+        for key, value in provider.request_body_params.items():
+            try:
+                body[key] = json.loads(value)
+            except ValueError:
+                body[key] = value
+
+        return body
 
     async def ping(
         self, provider: AIProviderOut, message: str, images: list[OpenAILocalImage] | None = None
@@ -501,6 +521,7 @@ class OpenAIService(BaseService):
             messages=messages,
             model=provider.model,
             response_format=response_schema,
+            extra_body=self.get_body_params(provider),
         ) as response:
             data = json.loads(await response.text())
 

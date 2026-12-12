@@ -24,11 +24,13 @@ def unwrap_headers_and_params(func):
     def wrapper(*args, **kwargs):
         headers = kwargs.pop("request_headers", {})
         params = kwargs.pop("request_params", {})
+        body_params = kwargs.pop("request_body_params", {})
 
         return func(
             *args,
             request_headers=unwrap(headers),
             request_params=unwrap(params),
+            request_body_params=unwrap(body_params),
             **kwargs,
         )
 
@@ -61,6 +63,11 @@ class AIProviderParams(AIProviderKV, SqlAlchemyBase):
     provider_id: orm.Mapped[GUID] = orm.mapped_column(GUID, sa.ForeignKey("ai_providers.id"), index=True)
 
 
+class AIProviderBodyParams(AIProviderKV, SqlAlchemyBase):
+    __tablename__ = "ai_provider_body_params"
+    provider_id: orm.Mapped[GUID] = orm.mapped_column(GUID, sa.ForeignKey("ai_providers.id"), index=True)
+
+
 class AIProvider(SqlAlchemyBase, BaseMixins):
     __tablename__ = "ai_providers"
     __table_args__ = (sa.UniqueConstraint("name", "settings_id", name="ai_providers_name_settings_id_key"),)
@@ -85,6 +92,9 @@ class AIProvider(SqlAlchemyBase, BaseMixins):
     )
     request_params: orm.Mapped[list[AIProviderParams]] = orm.relationship(
         "AIProviderParams", cascade="all, delete-orphan"
+    )
+    request_body_params: orm.Mapped[list[AIProviderBodyParams]] = orm.relationship(
+        "AIProviderBodyParams", cascade="all, delete-orphan"
     )
 
     @unwrap_headers_and_params
