@@ -24,6 +24,13 @@ class OAuthClientMock:
     def __init__(self, token_error: Exception | None = None, id_token_error: Exception | None = None):
         self.token_error = token_error
         self.id_token_error = id_token_error
+        self.authorization_params: dict[str, str] | None = None
+
+    async def authorize_redirect(self, request, redirect_uri, **authorization_params):
+        from fastapi.responses import RedirectResponse
+
+        self.authorization_params = authorization_params
+        return RedirectResponse("https://idp.example/authorize")
 
     async def load_server_metadata(self) -> dict:
         return {"authorization_endpoint": "https://idp.example/authorize"}
@@ -57,6 +64,19 @@ def setup_oidc(
     oauth_mock = OAuthMock(client)
     monkeypatch.setattr(auth_routes, "oauth", oauth_mock, raising=False)
     return oauth_mock
+
+
+def test_oauth_login_passes_configured_authorization_params(api_client: TestClient, monkeypatch: MonkeyPatch):
+    client = OAuthClientMock()
+    oauth_mock = OAuthMock(client)
+    monkeypatch.setattr(auth_routes, "oauth", oauth_mock, raising=False)
+    monkeypatch.setattr(auth_routes.settings, "OIDC_AUTH_PARAMS", {"prompt": "select_account"})
+
+    response = api_client.get(api_routes.auth_oauth, follow_redirects=False)
+
+    assert response.status_code == 307
+    assert client.authorization_params == {"prompt": "select_account"}
+    assert oauth_mock.requested_names == ["oidc"]
 
 
 def test_native_config_returns_404_when_oidc_not_configured(api_client: TestClient):

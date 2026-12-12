@@ -28,6 +28,14 @@ def test_non_default_settings(monkeypatch):
     assert app_settings.DOCS_URL is None
 
 
+def test_oidc_auth_params_parse_json_environment_value(monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.setenv("OIDC_AUTH_PARAMS", '{"prompt":"select_account","login_hint":"cook@example.com"}')
+
+    app_settings = AppSettings(_env_file=None)
+
+    assert app_settings.OIDC_AUTH_PARAMS == {"prompt": "select_account", "login_hint": "cook@example.com"}
+
+
 def test_api_host_defaults_to_automatic_binding(monkeypatch: pytest.MonkeyPatch):
     monkeypatch.delenv("API_HOST", raising=False)
     get_app_settings.cache_clear()
