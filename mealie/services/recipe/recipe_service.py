@@ -556,17 +556,30 @@ class RecipeService(RecipeServiceBase):
         new_recipe_data = old_recipe.model_dump(exclude={"id", "name", "slug", "image", "comments"}, round_trip=True)
         draft = RecipeDraft.model_validate(new_recipe_data)
 
+        # Maps each original ingredient reference_id to its copy's new one,
+        # so step ingredient links can follow the ingredients they point at
+        ingredient_reference_ids: dict[UUID, UUID] = {}
+
         # Asset images in steps directly link to the original recipe, so we
         # need to update them to references to the assets we copy below
         def replace_recipe_step(step: RecipeStep) -> RecipeStep:
             new_id = uuid4()
             new_text = step.text.replace(str(old_recipe.id), str(draft.id))
-            new_step = step.model_copy(update={"id": new_id, "text": new_text})
+            new_ingredient_references = [
+                ref.model_copy(
+                    update={"reference_id": ingredient_reference_ids.get(ref.reference_id, ref.reference_id)}
+                )
+                for ref in step.ingredient_references
+            ]
+            new_step = step.model_copy(
+                update={"id": new_id, "text": new_text, "ingredient_references": new_ingredient_references}
+            )
             return new_step
 
         # Copy ingredients to make them independent of the original
         def copy_recipe_ingredient(ingredient: RecipeIngredient):
             new_reference_id = uuid4()
+            ingredient_reference_ids[ingredient.reference_id] = new_reference_id
             new_ingredient = ingredient.model_copy(update={"reference_id": new_reference_id})
             return new_ingredient
 
@@ -574,8 +587,9 @@ class RecipeService(RecipeServiceBase):
         draft.id = uuid4()
         draft.slug = create_recipe_slug(new_name)
         draft.image = cache.cache_key.new_key() if old_recipe.image else None
-        draft.recipe_instructions = list(map(replace_recipe_step, old_recipe.recipe_instructions))
+        # Copy ingredients first so the steps can be relinked to the new reference ids
         draft.recipe_ingredient = list(map(copy_recipe_ingredient, old_recipe.recipe_ingredient))
+        draft.recipe_instructions = list(map(replace_recipe_step, old_recipe.recipe_instructions))
 
         new_recipe = self.repos.recipes.create(
             self._recipe_creation_factory(new_name, additional_attrs=draft.model_dump())
