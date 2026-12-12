@@ -5,6 +5,7 @@ import type { QueryFilterJSON, QueryFilterJSONPart } from "~/lib/api/types/non-g
 import type { RecipeSearchQuery } from "~/lib/api/user/recipes/recipe";
 import { useOrganizerStores } from "~/composables/store";
 import { useLoggedInState } from "~/composables/use-logged-in-state";
+import { useGroupSelf } from "~/composables/use-groups";
 import { useUserSearchQuery, useUserSortPreferences } from "~/composables/use-users/preferences";
 import {
   type Field,
@@ -68,6 +69,7 @@ interface RecipeExplorerSearchState {
   state: Ref<{
     ready: boolean;
     search: string;
+    semantic: boolean;
     orderBy: string;
     orderDirection: "asc" | "desc";
     randomSeed: number;
@@ -75,6 +77,7 @@ interface RecipeExplorerSearchState {
   fieldDefs: FieldDefinition[];
   filterFields: Ref<Field[]>;
   passedQueryWithSeed: ComputedRef<RecipeSearchQuery & { _searchSeed: string }>;
+  canSearchSemantically: ComputedRef<boolean>;
   search: () => Promise<void>;
   reset: () => void;
   toggleOrderDirection: () => void;
@@ -92,6 +95,11 @@ function createRecipeExplorerSearchState(): RecipeExplorerSearchState {
   const route = useRoute();
 
   const { isOwnGroup } = useLoggedInState();
+  const { $appInfo } = useNuxtApp();
+  const { group } = useGroupSelf();
+  const canSearchSemantically = computed(
+    () => isOwnGroup.value && !!$appInfo.enableSemanticSearch && !!group.value?.aiProviderSettings?.embeddingProviderEnabled,
+  );
   const searchQuery = useUserSearchQuery();
   const sortPreferences = useUserSortPreferences();
   const { buildAppliedQueryFilterString, buildQueryFilterString, fieldsFromJSON, getFieldFromFieldDef, isOrganizerType, parseQueryFilterString } = useQueryFilterBuilder();
@@ -101,6 +109,7 @@ function createRecipeExplorerSearchState(): RecipeExplorerSearchState {
 
   const queryDefaults = {
     search: "",
+    semantic: false,
     orderBy: "created_at",
     orderDirection: "desc" as "asc" | "desc",
   };
@@ -108,6 +117,7 @@ function createRecipeExplorerSearchState(): RecipeExplorerSearchState {
   const state = ref({
     ready: false,
     search: queryDefaults.search,
+    semantic: queryDefaults.semantic,
     orderBy: queryDefaults.orderBy,
     orderDirection: queryDefaults.orderDirection,
     randomSeed: 0,
@@ -130,6 +140,9 @@ function createRecipeExplorerSearchState(): RecipeExplorerSearchState {
 
     return {
       search: state.value.search ? state.value.search : "",
+      // Only asked for when it can work. The toggle is hidden otherwise, so a `semantic` left over
+      // in the URL or in the saved search could not be turned off.
+      semantic: state.value.semantic && canSearchSemantically.value,
       orderBy,
       orderDirection: state.value.orderDirection,
       queryFilter: buildAppliedQueryFilterString(filterFields.value) || undefined,
@@ -154,6 +167,7 @@ function createRecipeExplorerSearchState(): RecipeExplorerSearchState {
 
   function reset() {
     state.value.search = queryDefaults.search;
+    state.value.semantic = queryDefaults.semantic;
     state.value.orderBy = queryDefaults.orderBy;
     state.value.orderDirection = queryDefaults.orderDirection;
     sortPreferences.value.orderBy = queryDefaults.orderBy;
@@ -187,6 +201,7 @@ function createRecipeExplorerSearchState(): RecipeExplorerSearchState {
     // Only add a query param when it's not the default value
     const query = {
       search: passedQuery.value.search === queryDefaults.search ? undefined : passedQuery.value.search,
+      semantic: state.value.semantic ? "true" : undefined,
       queryFilter: passedQuery.value.queryFilter,
     };
     await router.push({ query });
@@ -218,6 +233,7 @@ function createRecipeExplorerSearchState(): RecipeExplorerSearchState {
   async function hydrateSearch() {
     const query = router.currentRoute.value.query;
     state.value.search = (query.search as string) || queryDefaults.search;
+    state.value.semantic = query.semantic === "true";
     state.value.orderBy = sortPreferences.value.orderBy;
     state.value.orderDirection = sortPreferences.value.orderDirection as "asc" | "desc";
 
@@ -284,6 +300,8 @@ function createRecipeExplorerSearchState(): RecipeExplorerSearchState {
   watchDebounced(
     [
       () => state.value.search,
+      () => state.value.semantic,
+      canSearchSemantically,
       () => state.value.orderBy,
       () => state.value.orderDirection,
       filterFields,
@@ -303,6 +321,7 @@ function createRecipeExplorerSearchState(): RecipeExplorerSearchState {
     fieldDefs,
     filterFields,
     passedQueryWithSeed,
+    canSearchSemantically,
     search,
     reset,
     toggleOrderDirection,

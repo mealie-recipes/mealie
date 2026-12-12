@@ -78,6 +78,20 @@
         </v-menu>
 
         <v-btn
+          v-if="canSearchSemantically"
+          size="small"
+          :color="state.semantic ? 'primary' : 'accent'"
+          :title="$t('search.semantic-search-hint')"
+          :aria-pressed="state.semantic"
+          @click="state.semantic = !state.semantic"
+        >
+          <v-icon :start="!$vuetify.display.xs">
+            {{ $globals.icons.autoFix }}
+          </v-icon>
+          {{ $vuetify.display.xs ? null : $t("search.semantic-search") }}
+        </v-btn>
+
+        <v-btn
           size="small"
           color="accent"
           @click="reset"
@@ -114,6 +128,7 @@ const {
   fieldDefs,
   filterFields,
   passedQueryWithSeed,
+  canSearchSemantically,
   search,
   reset,
   toggleOrderDirection,
