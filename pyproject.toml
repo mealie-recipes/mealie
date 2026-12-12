@@ -31,7 +31,7 @@ dependencies = [
     "recipe-scrapers==15.14.0",
     "requests==2.34.2",
     "tzdata==2026.6",
-    "uvicorn[standard]==0.55.0",
+    "uvicorn[standard]==0.56.0",
     "beautifulsoup4==4.15.0",
     "isodate==0.7.2",
     "text-unidecode==1.3",
