@@ -1,4 +1,7 @@
+import io
+
 from fastapi.testclient import TestClient
+from pypdf import PdfReader
 
 from mealie.schema.cookbook.cookbook import CookBookSave
 from mealie.schema.recipe.recipe import RecipeDraft, RecipeOut
@@ -135,3 +138,22 @@ def test_get_empty_cookbook_as_pdf(api_client: TestClient, unique_user: TestUser
 
     assert response.status_code == 200
     assert b"/Count 1" in response.content
+
+
+def test_get_recipe_as_pdf_names_sub_recipe_ingredient(api_client: TestClient, unique_user: TestUser) -> None:
+    sub_recipe = _create_recipe(unique_user, f"Sub{random_string(8)}")
+    recipe = unique_user.repos.recipes.create(
+        RecipeDraft(
+            user_id=unique_user.user_id,
+            group_id=unique_user.group_id,
+            household_id=unique_user.household_id,
+            name=random_string(),
+            recipe_ingredient=[RecipeIngredient(quantity=2, referenced_recipe=sub_recipe)],
+        )
+    )
+
+    response = api_client.get(api_routes.recipes_slug_exports_pdf(recipe.slug), headers=unique_user.token)
+
+    assert response.status_code == 200
+    text = "".join(page.extract_text() for page in PdfReader(io.BytesIO(response.content)).pages)
+    assert f"2 {sub_recipe.name}" in text
