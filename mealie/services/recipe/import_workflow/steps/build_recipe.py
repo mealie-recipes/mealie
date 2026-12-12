@@ -1,3 +1,4 @@
+from mealie.core.root_logger import get_logger
 from mealie.schema.openai.recipe import OpenAIRecipe
 from mealie.services.scraper import cleaner
 
@@ -31,6 +32,27 @@ class BuildRecipeStep(WorkflowStep):
 
         if not response:
             raise NoRecipeDataError(ctx.translator.t("recipe.import-errors.provider-returned-nothing"))
+
+        if not response.ingredients or not response.instructions:
+            corrected = None
+            try:
+                corrected = await ctx.ai.get_response(
+                    ctx.ai.get_prompt(BUILD_RECIPE_PROMPT),
+                    self._build_message(ctx)
+                    + "\n\nExtract the complete ingredient list into ingredients and every cooking step into "
+                    "instructions. Do not place either in description. Recognize section headings in the "
+                    "source language and preserve that language in every text field. "
+                    "Leave a list empty only when the source truly contains none.",
+                    response_schema=OpenAIRecipe,
+                )
+            except Exception:
+                get_logger().warning("Recipe correction failed; retaining the initial extraction", exc_info=True)
+            if (
+                corrected
+                and (corrected.ingredients or not response.ingredients)
+                and (corrected.instructions or not response.instructions)
+            ):
+                response = corrected
 
         if not (response.ingredients or response.instructions):
             raise NoRecipeDataError(ctx.translator.t("recipe.import-errors.no-recipe-found"))

@@ -39,6 +39,19 @@ Every source you provide is read, and the results are combined into one descript
 
 You can also optionally have the recipe translated into your own language.
 
+### Ingredient amounts and recipe steps
+
+AI imports parse each ingredient into its quantity, unit, food, and preparation note after translation.
+Mealie reuses foods and units from your group and creates entries for names that do not match.
+Each ingredient keeps its original text. If the parser fails, the import keeps the ingredient lines as text.
+Food and unit matches retain non-Latin characters to avoid matches between distinct names with the same Latin transliteration.
+Explicit aliases can still connect names from different languages.
+
+This step uses one additional request to your default AI provider. Provider charges and response time can increase.
+If extraction omits ingredients or instructions, Mealie makes one correction request before it continues.
+The correction keeps the source language and separates recipe steps from the short description.
+These steps apply to **Import with AI** and the AI fallback for URL imports.
+
 ### Organizers
 
 Mealie asks AI which tags, categories, and tools the recipe refers to, and always matches what comes back against the organizers you already have, so an import doesn't create a near-duplicate of a tag you're already using.
