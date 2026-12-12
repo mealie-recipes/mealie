@@ -41,5 +41,7 @@ class RecipeExportController(BaseRecipeController):
     @router.get("/{slug}/exports/pdf", response_class=FileResponse)
     def get_recipe_as_pdf(self, slug: str, include_images: bool = True):
         recipe = self.mixins.get_one(slug)
-        renderer = RecipePdfRenderer(self.translator, include_images=include_images)
+        renderer = RecipePdfRenderer(
+            self.translator, include_images=include_images, text_direction=self.locale_config.dir
+        )
         return pdf_file_response(renderer.render_recipe(recipe), recipe.slug)
