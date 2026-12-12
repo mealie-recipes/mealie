@@ -129,7 +129,7 @@ FROM python-base AS production
 ENV PRODUCTION=true
 ENV TESTING=false
 
-ARG COMMIT
+ARG COMMIT=unknown
 ENV GIT_COMMIT_HASH=$COMMIT
 
 RUN apt-get update \

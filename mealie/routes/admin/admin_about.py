@@ -31,7 +31,7 @@ class AdminAboutController(BaseAdminController):
             allow_signup=settings.ALLOW_SIGNUP,
             allow_password_login=settings.ALLOW_PASSWORD_LOGIN,
             token_time=settings.TOKEN_TIME,
-            build_id=settings.GIT_COMMIT_HASH,
+            build_id=settings.GIT_COMMIT_HASH or "unknown",
             recipe_scraper_version=recipe_scraper_version.__version__,
             enable_oidc=settings.OIDC_AUTH_ENABLED,
             oidc_redirect=settings.OIDC_AUTO_REDIRECT,

@@ -214,7 +214,7 @@
                   </a>
                 </v-list-item-subtitle>
               </template>
-              <template v-else-if="property.slot === 'build'">
+              <template v-else-if="property.slot === 'build' && property.value !== 'unknown'">
                 <v-list-item-subtitle>
                   <a
                     class="text-primary"
