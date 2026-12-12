@@ -6,6 +6,8 @@
 
 SQLite is a popular, open source, self-contained, zero-configuration database that is the ideal choice for Mealie when you have 1-20 Users. Below is a ready to use docker-compose.yaml file for deploying Mealie on your server.
 
+The [Weeny Cloud template](https://weeny.cloud/deploy/mealie) is an alternative way to run Mealie with SQLite on your own VM. Change the initial account password after opening Mealie.
+
 **For Environment Variable Configuration, see** [Backend Configuration](./backend-config.md)
 
 ```yaml
