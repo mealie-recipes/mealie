@@ -13,7 +13,12 @@ from sqlalchemy.exc import IntegrityError
 
 from mealie.db.models.household import Household, HouseholdToRecipe
 from mealie.db.models.recipe.category import Category
-from mealie.db.models.recipe.ingredient import RecipeIngredientModel, RecipeIngredientSubstitutionModel
+from mealie.db.models.recipe.ingredient import (
+    IngredientFoodModel,
+    IngredientUnitModel,
+    RecipeIngredientModel,
+    RecipeIngredientSubstitutionModel,
+)
 from mealie.db.models.recipe.recipe import RecipeModel
 from mealie.db.models.recipe.tag import Tag
 from mealie.db.models.recipe.tool import Tool
@@ -24,6 +29,7 @@ from mealie.schema.cookbook.cookbook import CookBookOut
 from mealie.schema.recipe import RecipeOut
 from mealie.schema.recipe.recipe import RecipeDraft, RecipePagination, RecipeSummary, create_recipe_slug
 from mealie.schema.recipe.recipe_suggestion import RecipeSuggestionQuery
+from mealie.schema.recipe.request_helpers import RecipeIngredientBatchUpdate
 from mealie.schema.response.pagination import PaginationQuery
 from mealie.services.query_filter.builder import QueryFilterBuilder
 
@@ -311,6 +317,62 @@ class RepositoryRecipes(RecipeSuggestionMixin, HouseholdRepositoryGeneric[Recipe
             }
 
         raise RuntimeError(f"Failed to resolve organizer '{name}' after {max_attempts} attempts")
+
+    def update_ingredients(self, recipe: RecipeOut, data: RecipeIngredientBatchUpdate) -> RecipeOut:
+        edits = {
+            edit.reference_id: edit.model_dump(exclude_unset=True, exclude={"reference_id"})
+            for edit in data.ingredients
+        }
+        if len(edits) != len(data.ingredients) or not all(edits.values()):
+            raise HTTPException(422, "Provide one nonempty edit per ingredient reference.")
+        if recipe.updated_at != data.expected_updated_at:
+            raise HTTPException(409, "The recipe changed. Read it again before retrying.")
+
+        rows = self.session.scalars(
+            sa.select(RecipeIngredientModel).where(
+                RecipeIngredientModel.recipe_id == recipe.id, RecipeIngredientModel.reference_id.in_(edits)
+            )
+        ).all()
+        if len(rows) != len(edits) or {row.reference_id for row in rows} != edits.keys():
+            raise HTTPException(422, "Each ingredient reference must identify one line on this recipe.")
+
+        for field, catalog in (("food_id", IngredientFoodModel), ("unit_id", IngredientUnitModel)):
+            ids = {edit[field] for edit in edits.values() if edit.get(field) is not None}
+            if ids:
+                found = set(
+                    self.session.scalars(
+                        sa.select(catalog.id).where(catalog.id.in_(ids), catalog.group_id == recipe.group_id)
+                    )
+                )
+                if found != ids:
+                    raise HTTPException(422, f"Invalid {field} for this recipe group.")
+
+        now = datetime.now(UTC)
+        try:
+            reserved_id = self.session.scalar(
+                sa.update(RecipeModel)
+                .where(
+                    RecipeModel.id == recipe.id,
+                    RecipeModel.group_id == recipe.group_id,
+                    RecipeModel.household_id == recipe.household_id,
+                    RecipeModel.updated_at == data.expected_updated_at,
+                )
+                .values(update_at=now, date_updated=now)
+                .returning(RecipeModel.id)
+            )
+            if reserved_id is None:
+                raise HTTPException(409, "The recipe changed. Read it again before retrying.")
+            for row in rows:
+                for field, value in edits[row.reference_id].items():
+                    setattr(row, field, value)
+            self.session.flush()
+            self.session.expire_all()
+            updated = self.schema.model_validate(self._query_one(recipe.id, match_key="id"))
+            self.session.commit()
+        except Exception:
+            self.session.rollback()
+            raise
+        return updated
 
     def update(self, match_value: str | int | UUID4, new_data: dict | RecipeOut | RecipeDraft) -> RecipeOut:  # type: ignore[override]
         new_data = new_data if isinstance(new_data, dict) else new_data.model_dump()

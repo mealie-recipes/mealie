@@ -107,7 +107,7 @@ from .recipe_timeline_events import (
     TimelineEventType,
 )
 from .recipe_tool import ToolWithRecipes
-from .request_helpers import RecipeDuplicate, UpdateImageResponse
+from .request_helpers import RecipeDuplicate, RecipeIngredientBatchUpdate, RecipeIngredientEdit, UpdateImageResponse
 
 __all__ = [
     "ToolWithRecipes",
@@ -125,6 +125,8 @@ __all__ = [
     "RecipeShareTokenSave",
     "RecipeShareTokenSummary",
     "RecipeDuplicate",
+    "RecipeIngredientBatchUpdate",
+    "RecipeIngredientEdit",
     "UpdateImageResponse",
     "RecipeNote",
     "CategoryWithRecipes",
