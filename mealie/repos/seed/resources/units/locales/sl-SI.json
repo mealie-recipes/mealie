@@ -55,7 +55,7 @@
     },
     "deciliter": {
         "name": "deciliter",
-        "plural_name": "deciliters",
+        "plural_name": "decilitrov",
         "description": "",
         "abbreviation": "dl"
     },
@@ -157,26 +157,26 @@
         "abbreviation": ""
     },
     "slice": {
-        "name": "slice",
-        "plural_name": "slices",
+        "name": "rezina",
+        "plural_name": "rezin",
         "description": "",
         "abbreviation": ""
     },
     "stalk": {
-        "name": "stalk",
-        "plural_name": "stalks",
+        "name": "steblo",
+        "plural_name": "stebel",
         "description": "",
         "abbreviation": ""
     },
     "sheet": {
-        "name": "sheet",
-        "plural_name": "sheets",
+        "name": "list",
+        "plural_name": "listov",
         "description": "",
         "abbreviation": ""
     },
     "drop": {
-        "name": "drop",
-        "plural_name": "drops",
+        "name": "kaplijica",
+        "plural_name": "kapljic",
         "description": "",
         "abbreviation": ""
     }
