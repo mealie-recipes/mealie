@@ -155,5 +155,29 @@
         "plural_name": "takjes",
         "description": "",
         "abbreviation": ""
+    },
+    "slice": {
+        "name": "plak",
+        "plural_name": "plakken",
+        "description": "",
+        "abbreviation": ""
+    },
+    "stalk": {
+        "name": "stengel",
+        "plural_name": "stengels",
+        "description": "",
+        "abbreviation": ""
+    },
+    "sheet": {
+        "name": "plaat",
+        "plural_name": "platen",
+        "description": "",
+        "abbreviation": ""
+    },
+    "drop": {
+        "name": "druppel",
+        "plural_name": "druppels",
+        "description": "",
+        "abbreviation": ""
     }
 }

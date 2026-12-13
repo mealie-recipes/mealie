@@ -816,7 +816,7 @@ class RecipeService(RecipeServiceBase):
         self.check_assets(new_data, recipe.slug)
         return new_data
 
-    def update_last_made(self, slug_or_id: str | UUID, timestamp: datetime) -> RecipeOut:
+    def update_last_made(self, slug_or_id: str | UUID, timestamp: datetime | None) -> RecipeOut:
         # we bypass the pre update check since any user can update a recipe's last made date, even if it's locked,
         # or if the user belongs to a different household
 

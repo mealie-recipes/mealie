@@ -5,7 +5,7 @@ FROM node:26@sha256:f8e5d4bb28fa55c74f1345166a082a10b7c68f22304350c1ce0d18358ae9
     AS frontend-builder
 
 # renovate: datasource=npm depName=pnpm
-RUN npm install --global pnpm@12.24.0
+RUN npm install --global pnpm@12.28.0
 
 WORKDIR /frontend
 
@@ -53,7 +53,7 @@ RUN apt-get update \
     && rm -rf /var/lib/apt/lists/*
 
 # renovate: datasource=pypi depName=uv
-RUN pip install uv==0.13.10
+RUN pip install uv==0.13.13
 
 # Install from the committed lockfile; never re-resolve. The rolling
 # `exclude-newer` cooling window (pyproject [tool.uv]) would otherwise make

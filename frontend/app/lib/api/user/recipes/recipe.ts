@@ -293,7 +293,7 @@ export class RecipeAPI extends BaseCRUDAPI<RecipeCreate, RecipeOut, RecipeDraft,
     return await this.requests.patch<RecipeOut[], Partial<RecipeDraft>[]>(routes.recipesBase, payload);
   }
 
-  async updateLastMade(recipeSlug: string, timestamp: string) {
+  async updateLastMade(recipeSlug: string, timestamp: string | null) {
     return await this.requests.patch<RecipeOut, RecipeLastMade>(routes.recipesSlugLastMade(recipeSlug), { timestamp });
   }
 

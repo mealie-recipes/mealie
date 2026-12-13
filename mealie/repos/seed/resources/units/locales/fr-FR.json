@@ -54,8 +54,8 @@
         "abbreviation": "cl"
     },
     "deciliter": {
-        "name": "deciliter",
-        "plural_name": "deciliters",
+        "name": "décilitre",
+        "plural_name": "décilitres",
         "description": "",
         "abbreviation": "dl"
     },
@@ -153,6 +153,30 @@
     "sprig": {
         "name": "brin",
         "plural_name": "brins",
+        "description": "",
+        "abbreviation": ""
+    },
+    "slice": {
+        "name": "part",
+        "plural_name": "parts",
+        "description": "",
+        "abbreviation": ""
+    },
+    "stalk": {
+        "name": "tige",
+        "plural_name": "tiges",
+        "description": "",
+        "abbreviation": ""
+    },
+    "sheet": {
+        "name": "feuille",
+        "plural_name": "feuilles",
+        "description": "",
+        "abbreviation": ""
+    },
+    "drop": {
+        "name": "goutte",
+        "plural_name": "gouttes",
         "description": "",
         "abbreviation": ""
     }

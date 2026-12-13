@@ -443,7 +443,7 @@ export interface RecipeIngredientSubstitutionCreate {
   note?: string | null;
 }
 export interface RecipeLastMade {
-  timestamp: string;
+  timestamp: string | null;
 }
 export interface RecipeOut {
   id: string;

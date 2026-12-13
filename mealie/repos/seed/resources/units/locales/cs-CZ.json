@@ -54,8 +54,8 @@
         "abbreviation": "cl"
     },
     "deciliter": {
-        "name": "deciliter",
-        "plural_name": "deciliters",
+        "name": "decilitr",
+        "plural_name": "decilitry",
         "description": "",
         "abbreviation": "dl"
     },
@@ -153,6 +153,30 @@
     "sprig": {
         "name": "snítka",
         "plural_name": "snítky",
+        "description": "",
+        "abbreviation": ""
+    },
+    "slice": {
+        "name": "plátek",
+        "plural_name": "plátky",
+        "description": "",
+        "abbreviation": ""
+    },
+    "stalk": {
+        "name": "stalk",
+        "plural_name": "stalks",
+        "description": "",
+        "abbreviation": ""
+    },
+    "sheet": {
+        "name": "sheet",
+        "plural_name": "sheets",
+        "description": "",
+        "abbreviation": ""
+    },
+    "drop": {
+        "name": "drop",
+        "plural_name": "drops",
         "description": "",
         "abbreviation": ""
     }

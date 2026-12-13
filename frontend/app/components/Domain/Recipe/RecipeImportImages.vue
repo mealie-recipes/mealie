@@ -1,16 +1,30 @@
 <template>
   <div>
-    <AppButtonUpload
-      url="none"
-      file-name="files"
-      :accept="uploadAccept"
-      :text="$t('recipe.import-with-ai-upload-files')"
-      :text-btn="false"
-      :post="false"
-      :multiple="true"
-      :disabled="disabled"
-      @uploaded="handleFilesUploaded"
-    />
+    <div class="d-flex flex-wrap ga-2">
+      <AppButtonUpload
+        url="none"
+        file-name="files"
+        :accept="uploadAccept"
+        :text="$t('recipe.import-with-ai-upload-files')"
+        :text-btn="false"
+        :post="false"
+        :multiple="true"
+        :disabled="disabled"
+        @uploaded="handleFilesUploaded"
+      />
+      <v-btn
+        v-if="imagesEnabled"
+        color="primary"
+        :loading="reading"
+        :disabled="disabled"
+        @click="pasteFromClipboard"
+      >
+        <v-icon start>
+          {{ $globals.icons.contentPaste }}
+        </v-icon>
+        {{ $t("general.paste") }}
+      </v-btn>
+    </div>
     <p class="text-caption mt-1">
       {{ $t('recipe.import-with-ai-upload-files-hint') }}
     </p>
@@ -74,6 +88,7 @@
 
 <script setup lang="ts">
 import { alert } from "~/composables/use-toast";
+import { useClipboardImage, usePasteImage } from "~/composables/use-paste-image";
 
 // keep in sync with the extensions handled by mealie/services/recipe/document_text_extraction.py
 const DOCUMENT_EXTENSIONS = [".pdf", ".docx", ".odt", ".md", ".txt", ".rtf", ".html"];
@@ -146,6 +161,25 @@ function removeDocument(index: number) {
 function uploadImages(files: File[]) {
   images.value = [...images.value, ...files];
   previewUrls.value = [...previewUrls.value, ...files.map(file => URL.createObjectURL(file))];
+}
+
+// Several pastes in a row keep adding to the list, like picking more files does
+usePasteImage({
+  onImage: file => uploadImages([file]),
+  enabled: () => !props.disabled && props.imagesEnabled,
+});
+
+const { readImage } = useClipboardImage();
+const reading = ref(false);
+
+async function pasteFromClipboard() {
+  reading.value = true;
+  const image = await readImage();
+  reading.value = false;
+
+  if (image) {
+    uploadImages([image]);
+  }
 }
 
 function clearImage(index: number) {

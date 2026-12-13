@@ -4,8 +4,6 @@ import tempfile
 import zipfile
 from pathlib import Path
 
-from slugify import slugify
-
 from mealie.pkgs.cache import cache_key
 from mealie.schema.reports.reports import ReportEntryCreate
 from mealie.services.scraper import cleaner
@@ -146,15 +144,16 @@ class PlanToEatMigrator(BaseMigrator):
         if not self._validate_archive():
             return
 
-        recipe_image_urls = {}
+        # kept in step with `recipes`, so each result can be paired with its image
+        recipe_image_urls: list[str | None] = []
 
         recipes = []
         for recipe in plantoeat_recipes(self.archive):
             if "Title" not in recipe:
                 continue
 
+            image_url = recipe.get("Photo Url")
             if "Photo Url" in recipe:
-                recipe_image_urls[slugify(recipe["Title"])] = recipe["Photo Url"]
                 recipe["image"] = cache_key.new_key(4)
 
             preprocess_recipe = self._process_recipe_row(recipe)
@@ -162,14 +161,16 @@ class PlanToEatMigrator(BaseMigrator):
             recipe_model = self.clean_recipe_dictionary(preprocess_recipe)
 
             recipes.append(recipe_model)
+            recipe_image_urls.append(image_url)
 
         results = self.import_recipes_to_database(recipes)
 
-        for slug, recipe_id, status in results:
-            if not status or not recipe_id:
+        # the saved slug differs from the source's when a recipe with the same name already exists
+        for (slug, recipe_id, status), recipe_image_url in zip(results, recipe_image_urls, strict=True):
+            if not status or not recipe_id or not recipe_image_url:
                 continue
 
             try:
-                asyncio.run(self.scrape_image(slug, recipe_image_urls[slug], recipe_id))
+                asyncio.run(self.scrape_image(slug, recipe_image_url, recipe_id))
             except Exception as e:
                 self.logger.error(f"Failed to download image for {slug}: {e}")

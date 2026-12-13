@@ -155,5 +155,29 @@
         "plural_name": "sprigs",
         "description": "",
         "abbreviation": ""
+    },
+    "slice": {
+        "name": "φέτα",
+        "plural_name": "φέτες",
+        "description": "",
+        "abbreviation": ""
+    },
+    "stalk": {
+        "name": "κοτσάνι",
+        "plural_name": "κοτσάνια",
+        "description": "",
+        "abbreviation": ""
+    },
+    "sheet": {
+        "name": "φύλλο",
+        "plural_name": "φύλλα",
+        "description": "",
+        "abbreviation": ""
+    },
+    "drop": {
+        "name": "σταγόνα",
+        "plural_name": "σταγόνες",
+        "description": "",
+        "abbreviation": ""
     }
 }

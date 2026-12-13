@@ -32,14 +32,14 @@
             "instructions": "Instrukce",
             "notes": "Poznámky",
             "prep-time": "Příprava",
-            "cook-time": "Cook",
-            "total-time": "Total"
+            "cook-time": "Vařit",
+            "total-time": "Celkem"
         },
         "import-errors": {
             "ai-not-enabled": "AI služby nejsou povoleny",
             "ai-request-failed": "Poskytovatel AI nemohl požadavek dokončit. Zkuste to prosím znovu",
-            "document-too-many-images": "{filename} has too many images to process (more than {max_images}).",
-            "document-unreadable": "Couldn't read {filename}. It may be empty, damaged or password protected, or contain no text.",
+            "document-too-many-images": "{filename} má příliš mnoho obrázků na zpracování (více než {max_images}).",
+            "document-unreadable": "Nelze přečíst {filename}. Soubor může být prázdný, poškozený nebo chráněný heslem, nebo neobsahuje žádný text.",
             "image-provider-not-enabled": "AI obrazové služby nejsou povoleny",
             "invalid-mealie-export": "Vypadá to jako recept exportovaný z Mealie, ale nelze jej importovat",
             "no-recipe-found": "V poskytnutém zdroji nebyl nalezen žádný recept",
@@ -136,9 +136,9 @@
         "mealplan-entry-created": "Položka jídelníčku na {date} pro {entry_type} byla vytvořena",
         "mealplan-entry-updated": "Položka jídelníčku na {date} pro {entry_type} byla aktualizována",
         "mealplan-entry-deleted": "Položka jídelníčku na {date} pro {entry_type} byla smazána",
-        "mealplan-range-entry-created": "Meal plan entry created for {date} to {end_date} for {entry_type}",
-        "mealplan-range-entry-updated": "Meal plan entry updated for {date} to {end_date} for {entry_type}",
-        "mealplan-range-entry-deleted": "Meal plan entry deleted for {date} to {end_date} for {entry_type}"
+        "mealplan-range-entry-created": "Položka jídelníčku na {date} až {end_date} pro {entry_type} byla vytvořena",
+        "mealplan-range-entry-updated": "Položka jídelníčku na {date} až {end_date} pro {entry_type} byla upravena",
+        "mealplan-range-entry-deleted": "Položka jídelníčku na {date} až {end_date} pro {entry_type} byla odstraněna"
     },
     "datetime": {
         "year": "rok|roky",

@@ -3,8 +3,6 @@ import csv
 from pathlib import Path
 from typing import Any
 
-from slugify import slugify
-
 from mealie.schema.recipe.recipe import RecipeDraft
 from mealie.services.migrations.utils.migration_alias import MigrationAlias
 from mealie.services.scraper import cleaner
@@ -99,24 +97,22 @@ class MyRecipeBoxMigrator(BaseMigrator):
         return row
 
     def _migrate(self) -> None:
-        recipe_image_urls: dict = {}
+        # kept in step with `recipes`, so each result can be paired with its image
+        recipe_image_urls: list[str | None] = []
 
         recipes: list[RecipeDraft] = []
         for row in self.extract_rows(self.archive):
             recipe_dict = self.pre_process_row(row)
-            if (title := recipe_dict.get("title")) and (image_url := recipe_dict.get("originalPicture")):
-                try:
-                    slug = slugify(title)
-                    recipe_image_urls[slug] = image_url
-                except Exception:
-                    pass
-
+            # read before cleaning, which may drop or rename keys
+            image_url = recipe_dict.get("originalPicture")
             recipe_model = self.clean_recipe_dictionary(recipe_dict)
             recipes.append(recipe_model)
+            recipe_image_urls.append(image_url)
 
         results = self.import_recipes_to_database(recipes)
-        for slug, recipe_id, status in results:
-            if not status or not recipe_id or not (recipe_image_url := recipe_image_urls.get(slug)):
+        # the saved slug differs from the source's when a recipe with the same name already exists
+        for (slug, recipe_id, status), recipe_image_url in zip(results, recipe_image_urls, strict=True):
+            if not status or not recipe_id or not recipe_image_url:
                 continue
 
             try:

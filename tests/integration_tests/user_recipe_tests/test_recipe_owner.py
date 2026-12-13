@@ -138,6 +138,48 @@ def test_user_update_last_made(api_client: TestClient, user_tuple: list[TestUser
     assert "lastMade" not in response.json()
 
 
+def test_user_clear_last_made(api_client: TestClient, unique_user: TestUser, h2_user: TestUser) -> None:
+    recipe_name = random_string()
+    response = api_client.post(api_routes.recipes, json={"name": recipe_name}, headers=unique_user.token)
+    assert response.status_code == 201
+
+    last_made_json = {"timestamp": datetime.now(UTC).isoformat().replace("+00:00", "Z")}
+    for user in (unique_user, h2_user):
+        response = api_client.patch(
+            api_routes.recipes_slug_last_made(recipe_name), json=last_made_json, headers=user.token
+        )
+        assert response.status_code == 200
+
+    response = api_client.patch(
+        api_routes.recipes_slug_last_made(recipe_name), json={"timestamp": None}, headers=unique_user.token
+    )
+    assert response.status_code == 200
+
+    response = api_client.get(api_routes.households_self_recipes_recipe_slug(recipe_name), headers=unique_user.token)
+    assert response.status_code == 200
+    assert response.json()["lastMade"] is None
+
+    # clearing only affects the user's own household
+    response = api_client.get(api_routes.households_self_recipes_recipe_slug(recipe_name), headers=h2_user.token)
+    assert response.status_code == 200
+    assert response.json()["lastMade"] == last_made_json["timestamp"]
+
+
+def test_user_clear_last_made_never_made(api_client: TestClient, unique_user: TestUser) -> None:
+    recipe_name = random_string()
+    response = api_client.post(api_routes.recipes, json={"name": recipe_name}, headers=unique_user.token)
+    assert response.status_code == 201
+
+    response = api_client.patch(
+        api_routes.recipes_slug_last_made(recipe_name), json={"timestamp": None}, headers=unique_user.token
+    )
+    assert response.status_code == 200
+
+    response = api_client.get(api_routes.households_self_recipes_recipe_slug(recipe_name), headers=unique_user.token)
+    assert response.status_code == 200
+    assert response.json()["lastMade"] is None
+
+
 def test_other_user_cant_lock_recipe(api_client: TestClient, user_tuple: list[TestUser]) -> None:
     usr_1, usr_2 = user_tuple
 
