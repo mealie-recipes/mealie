@@ -19,7 +19,6 @@ export function useParseIngredientsDialog(
   ingredientsSource: MaybeRefOrGetter<RecipeIngredient[]>,
   onSave: (ingredients: NoUndefinedField<RecipeIngredient>[]) => void,
 ) {
-
   const { ingredientToParserString } = useIngredientTextParser();
 
   const { group } = useGroupSelf();
