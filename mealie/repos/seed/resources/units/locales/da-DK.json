@@ -53,6 +53,12 @@
         "description": "",
         "abbreviation": "cL"
     },
+    "deciliter": {
+        "name": "deciliter",
+        "plural_name": "deciliter",
+        "description": "",
+        "abbreviation": "dL"
+    },
     "liter": {
         "name": "liter",
         "plural_name": "liter",
@@ -147,6 +153,30 @@
     "sprig": {
         "name": "kvist",
         "plural_name": "kviste",
+        "description": "",
+        "abbreviation": ""
+    },
+    "slice": {
+        "name": "skive",
+        "plural_name": "skiver",
+        "description": "",
+        "abbreviation": ""
+    },
+    "stalk": {
+        "name": "stængel",
+        "plural_name": "stængler",
+        "description": "",
+        "abbreviation": ""
+    },
+    "sheet": {
+        "name": "ark",
+        "plural_name": "ark",
+        "description": "",
+        "abbreviation": ""
+    },
+    "drop": {
+        "name": "dråbe",
+        "plural_name": "dråber",
         "description": "",
         "abbreviation": ""
     }

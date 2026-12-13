@@ -118,20 +118,21 @@
         <v-row v-if="!useMobileCards">
           <v-col
             v-for="recipe in recipes"
-            :key="recipe.id!"
+            :key="recipe.id"
             :sm="6"
             :md="6"
             :lg="4"
             :xl="3"
           >
             <RecipeCard
-              :name="recipe.name!"
+              :name="recipe.name"
               :description="recipe.description!"
-              :slug="recipe.slug!"
+              :slug="recipe.slug"
               :rating="recipe.rating!"
               :image="recipe.image!"
-              :tags="recipe.tags!"
-              :recipe-id="recipe.id!"
+              :tags="recipe.tags"
+              :recipe-id="recipe.id"
+              @item-selected="(item, urlPrefix) => emit('itemSelected', item, urlPrefix)"
             />
           </v-col>
         </v-row>
@@ -141,7 +142,7 @@
         >
           <v-col
             v-for="recipe in recipes"
-            :key="recipe.id!"
+            :key="recipe.id"
             cols="12"
             :sm="singleColumn ? '12' : '12'"
             :md="singleColumn ? '12' : '6'"
@@ -149,13 +150,14 @@
             :xl="singleColumn ? '12' : '3'"
           >
             <RecipeCardMobile
-              :name="recipe.name!"
+              :name="recipe.name"
               :description="recipe.description!"
-              :slug="recipe.slug!"
+              :slug="recipe.slug"
               :rating="recipe.rating!"
               :image="recipe.image!"
-              :tags="recipe.tags!"
-              :recipe-id="recipe.id!"
+              :tags="recipe.tags"
+              :recipe-id="recipe.id"
+              @item-selected="(item, urlPrefix) => emit('itemSelected', item, urlPrefix)"
             />
           </v-col>
         </v-row>
@@ -177,9 +179,10 @@
 import { useThrottleFn } from "@vueuse/core";
 import RecipeCard from "./RecipeCard.vue";
 import RecipeCardMobile from "./RecipeCardMobile.vue";
+import type { UrlPrefixParam } from "./RecipeChips.vue";
 import { useLoggedInState } from "~/composables/use-logged-in-state";
 import { useLazyRecipes } from "~/composables/recipes";
-import type { Recipe } from "~/lib/api/types/recipe";
+import type { RecipeSummary, TagOut } from "~/lib/api/types/recipe";
 import { useUserSortPreferences } from "~/composables/use-users/preferences";
 import type { RecipeSearchQuery } from "~/lib/api/user/recipes/recipe";
 
@@ -192,7 +195,7 @@ interface Props {
   icon?: string | null;
   title?: string | null;
   singleColumn?: boolean;
-  recipes?: Recipe[];
+  recipes?: RecipeSummary[];
   query?: RecipeSearchQuery | null;
 }
 const props = withDefaults(defineProps<Props>(), {
@@ -206,8 +209,9 @@ const props = withDefaults(defineProps<Props>(), {
 });
 
 const emit = defineEmits<{
-  replaceRecipes: [recipes: Recipe[]];
-  appendRecipes: [recipes: Recipe[]];
+  replaceRecipes: [recipes: RecipeSummary[]];
+  appendRecipes: [recipes: RecipeSummary[]];
+  itemSelected: [item: TagOut, urlPrefix: UrlPrefixParam];
 }>();
 
 const display = useDisplay();
@@ -265,6 +269,7 @@ const ready = ref(false);
 const loading = ref(false);
 
 const { fetchMore, getRandom } = useLazyRecipes(isOwnGroup.value ? null : groupSlug.value);
+let latestRequestId = 0;
 const { savePosition, getSavedPage, restorePosition } = useScrollPosition();
 const router = useRouter();
 
@@ -311,9 +316,14 @@ onMounted(async () => {
   const savedPage = getSavedPage(route.path);
 
   if (savedPage && savedPage > 2) {
+    const requestId = ++latestRequestId;
     page.value = 1;
     hasMore.value = true;
     const newRecipes = await fetchRecipes(savedPage);
+    if (requestId !== latestRequestId) {
+      loading.value = false;
+      return;
+    }
     if (newRecipes.length < perPage * savedPage) {
       hasMore.value = false;
     }
@@ -324,7 +334,6 @@ onMounted(async () => {
   }
   else {
     await initRecipes();
-    ready.value = true;
     if (savedPage) {
       restorePosition(route.path);
     }
@@ -341,12 +350,12 @@ watch(
       lastQuery = newValueString;
       ready.value = false;
       await initRecipes();
-      ready.value = true;
     }
   },
 );
 
 async function initRecipes() {
+  const requestId = ++latestRequestId;
   if (effectiveOrderBy.value === "random") {
     randomSeed.value = Date.now().toString();
   }
@@ -356,6 +365,10 @@ async function initRecipes() {
   // we double-up the first call to avoid a bug with large screens that render
   // the entire first page without scrolling, preventing additional loading
   const newRecipes = await fetchRecipes(page.value + 1);
+  // A newer load can finish first
+  if (requestId !== latestRequestId) {
+    return;
+  }
   if (newRecipes.length < perPage) {
     hasMore.value = false;
   }
@@ -364,6 +377,7 @@ async function initRecipes() {
   page.value = page.value + 1;
 
   emit(REPLACE_RECIPES_EVENT, newRecipes);
+  ready.value = true;
 }
 
 const infiniteScroll = useThrottleFn(async () => {
@@ -372,9 +386,14 @@ const infiniteScroll = useThrottleFn(async () => {
   }
 
   loading.value = true;
+  const requestId = latestRequestId;
   page.value = page.value + 1;
 
   const newRecipes = await fetchRecipes();
+  if (requestId !== latestRequestId) {
+    loading.value = false;
+    return;
+  }
   if (newRecipes.length < perPage) {
     hasMore.value = false;
   }
@@ -477,9 +496,15 @@ async function sortRecipes(sortType: string) {
 
   sortLoading.value = true;
   loading.value = true;
+  const requestId = ++latestRequestId;
 
   // fetch new recipes
   const newRecipes = await fetchRecipes();
+  if (requestId !== latestRequestId) {
+    sortLoading.value = false;
+    loading.value = false;
+    return;
+  }
   emit(REPLACE_RECIPES_EVENT, newRecipes);
 
   sortLoading.value = false;

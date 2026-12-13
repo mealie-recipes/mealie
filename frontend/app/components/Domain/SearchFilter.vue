@@ -2,9 +2,8 @@
   <div>
     <v-menu
       v-model="state.menu"
-      offset-y
-      bottom
-      nudge-bottom="3"
+      location="bottom"
+      scroll-strategy="reposition"
       :close-on-content-click="false"
     >
       <template #activator="{ props: menuProps }">
@@ -39,22 +38,6 @@
           />
           <div />
           <div class="d-flex flex-wrap py-4 px-1 align-center">
-            <v-btn-toggle
-              v-if="requireAll != undefined"
-              v-model="combinator"
-              mandatory
-              density="compact"
-              variant="outlined"
-              color="primary"
-              class="my-1"
-            >
-              <v-btn value="hasAll">
-                {{ $t('search.has-all') }}
-              </v-btn>
-              <v-btn value="hasAny">
-                {{ $t('search.has-any') }}
-              </v-btn>
-            </v-btn-toggle>
             <v-spacer />
             <v-btn
               size="small"
@@ -70,40 +53,7 @@
             flat
             variant="text"
           >
-            <!-- radio filters -->
-            <v-radio-group
-              v-if="radio"
-              v-model="selectedRadio"
-              class="ma-0 pa-0"
-            >
-              <v-virtual-scroll
-                :items="filtered"
-                height="300"
-              >
-                <template #default="{ item }">
-                  <v-list-item
-                    :key="`radio-${item.id}`"
-                    v-memo="[item.id, item.name, selectedRadio?.id]"
-                    :value="item"
-                    :title="item.name"
-                  >
-                    <template #prepend>
-                      <v-list-item-action start>
-                        <v-radio
-                          v-if="radio"
-                          :value="item"
-                          color="primary"
-                          @click="handleRadioClick(item)"
-                        />
-                      </v-list-item-action>
-                    </template>
-                  </v-list-item>
-                  <v-divider />
-                </template>
-              </v-virtual-scroll>
-            </v-radio-group>
-            <!-- checkbox filters -->
-            <v-row v-else class="mt-1">
+            <v-row class="mt-1">
               <v-virtual-scroll
                 :items="filtered"
                 height="300"
@@ -152,21 +102,9 @@ const props = defineProps({
     type: Array as () => ISearchableItem[],
     required: true,
   },
-  requireAll: {
-    type: Boolean,
-    default: undefined,
-  },
-  radio: {
-    type: Boolean,
-    default: false,
-  },
 });
 
 const modelValue = defineModel<ISearchableItem[]>();
-
-const emit = defineEmits<{
-  (e: "update:requireAll", value: boolean | undefined): void;
-}>();
 
 const state = reactive({
   menu: false,
@@ -175,13 +113,6 @@ const state = reactive({
 // Use the search composable
 const { search: searchInput, filtered } = useSearch(computed(() => props.items));
 
-const combinator = computed({
-  get: () => (props.requireAll ? "hasAll" : "hasAny"),
-  set: (value: string) => {
-    emit("update:requireAll", value === "hasAll");
-  },
-});
-
 const selected = computed<ISearchableItem[]>({
   get: () => modelValue.value ?? [],
   set: (value: ISearchableItem[]) => {
@@ -189,26 +120,11 @@ const selected = computed<ISearchableItem[]>({
   },
 });
 
-const selectedRadio = computed<null | ISearchableItem>({
-  get: () => (selected.value.length > 0 ? selected.value[0] : null),
-  set: (value: ISearchableItem | null) => {
-    const next = value ? [value] : [];
-    selected.value = next;
-  },
-});
-
 const selectedCount = computed(() => selected.value.length);
 const selectedIds = computed(() => new Set(selected.value.map(item => item.id)));
 
-const handleRadioClick = (item: ISearchableItem) => {
-  if (selectedRadio.value === item) {
-    selectedRadio.value = null;
-  }
-};
-
 function clearSelection() {
   selected.value = [];
-  selectedRadio.value = null;
   searchInput.value = "";
 }
 </script>

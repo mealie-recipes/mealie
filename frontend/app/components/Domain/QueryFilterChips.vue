@@ -1,0 +1,209 @@
+<template>
+  <div class="filter-row">
+    <v-menu location="bottom start">
+      <template #activator="{ props: menuProps }">
+        <v-btn
+          v-bind="menuProps"
+          size="small"
+          color="accent"
+          :prepend-icon="$globals.icons.filter"
+        >
+          {{ $t("search.add-filter") }}
+        </v-btn>
+      </template>
+      <v-list density="compact">
+        <template v-if="!isAdvanced">
+          <v-list-item
+            v-for="fieldDef in menuFieldDefs"
+            :key="fieldDef.name"
+            :title="fieldDef.label"
+            :prepend-icon="fieldDef.icon"
+            :append-icon="fieldIndex(fieldDef) >= 0 ? $globals.icons.check : undefined"
+            :active="fieldIndex(fieldDef) >= 0"
+            slim
+            @click="selectField(fieldDef)"
+          />
+          <v-divider />
+        </template>
+        <v-list-item
+          :title="$t('search.advanced')"
+          :prepend-icon="$globals.icons.cog"
+          slim
+          @click="openAdvanced"
+        />
+      </v-list>
+    </v-menu>
+    <div
+      v-if="fields.length"
+      class="filter-chips"
+    >
+      <v-tooltip
+        v-if="isAdvanced"
+        location="bottom"
+      >
+        <template #activator="{ props: tooltipProps }">
+          <v-chip
+            v-bind="tooltipProps"
+            color="accent"
+            variant="tonal"
+            density="comfortable"
+            closable
+            :prepend-icon="$globals.icons.filter"
+            @click="openAdvanced"
+            @click:close="fields = []"
+          >
+            <span class="font-weight-bold text-high-emphasis">{{ $t("search.custom-filter") }}</span>
+            <span class="ml-1 text-medium-emphasis">({{ fields.length }})</span>
+          </v-chip>
+        </template>
+        <QueryFilterSummary
+          :field-defs="fieldDefs"
+          :query-filter="fieldsToJSON(fields)"
+        />
+      </v-tooltip>
+      <QueryFilterChip
+        v-for="(field, index) in fields"
+        v-else
+        :key="index"
+        v-model:open="openChips[index]"
+        :field="field"
+        @update:field="setField(index, $event)"
+        @remove="removeField(index)"
+      />
+    </div>
+
+    <BaseDialog
+      v-model="advanced.open"
+      :title="$t('search.advanced')"
+      :icon="$globals.icons.filter"
+      width="100%"
+      max-width="1100px"
+      :submit-disabled="!advanced.valid"
+      can-confirm
+      @confirm="saveAdvanced"
+    >
+      <v-card-text>
+        <QueryFilterBuilder
+          :key="advanced.key"
+          :initial-query-filter="advanced.initial"
+          :field-defs="fieldDefs"
+          @input="advanced.valid = !!$event"
+          @input-j-s-o-n="advanced.json = $event"
+        />
+      </v-card-text>
+    </BaseDialog>
+  </div>
+</template>
+
+<script setup lang="ts">
+import QueryFilterBuilder from "~/components/Domain/QueryFilterBuilder.vue";
+import QueryFilterChip from "~/components/Domain/QueryFilterChip.vue";
+import QueryFilterSummary from "~/components/Domain/QueryFilterSummary.vue";
+import { useOrganizerStores } from "~/composables/store";
+import { DEFAULT_RECIPE_MENU_FIELDS } from "~/composables/use-recipe-filter-fields";
+import { type Field, type FieldDefinition, getDefaultFieldValue, isAdvancedFilter, useQueryFilterBuilder } from "~/composables/use-query-filter-builder";
+import { Organizer, type QueryFilterJSON } from "~/lib/api/types/non-generated";
+
+const props = withDefaults(defineProps<{
+  /** Every field the advanced builder offers. */
+  fieldDefs: FieldDefinition[];
+  /** Names of the fields to list in the menu. The rest are only available through the advanced builder, but still show as chips. */
+  menuFields?: string[];
+}>(), {
+  menuFields: () => DEFAULT_RECIPE_MENU_FIELDS,
+});
+
+const fields = defineModel<Field[]>("fields", { required: true });
+
+const { fieldsFromJSON, fieldsToJSON, getAppliedFields, getFieldFromFieldDef, isOrganizerType } = useQueryFilterBuilder();
+const stores = useOrganizerStores(props.fieldDefs.map(fieldDef => fieldDef.type).filter(isOrganizerType));
+
+const openChips = ref<boolean[]>([]);
+
+const isAdvanced = computed(() => isAdvancedFilter(fields.value));
+
+/** Filtering by household only makes sense when the group has more than one. */
+const menuFieldDefs = computed(() => props.fieldDefs.filter(fieldDef =>
+  props.menuFields.includes(fieldDef.name)
+  && (fieldDef.type !== Organizer.Household || (stores[Organizer.Household]?.store.value.length ?? 0) > 1),
+));
+
+function fieldIndex(fieldDef: FieldDefinition): number {
+  return fields.value.findIndex(field => field.name === fieldDef.name);
+}
+
+/** Each field gets one chip; picking a field that already has one opens it instead of adding another. */
+async function selectField(fieldDef: FieldDefinition) {
+  if (fieldIndex(fieldDef) < 0) {
+    const field = getFieldFromFieldDef(fieldDef);
+    field.value = getDefaultFieldValue(field.type) ?? field.value;
+    fields.value = [...fields.value, field];
+  }
+
+  // The parent passes the new list back and renders the new chip's activator by the next tick
+  await nextTick();
+  const index = fieldIndex(fieldDef);
+  openChips.value = fields.value.map((_, i) => i === index);
+}
+
+function setField(index: number, field: Field) {
+  fields.value = fields.value.map((existing, i) => (i === index ? field : existing));
+}
+
+function removeField(index: number) {
+  fields.value = fields.value.filter((_, i) => i !== index);
+  openChips.value = [];
+}
+
+const advanced = reactive({
+  open: false,
+  key: 0,
+  valid: false,
+  initial: null as QueryFilterJSON | null,
+  json: undefined as QueryFilterJSON | undefined,
+});
+
+function openAdvanced() {
+  advanced.initial = fieldsToJSON(getAppliedFields(fields.value));
+  advanced.json = advanced.initial;
+  advanced.key++;
+  advanced.open = true;
+}
+
+async function saveAdvanced() {
+  if (!advanced.json) {
+    return;
+  }
+
+  try {
+    fields.value = await fieldsFromJSON(advanced.json, props.fieldDefs, stores);
+  }
+  catch (error) {
+    console.error(error);
+  }
+}
+</script>
+
+<style scoped>
+/* The add button and chip area join the parent flex row, so they can share a line with other controls */
+.filter-row {
+  display: contents;
+}
+
+.filter-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+/* On phones the chips get their own line below the buttons */
+@media (max-width: 599.98px) {
+  .filter-chips {
+    order: 1;
+    flex-basis: 100%;
+  }
+}
+</style>

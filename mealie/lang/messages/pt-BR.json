@@ -14,9 +14,7 @@
         "made-this-for-dessert": "{name} made this for dessert",
         "recipe-image-deleted": "Imagem da receita deletada",
         "recipe-defaults": {
-            "ingredient-note": "1 Xícara de Farinha",
-            "name": "New Recipe",
-            "step-text": "Passos das receitas, assim como outros campos na página da receita, suportam sintaxe \"markdown\".\n\n**Adicione um link**\n\n[Meu Link](https://demo.mealie.io)\n"
+            "name": "New Recipe"
         },
         "servings-text": {
             "makes": "Produz",
@@ -27,9 +25,21 @@
             "yields": "Rendimento"
         },
         "and-amount": "e {amount}",
+        "pdf": {
+            "cookbook": "Cookbook",
+            "contents": "Contents",
+            "ingredients": "Ingredients",
+            "instructions": "Instructions",
+            "notes": "Notes",
+            "prep-time": "Prep",
+            "cook-time": "Cook",
+            "total-time": "Total"
+        },
         "import-errors": {
             "ai-not-enabled": "AI services are not enabled",
             "ai-request-failed": "The AI provider was unable to complete the request. Please try again",
+            "document-too-many-images": "{filename} has too many images to process (more than {max_images}).",
+            "document-unreadable": "Couldn't read {filename}. It may be empty, damaged or password protected, or contain no text.",
             "image-provider-not-enabled": "AI image services are not enabled",
             "invalid-mealie-export": "This looks like a recipe exported from Mealie, but it could not be imported",
             "no-recipe-found": "No recipe was found in the provided source",
@@ -45,6 +55,7 @@
             "creating-recipe-from-webpage-data": "Criando receita de dados de páginas web...",
             "downloading-image": "Baixando imagem...",
             "downloading-video": "Baixando vídeo...",
+            "enriching-instructions": "Adding step details...",
             "extracting-recipe-data": "Extraindo dados da receita...",
             "fetching-webpage": "Buscando página web...",
             "organizing-recipe": "Organizing recipe...",

@@ -1,5 +1,15 @@
 import { Organizer } from "~/lib/api/types/non-generated";
-import type { LogicalOperator, PlaceholderKeyword, RecipeOrganizer, RelationalKeyword, RelationalOperator } from "~/lib/api/types/non-generated";
+import type {
+  LogicalOperator,
+  PlaceholderKeyword,
+  QueryFilterJSON,
+  QueryFilterJSONPart,
+  RecipeOrganizer,
+  RelationalKeyword,
+  RelationalOperator,
+} from "~/lib/api/types/non-generated";
+import type { OrganizerStore } from "~/composables/store";
+import { formatDuration } from "~/composables/recipes/use-recipe-time";
 
 export interface FieldLogicalOperator {
   label: string;
@@ -19,6 +29,8 @@ export interface FieldPlaceholderKeyword {
 export interface OrganizerBase {
   id: string;
   name: string;
+  /** Users have a full name instead of a name. */
+  fullName?: string | null;
 }
 
 export type FieldType
@@ -46,6 +58,7 @@ export interface FieldDefinition {
   name: string;
   label: string;
   type: FieldType;
+  icon?: string;
 
   // Select/Organizer
   fieldChoices?: SelectableItem[];
@@ -62,6 +75,99 @@ export interface Field extends FieldDefinition {
   // Select/Organizer
   values: FieldValue[];
   organizers: OrganizerBase[];
+}
+
+function tokenizeQueryFilter(filter: string): string[] {
+  const tokens: string[] = [];
+  let i = 0;
+  while (i < filter.length) {
+    const char = filter[i]!;
+    if (/\s/.test(char)) {
+      i++;
+    }
+    else if (char === "(" || char === ")") {
+      tokens.push(char);
+      i++;
+    }
+    else if (char === "\"" || char === "[") {
+      const close = char === "[" ? "]" : "\"";
+      let end = i + 1;
+      let inQuotes = false;
+      while (end < filter.length && (filter[end] !== close || inQuotes)) {
+        if (char === "[" && filter[end] === "\"") {
+          inQuotes = !inQuotes;
+        }
+        end++;
+      }
+      if (end >= filter.length) {
+        throw new Error(`Invalid query filter; unclosed ${char}`);
+      }
+      tokens.push(filter.slice(i, end + 1));
+      i = end + 1;
+    }
+    else {
+      let end = i;
+      while (end < filter.length && !/[\s()"[]/.test(filter[end]!)) {
+        end++;
+      }
+      tokens.push(filter.slice(i, end));
+      i = end;
+    }
+  }
+  return tokens;
+}
+
+function unquote(value: string): string {
+  return value.length >= 2 && value.startsWith("\"") && value.endsWith("\"") ? value.slice(1, -1) : value;
+}
+
+/**
+ * Parse a date, falling back to today at midnight when the input isn't a valid date.
+ */
+export function safeNewDate(input: string): Date {
+  const date = new Date(input);
+  if (isNaN(date.getTime())) {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    return today;
+  }
+  return date;
+}
+
+/**
+ * Format a date as `YYYY-MM-DD` in local time, the format query filters use for dates.
+ */
+export function toFilterDate(date: Date): string {
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${date.getFullYear()}-${month}-${day}`;
+}
+
+/**
+ * The value a new filter of this type starts with, or `undefined` when it starts empty.
+ */
+export function getDefaultFieldValue(type: FieldType): FieldValue | undefined {
+  switch (type) {
+    case "date":
+      return toFilterDate(safeNewDate(""));
+    case "relativeDate":
+      return "$NOW-30d";
+    case "duration":
+      return 30 * 60;
+    default:
+      return undefined;
+  }
+}
+
+/**
+ * Whether the filter can't be shown as one chip per field: it uses OR, grouping,
+ * or more than one rule for the same field.
+ */
+export function isAdvancedFilter(fields: Field[]): boolean {
+  const names = new Set(fields.map(field => field.name));
+  return names.size < fields.length || fields.some((field, index) =>
+    (index > 0 && field.logicalOperator?.value === "OR") || !!field.leftParenthesis || !!field.rightParenthesis,
+  );
 }
 
 export function useQueryFilterBuilder() {
@@ -205,11 +311,8 @@ export function useQueryFilterBuilder() {
     const nextOperator = getRelOps(field.type).value[value];
 
     if (isNullOperator(field.relationalOperatorValue) && !isNullOperator(nextOperator)) {
-      if (field.type === "relativeDate") {
-        field.value = "$NOW-30d";
-      }
-      else if (field.type === "duration") {
-        field.value = 30 * 60;
+      if (field.type === "relativeDate" || field.type === "duration") {
+        field.value = getDefaultFieldValue(field.type)!;
       }
     }
 
@@ -401,11 +504,251 @@ export function useQueryFilterBuilder() {
     return isValid ? parts.join(" ") : "";
   }
 
+  async function hydrateOrganizers(field: Field, stores: Partial<Record<Organizer, OrganizerStore>>): Promise<void> {
+    if (!field.values?.length || !isOrganizerType(field.type)) {
+      return;
+    }
+
+    const organizerStore = stores[field.type];
+    if (!organizerStore) {
+      return;
+    }
+
+    const { store, actions } = organizerStore;
+    if (!store.value.length) {
+      await actions.refresh();
+    }
+
+    field.organizers = field.values.flatMap((value) => {
+      const organizer = store.value.find(item => item?.id?.toString() === value);
+      if (!organizer) {
+        console.error(`Could not find organizer with id ${value}`);
+        return [];
+      }
+      return [organizer as OrganizerBase];
+    });
+  }
+
+  /**
+   * Turn a saved query filter into editable fields, looking up organizer names from `stores`.
+   *
+   * Throws if a part uses an attribute that isn't in `fieldDefs` or has a value that can't be parsed.
+   */
+  async function fieldsFromJSON(
+    queryFilter: QueryFilterJSON,
+    fieldDefs: FieldDefinition[],
+    stores: Partial<Record<Organizer, OrganizerStore>>,
+  ): Promise<Field[]> {
+    const fields: Field[] = [];
+
+    for (const part of queryFilter.parts ?? []) {
+      const fieldDef = fieldDefs.find(fieldDef => fieldDef.name === part.attributeName);
+      if (!fieldDef) {
+        throw new Error(`Invalid query filter; unknown attribute name "${part.attributeName || ""}"`);
+      }
+
+      const field = getFieldFromFieldDef(fieldDef);
+      const relOps = getRelOps(field.type);
+
+      field.leftParenthesis = part.leftParenthesis || field.leftParenthesis;
+      field.rightParenthesis = part.rightParenthesis || field.rightParenthesis;
+      field.logicalOperator = part.logicalOperator
+        ? logOps.value[part.logicalOperator]
+        : field.logicalOperator;
+      field.relationalOperatorValue = part.relationalOperator
+        ? relOps.value[part.relationalOperator]
+        : field.relationalOperatorValue;
+
+      if (isNullOperator(field.relationalOperatorValue)) {
+        field.value = "";
+      }
+      else if (field.fieldChoices?.length || isOrganizerType(field.type)) {
+        if (typeof part.value === "string") {
+          field.values = part.value ? [part.value] : [];
+        }
+        else {
+          field.values = part.value || [];
+        }
+
+        await hydrateOrganizers(field, stores);
+      }
+      else if (field.type === "boolean") {
+        const boolString = (part.value as string) || "false";
+        field.value = (
+          boolString[0]!.toLowerCase() === "t"
+          || boolString[0]!.toLowerCase() === "y"
+          || boolString[0] === "1"
+        );
+      }
+      else if (field.type === "number" || field.type === "duration") {
+        field.value = Number(part.value as string || "0");
+        if (isNaN(field.value)) {
+          throw new Error(`Invalid query filter; invalid number value "${(part.value || "").toString()}"`);
+        }
+      }
+      else if (field.type === "date") {
+        field.value = part.value as string || "";
+        if (isNaN(new Date(field.value).getTime())) {
+          throw new Error(`Invalid query filter; invalid date value "${(part.value || "").toString()}"`);
+        }
+      }
+      else {
+        field.value = part.value as string || "";
+      }
+
+      fields.push(field);
+    }
+
+    return fields;
+  }
+
+  function fieldsToJSON(fields: Field[]): QueryFilterJSON {
+    const parts = fields.map((field) => {
+      const part: QueryFilterJSONPart = {
+        attributeName: field.name,
+        leftParenthesis: field.leftParenthesis,
+        rightParenthesis: field.rightParenthesis,
+        logicalOperator: field.logicalOperator?.value,
+        relationalOperator: field.relationalOperatorValue?.value,
+      };
+
+      if (isNullOperator(field.relationalOperatorValue)) {
+        part.value = null;
+      }
+      else if (field.fieldChoices?.length || isOrganizerType(field.type)) {
+        part.value = field.values.map(value => value.toString());
+      }
+      else if (field.type === "boolean") {
+        part.value = field.value ? "true" : "false";
+      }
+      else {
+        part.value = (field.value || "").toString();
+      }
+
+      return part;
+    });
+
+    return { parts };
+  }
+
+  /**
+   * Parse a query filter string, such as one built by `buildQueryFilterString`, back into its parts.
+   *
+   * Throws if the string isn't a valid query filter.
+   */
+  function parseQueryFilterString(filter: string): QueryFilterJSON {
+    const tokens = tokenizeQueryFilter(filter);
+    const parts: QueryFilterJSONPart[] = [];
+    let i = 0;
+
+    while (i < tokens.length) {
+      const part: QueryFilterJSONPart = {};
+
+      if (parts.length) {
+        const logical = tokens[i]?.toUpperCase();
+        if (logical !== "AND" && logical !== "OR") {
+          throw new Error(`Invalid query filter; expected AND or OR, got "${tokens[i]}"`);
+        }
+        part.logicalOperator = logical;
+        i++;
+      }
+
+      while (tokens[i] === "(") {
+        part.leftParenthesis = (part.leftParenthesis || "") + "(";
+        i++;
+      }
+
+      part.attributeName = tokens[i++];
+      if (!part.attributeName) {
+        throw new Error("Invalid query filter; missing attribute name");
+      }
+
+      const operators = Object.keys(relOps.value) as (RelationalKeyword | RelationalOperator)[];
+      const twoWords = `${tokens[i] ?? ""} ${tokens[i + 1] ?? ""}`.toUpperCase();
+      const operator = operators.find(op => op === twoWords)
+        ?? operators.find(op => op === tokens[i]?.toUpperCase());
+      if (!operator) {
+        throw new Error(`Invalid query filter; unknown operator "${tokens[i]}"`);
+      }
+      part.relationalOperator = operator;
+      i += operator.includes(" ") ? 2 : 1;
+
+      const value = tokens[i++];
+      if (value === undefined) {
+        throw new Error(`Invalid query filter; missing value for "${part.attributeName}"`);
+      }
+      if (value.startsWith("[")) {
+        part.value = (value.slice(1, -1).match(/"[^"]*"|[^,]+/g) ?? [])
+          .map(item => unquote(item.trim()))
+          .filter(item => item);
+      }
+      else if (value.toUpperCase() === "NULL") {
+        part.value = null;
+      }
+      else {
+        part.value = unquote(value);
+      }
+
+      while (tokens[i] === ")") {
+        part.rightParenthesis = (part.rightParenthesis || "") + ")";
+        i++;
+      }
+
+      parts.push(part);
+    }
+
+    return { parts };
+  }
+
+  /**
+   * Format a single saved value for display, e.g. "$NOW-30d" becomes "30 days ago".
+   */
+  function formatFieldValue(fieldDef: FieldDefinition | undefined, value: string): string {
+    if (fieldDef?.type === "date") {
+      const date = new Date(value + "T00:00:00");
+      return isNaN(date.getTime()) ? value : i18n.d(date);
+    }
+
+    if (fieldDef?.type === "relativeDate") {
+      // Relative dates are stored as a negative offset in days, e.g. "$NOW-30d"
+      const match = value.match(/^\$NOW-(\d+)d$/);
+      if (match) {
+        const days = parseInt(match[1]!);
+        return `${days} ${i18n.t("query-filter.dates.days-ago", days)}`;
+      }
+    }
+
+    if (fieldDef?.type === "duration") {
+      const seconds = Number(value);
+      if (seconds > 0) {
+        return formatDuration(seconds, i18n.locale.value);
+      }
+    }
+
+    return value;
+  }
+
+  /** The fields a filter applies. Unless the filter is advanced, chips still being filled in are left out so they don't invalidate the rest. */
+  function getAppliedFields(fields: Field[]): Field[] {
+    return isAdvancedFilter(fields) ? fields : fields.filter(field => !!buildQueryFilterString([field], false));
+  }
+
+  /** The query filter string for the applied fields. */
+  function buildAppliedQueryFilterString(fields: Field[]): string {
+    return buildQueryFilterString(getAppliedFields(fields), isAdvancedFilter(fields));
+  }
+
   return {
     logOps,
     placeholderKeywords,
+    formatFieldValue,
     getRelOps,
     buildQueryFilterString,
+    buildAppliedQueryFilterString,
+    getAppliedFields,
+    fieldsFromJSON,
+    fieldsToJSON,
+    parseQueryFilterString,
     getFieldFromFieldDef,
     isOrganizerType,
     isNullOperator,

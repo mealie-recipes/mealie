@@ -4,6 +4,7 @@
       class="my-2"
       :slug="recipe.slug"
       @upload="uploadImage"
+      @clipboard="previewPastedImage"
       @refresh="refreshImage"
       @delete="deleteImage"
     />
@@ -32,27 +33,43 @@
         />
       </template>
     </v-select>
+    <BaseDialog
+      v-model="pasteDialog"
+      :title="$t('recipe.paste-image-title')"
+      :icon="$globals.icons.fileImage"
+      can-confirm
+      @confirm="confirmPastedImage"
+      @close="clearPastedImage"
+    >
+      <v-card-text>
+        <p>{{ $t("recipe.paste-image-description") }}</p>
+        <v-img
+          v-if="pastedImageUrl"
+          :src="pastedImageUrl"
+          max-height="300"
+          class="mt-4"
+        />
+      </v-card-text>
+    </BaseDialog>
   </div>
 </template>
 
 <script setup lang="ts">
 import { computed } from "vue";
 import { usePageState, usePageUser } from "~/composables/recipe-page/shared-state";
-import type { NoUndefinedField } from "~/lib/api/types/non-generated";
-import type { Recipe } from "~/lib/api/types/recipe";
+import type { RecipeOut } from "~/lib/api/types/recipe";
 import { useUserApi } from "~/composables/api";
-import { alertUnreportedError } from "~/composables/use-toast";
 import RecipeImageUploadBtn from "~/components/Domain/Recipe/RecipeImageUploadBtn.vue";
 import RecipeSettingsMenu from "~/components/Domain/Recipe/RecipeSettingsMenu.vue";
 import { useUserStore } from "~/composables/store/use-user-store";
 import UserAvatar from "~/components/Domain/User/UserAvatar.vue";
 import { useHouseholdStore } from "~/composables/store";
+import { usePasteImage } from "~/composables/use-paste-image";
 
-const recipe = defineModel<NoUndefinedField<Recipe>>({ required: true });
+const recipe = defineModel<RecipeOut>({ required: true });
 
 const { user } = usePageUser();
 const api = useUserApi();
-const i18n = useI18n();
 const { imageKey } = usePageState(recipe.value.slug);
 
 const canEditOwner = computed(() => {
@@ -77,7 +94,6 @@ async function uploadImage(fileObject: File) {
   }
   const { data, error } = await api.recipes.updateImage(recipe.value.slug, fileObject);
   if (error) {
-    alertUnreportedError(error, i18n.t("events.something-went-wrong"));
     return;
   }
 
@@ -86,6 +102,52 @@ async function uploadImage(fileObject: File) {
   }
   imageKey.value++;
 }
+
+// The toolbar only exists while editing, so pasting an image only works in edit mode.
+const pasteDialog = ref(false);
+const pastedImage = ref<File | null>(null);
+const pastedImageUrl = ref("");
+
+function clearPastedImage() {
+  URL.revokeObjectURL(pastedImageUrl.value);
+  pastedImage.value = null;
+  pastedImageUrl.value = "";
+}
+
+// The dialog closes on confirm, so without this a second paste could race the first upload
+const uploadingPastedImage = ref(false);
+
+function previewPastedImage(file: File) {
+  if (uploadingPastedImage.value) {
+    return;
+  }
+
+  clearPastedImage();
+  pastedImage.value = file;
+  pastedImageUrl.value = URL.createObjectURL(file);
+  pasteDialog.value = true;
+}
+
+usePasteImage({
+  onImage: previewPastedImage,
+  enabled: () => !uploadingPastedImage.value,
+});
+
+async function confirmPastedImage() {
+  if (!pastedImage.value) {
+    return;
+  }
+
+  uploadingPastedImage.value = true;
+  try {
+    await uploadImage(pastedImage.value);
+  }
+  finally {
+    uploadingPastedImage.value = false;
+  }
+}
+
+onBeforeUnmount(clearPastedImage);
 
 function refreshImage(image: string) {
   if (image) {

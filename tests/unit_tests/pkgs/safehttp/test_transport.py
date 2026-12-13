@@ -237,13 +237,13 @@ def test_sync_post_allows_configured_host():
 # ---------------------------------------------------------------------------
 # Proxy handling
 # ---------------------------------------------------------------------------
-def test_noproxy_is_set_when_no_proxy_is_configured():
+def test_proxy_is_disabled_when_no_proxy_is_configured():
     """
     Without this, curl silently honors ambient HTTP_PROXY/HTTPS_PROXY -- and a proxied request
     is resolved by the proxy, so the connection pin would no longer apply.
     """
     transport = SafeTransport()
-    assert transport._session.curl_options[CurlOpt.NOPROXY] == "*"
+    assert transport._session.curl_options[CurlOpt.PROXY] == ""
 
 
 def test_noproxy_is_cleared_when_a_proxy_is_configured():

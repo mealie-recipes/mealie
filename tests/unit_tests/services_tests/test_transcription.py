@@ -1,6 +1,7 @@
 from unittest.mock import Mock
 
 import pytest
+import yt_dlp
 
 import mealie.services.openai.transcription as transcription_module
 from mealie.services.openai import transcription
@@ -95,3 +96,77 @@ def test_download_video_passes_configured_cookiefile(settings_stub, fake_yt_dlp,
     transcription_module.download_video("https://example.com/video", tmp_path)
 
     assert fake_yt_dlp.last_opts["cookiefile"] == "/data/cookies.txt"
+
+
+_RealYoutubeDL = yt_dlp.YoutubeDL
+
+
+def _format(format_id: str, vcodec: str, acodec: str, ext: str, tbr: int) -> dict:
+    return {
+        "format_id": format_id,
+        "ext": ext,
+        "vcodec": vcodec,
+        "acodec": acodec,
+        "tbr": tbr,
+        "url": f"https://example.com/{format_id}",
+        "protocol": "https",
+    }
+
+
+def _tiktok_formats() -> list[dict]:
+    return [
+        _format("audio", "none", "aac", "m4a", 128),
+        _format("download", "h264", "aac", "mp4", 900),
+        _format("bytevc1_540p_773910-0", "h265", "aac", "mp4", 773),
+        _format("h264_720p_1335847-0", "h264", "aac", "mp4", 1335),
+        _format("bytevc1_1080p_2229843-0", "h265", "aac", "mp4", 2229),
+    ]
+
+
+def _youtube_formats() -> list[dict]:
+    return [
+        _format("251", "none", "opus", "webm", 130),
+        _format("18", "avc1", "mp4a", "mp4", 500),
+    ]
+
+
+def _audio_only_formats() -> list[dict]:
+    return [
+        _format("251", "none", "opus", "webm", 130),
+        _format("140", "none", "mp4a", "m4a", 128),
+    ]
+
+
+def _select_format(selector: str, formats: list[dict]) -> dict:
+    info = {
+        "id": "test",
+        "title": "test",
+        "extractor": "test",
+        "webpage_url": "https://example.com/video",
+        "formats": [dict(f) for f in formats],
+    }
+    with _RealYoutubeDL({"format": selector, "quiet": True}) as ydl:
+        return ydl.process_video_result(info, download=False)
+
+
+@pytest.mark.parametrize(
+    "formats",
+    [_tiktok_formats(), _youtube_formats()],
+    ids=["tiktok", "youtube"],
+)
+def test_download_video_selects_format_with_video_and_audio(settings_stub, fake_yt_dlp, tmp_path, formats):
+    transcription_module.download_video("https://example.com/video", tmp_path)
+
+    selected = _select_format(fake_yt_dlp.last_opts["format"], formats)
+
+    assert selected["vcodec"] != "none"
+    assert selected["acodec"] != "none"
+
+
+def test_download_video_falls_back_to_audio_only_format(settings_stub, fake_yt_dlp, tmp_path):
+    transcription_module.download_video("https://example.com/video", tmp_path)
+
+    selected = _select_format(fake_yt_dlp.last_opts["format"], _audio_only_formats())
+
+    assert selected["vcodec"] == "none"
+    assert selected["acodec"] != "none"

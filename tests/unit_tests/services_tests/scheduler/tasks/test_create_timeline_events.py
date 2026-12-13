@@ -1,4 +1,4 @@
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime, time, timedelta
 
 from dateutil.parser import parse as parse_dt
 from dateutil.tz import tzlocal
@@ -6,7 +6,7 @@ from fastapi.testclient import TestClient
 from pydantic import UUID4
 
 from mealie.schema.household.household import HouseholdRecipeSummary
-from mealie.schema.meal_plan.new_meal import CreatePlanEntry
+from mealie.schema.meal_plan.new_meal import PlanEntryCreate
 from mealie.schema.recipe.recipe import RecipeLastMade, RecipeSummary
 from mealie.services.scheduler.tasks.create_timeline_events import create_mealplan_timeline_events
 from tests.utils import api_routes
@@ -36,7 +36,7 @@ def test_new_mealplan_event(api_client: TestClient, unique_user: TestUser, h2_us
     response_json = response.json()
     initial_event_count = len(response_json["items"])
 
-    new_plan = CreatePlanEntry(
+    new_plan = PlanEntryCreate(
         date=datetime.now(tzlocal()).date(), entry_type="dinner", recipe_id=recipe_id
     ).model_dump(by_alias=True)
     new_plan["date"] = datetime.now(tzlocal()).date().isoformat()
@@ -114,7 +114,7 @@ def test_new_mealplan_event_duplicates(api_client: TestClient, unique_user: Test
     response_json = response.json()
     initial_event_count = len(response_json["items"])
 
-    new_plan = CreatePlanEntry(
+    new_plan = PlanEntryCreate(
         date=datetime.now(tzlocal()).date(), entry_type="dinner", recipe_id=recipe_id
     ).model_dump(by_alias=True)
     new_plan["date"] = datetime.now(tzlocal()).date().isoformat()
@@ -139,6 +139,37 @@ def test_new_mealplan_event_duplicates(api_client: TestClient, unique_user: Test
     assert len(response_json["items"]) == initial_event_count + 1
 
 
+def test_new_mealplan_event_skipped_when_made_manually(api_client: TestClient, unique_user: TestUser):
+    recipe, initial_event_count = _create_recipe_and_mealplan(api_client, unique_user, "dinner")
+
+    # mimic the "I Made This" dialog, which timestamps the event at the end of the local day
+    made_this_dt = datetime.combine(datetime.now(tzlocal()).date(), time(23, 59, 59), tzinfo=tzlocal())
+    response = api_client.post(
+        api_routes.recipes_timeline_events,
+        json={
+            "recipeId": str(recipe.id),
+            "subject": random_string(),
+            "eventType": "info",
+            "timestamp": made_this_dt.isoformat(),
+        },
+        headers=unique_user.token,
+    )
+    assert response.status_code == 201
+
+    response = api_client.patch(
+        api_routes.recipes_slug_last_made(recipe.slug),
+        json=RecipeLastMade(timestamp=made_this_dt).model_dump(mode="json"),
+        headers=unique_user.token,
+    )
+    assert response.status_code == 200
+
+    create_mealplan_timeline_events()
+
+    params = {"page": "1", "perPage": "-1", "queryFilter": f"recipe_id={recipe.id}"}
+    response = api_client.get(api_routes.recipes_timeline_events, headers=unique_user.token, params=params)
+    assert len(response.json()["items"]) == initial_event_count + 1
+
+
 def test_new_mealplan_events_with_multiple_recipes(api_client: TestClient, unique_user: TestUser):
     recipes: list[RecipeSummary] = []
     for _ in range(3):
@@ -160,7 +191,7 @@ def test_new_mealplan_events_with_multiple_recipes(api_client: TestClient, uniqu
     for recipe in recipes:
         mealplan_count_by_recipe_id[recipe.id] = 0  # type: ignore
         for _ in range(random_int(1, 5)):
-            new_plan = CreatePlanEntry(
+            new_plan = PlanEntryCreate(
                 date=datetime.now(tzlocal()).date(), entry_type="dinner", recipe_id=str(recipe.id)
             ).model_dump(by_alias=True)
             new_plan["date"] = datetime.now(tzlocal()).date().isoformat()
@@ -230,7 +261,7 @@ def test_preserve_future_made_date(api_client: TestClient, unique_user: TestUser
     household_recipe = HouseholdRecipeSummary.model_validate(response.json())
     assert household_recipe.last_made is None
 
-    new_plan = CreatePlanEntry(
+    new_plan = PlanEntryCreate(
         date=datetime.now(tzlocal()).date(), entry_type="dinner", recipe_id=recipe_id
     ).model_dump(by_alias=True)
     new_plan["date"] = datetime.now(tzlocal()).date().isoformat()
@@ -264,7 +295,7 @@ def _create_recipe_and_mealplan(api_client: TestClient, user: TestUser, entry_ty
     response = api_client.get(api_routes.recipes_timeline_events, params=params, headers=user.token)
     initial_event_count = len(response.json()["items"])
 
-    new_plan = CreatePlanEntry(
+    new_plan = PlanEntryCreate(
         date=datetime.now(tzlocal()).date(), entry_type=entry_type, recipe_id=recipe.id
     ).model_dump(by_alias=True)
     new_plan["date"] = datetime.now(tzlocal()).date().isoformat()
