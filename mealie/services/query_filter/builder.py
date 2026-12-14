@@ -375,13 +375,18 @@ class QueryFilterBuilder:
         If you need to order on a custom column expression (e.g. a computed property), you can supply column aliases
         """
         relationships: RelationshipChain = []
-        _, order_attr = cls.get_model_and_model_attr_from_attr_string(
+        nested_model, order_attr = cls.get_model_and_model_attr_from_attr_string(
             attr_string, model, collect_relationships=relationships
         )
 
         if column_aliases and (column_alias := column_aliases.get(order_attr.key)) is not None:
             # aliases are already expressed on the base model, so there is nothing left to traverse
             return cls._transform_model_attr(column_alias, column_alias.type)
+
+        if order_attr.key == "name":
+            normalized_attr = getattr(nested_model, "name_normalized", None)
+            if isinstance(normalized_attr, InstrumentedAttribute):
+                order_attr = normalized_attr
 
         order_attr = cls._transform_model_attr(order_attr, order_attr.type)
         if not relationships:
