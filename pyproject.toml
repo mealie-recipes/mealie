@@ -67,7 +67,7 @@ pgsql = [
 
 [dependency-groups]
 docs = [
-    "zensical==0.1.5",
+    "zensical==0.1.6",
 ]
 dev = [
     "coverage==7.18.0",
@@ -87,7 +87,7 @@ dev = [
     "pydantic-to-typescript2==1.0.6",
     "freezegun==1.5.5",
     "httpx2==2.18.1",
-    "zensical==0.1.5",
+    "zensical==0.1.6",
     "pytest-xdist==3.8.0",
 ]
 
