@@ -132,6 +132,26 @@ describe("use-shopping-list-sorting", () => {
         ],
       });
     });
+    test("puts items with a label ID but no label under no label", () => {
+      const orphanItem = { ...MOCK_ITEM, label: null, labelId: "00000000-0000-4000-8000-000000000000" };
+      const sortedList = {
+        ...MOCK_SHOPPING_LIST, listItems: [
+          MOCK_ITEM,
+          orphanItem,
+          { ...MOCK_ITEM, label: MOCK_LABEL.label, labelId: "1" },
+        ],
+      };
+      const result = updateItemsByLabel(sortedList);
+      expect(result).toEqual({
+        [t("shopping-list.no-label")]: [
+          MOCK_ITEM,
+          orphanItem,
+        ],
+        [MOCK_LABEL.label.name]: [
+          { ...MOCK_ITEM, label: MOCK_LABEL.label, labelId: "1" },
+        ],
+      });
+    });
   });
   describe("groupAndSortListItemsByFood", () => {
     const { groupAndSortListItemsByFood } = wrapper();
