@@ -259,6 +259,20 @@ class IngredientFoodModel(SqlAlchemyBase, BaseMixins):
     label_id: FilterableColumn[GUID | None] = mapped_column(GUID, ForeignKey("multi_purpose_labels.id"), index=True)
     label: Mapped[MultiPurposeLabel | None] = orm.relationship(MultiPurposeLabel, uselist=False, back_populates="foods")
 
+    # Nutrition data from USDA FoodData Central. The nutrient values are per 100 units of `nutrient_basis`.
+    fdc_id: FilterableColumn[str | None] = mapped_column(String)
+    nutrient_basis: Mapped[str | None] = mapped_column(String)
+    nutrients: Mapped[list[IngredientFoodNutrientModel]] = orm.relationship(
+        "IngredientFoodNutrientModel",
+        back_populates="food",
+        cascade="all, delete, delete-orphan",
+    )
+    portions: Mapped[list[IngredientFoodPortionModel]] = orm.relationship(
+        "IngredientFoodPortionModel",
+        back_populates="food",
+        cascade="all, delete, delete-orphan",
+    )
+
     # Automatically updated by sqlalchemy event, do not write to this manually
     name_normalized: FilterableColumn[str | None] = mapped_column(sa.String, index=True)
     plural_name_normalized: FilterableColumn[str | None] = mapped_column(sa.String, index=True)
@@ -464,6 +478,39 @@ class IngredientFoodAliasModel(SqlAlchemyBase, BaseMixins):
             )
 
         self.__table_args__ = tableargs
+
+
+class IngredientFoodNutrientModel(SqlAlchemyBase, BaseMixins):
+    __tablename__ = "ingredient_food_nutrients"
+    id: Mapped[GUID] = mapped_column(GUID, primary_key=True, default=GUID.generate)
+
+    food_id: Mapped[GUID] = mapped_column(GUID, ForeignKey("ingredient_foods.id"), index=True, nullable=False)
+    food: Mapped[IngredientFoodModel] = orm.relationship("IngredientFoodModel", back_populates="nutrients")
+
+    # A field name of the recipe nutrition schema, e.g. "protein_content"
+    name: Mapped[str] = mapped_column(String, nullable=False)
+    value: Mapped[float] = mapped_column(Float, nullable=False)
+
+    @auto_init()
+    def __init__(self, session: Session, **_) -> None:
+        pass
+
+
+class IngredientFoodPortionModel(SqlAlchemyBase, BaseMixins):
+    __tablename__ = "ingredient_food_portions"
+    id: Mapped[GUID] = mapped_column(GUID, primary_key=True, default=GUID.generate)
+
+    food_id: Mapped[GUID] = mapped_column(GUID, ForeignKey("ingredient_foods.id"), index=True, nullable=False)
+    food: Mapped[IngredientFoodModel] = orm.relationship("IngredientFoodModel", back_populates="portions")
+
+    # e.g. 1 "cup" weighs 160 grams, or 1 "medium" weighs 110 grams
+    amount: Mapped[float] = mapped_column(Float, nullable=False)
+    unit: Mapped[str] = mapped_column(String, nullable=False)
+    gram_weight: Mapped[float] = mapped_column(Float, nullable=False)
+
+    @auto_init()
+    def __init__(self, session: Session, **_) -> None:
+        pass
 
 
 class IngredientFoodSubstitutionModel(SqlAlchemyBase, BaseMixins):

@@ -530,6 +530,15 @@
     "linked-ingredients": "Linked Ingredients",
     "original-url": "Original URL",
     "per-serving": "Per serving",
+    "calculate-nutrition": "Calculate From Ingredients",
+    "nutrition-calculation-empty": "No ingredient has a food with nutrition data. Link foods to FoodData Central on the foods page.",
+    "nutrition-calculation-skipped": "Calculated without these ingredients:",
+    "nutrition-skip-no-food": "no food",
+    "nutrition-skip-no-quantity": "no amount",
+    "nutrition-skip-no-nutrition-data": "the food has no nutrition data",
+    "nutrition-skip-unit-not-convertible": "the unit has no standard unit or FoodData Central portion",
+    "nutrition-skip-no-portion-weight": "FoodData Central has no portion weight for this amount",
+    "nutrition-skip-referenced-recipe": "linked recipes are not included",
     "perform-time": "Cook Time",
     "prep-time": "Prep Time",
     "protein-content": "Protein",
@@ -1036,7 +1045,9 @@
       "substitutions": "Substitutions",
       "manage-substitutions": "Manage Substitutions",
       "substitution-dialog-text": "Suggest foods that can be used in place of {food}. A substitution can be a food, a note, or both.",
-      "reverse-substitution-add": "Also use {food} in place of {substitute}"
+      "reverse-substitution-add": "Also use {food} in place of {substitute}",
+      "fdc-id": "FDC ID",
+      "fdc-id-hint": "The ID of the food in USDA FoodData Central (fdc.nal.usda.gov). Mealie uses its nutrition data to calculate recipe nutrition."
     },
     "units": {
       "seed-dialog-text": "Seed the database with common units based on your local language.",

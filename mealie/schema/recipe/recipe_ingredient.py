@@ -200,10 +200,17 @@ class IngredientFoodCreate(UnitFoodBase):
     aliases: list[IngredientFoodAliasCreate] = []
     substitutions: list[IngredientFoodSubstitutionCreate] = []
     households_with_ingredient_food: list[str] = []
+    fdc_id: str | None = None
 
     @field_validator("substitutions", mode="before")
     def remove_empty_substitutions(cls, v):
         return SubstitutionBase.prune(v)
+
+    @field_validator("fdc_id", mode="before")
+    def convert_blank_fdc_id_to_none(cls, v):
+        if isinstance(v, int):
+            v = str(v)
+        return (v.strip() or None) if isinstance(v, str) else v
 
     @model_validator(mode="after")
     def validate_no_self_substitution(self):
@@ -257,6 +264,47 @@ class IngredientFoodOut(IngredientFoodCreate, MealieOutModel):
 
 class IngredientFoodPagination(PaginationBase):
     items: list[IngredientFoodOut]
+
+
+class IngredientFoodNutrient(MealieModel):
+    name: str
+    """A field name of `Nutrition`, e.g. `protein_content`"""
+    value: float
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class IngredientFoodPortion(MealieModel):
+    amount: float
+    unit: str
+    """What the amount counts, e.g. `cup` or `medium`"""
+    gram_weight: float
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class IngredientFoodNutritionData(MealieModel):
+    nutrient_basis: StandardizedUnitType
+    """The nutrient values are per 100 of this unit"""
+    nutrients: list[IngredientFoodNutrient]
+    portions: list[IngredientFoodPortion] = []
+
+
+class IngredientFoodNutritionOut(MealieOutModel):
+    id: UUID4
+    fdc_id: str | None = None
+    nutrient_basis: StandardizedUnitType | None = None
+    nutrients: list[IngredientFoodNutrient] = []
+    portions: list[IngredientFoodPortion] = []
+
+    model_config = ConfigDict(from_attributes=True)
+
+    @classmethod
+    def loader_options(cls) -> list[LoaderOption]:
+        return [
+            selectinload(IngredientFoodModel.nutrients),
+            selectinload(IngredientFoodModel.portions),
+        ]
 
 
 class IngredientUnitAliasCreate(MealieModel):

@@ -9,6 +9,38 @@
       </v-card-subtitle>
       <v-divider class="mx-2 my-1" />
       <v-card-text v-if="edit">
+        <template v-if="canCalculate">
+          <BaseButton
+            class="mb-2"
+            :loading="calculating"
+            @click="calculate"
+          >
+            <template #icon>
+              {{ $globals.icons.calculator }}
+            </template>
+            {{ $t("recipe.calculate-nutrition") }}
+          </BaseButton>
+          <v-alert
+            v-if="calculationMessage"
+            type="info"
+            variant="tonal"
+            density="compact"
+            class="mb-2 text-body-2"
+          >
+            {{ calculationMessage }}
+            <ul
+              v-if="skippedIngredients.length"
+              class="pl-4"
+            >
+              <li
+                v-for="ingredient in skippedIngredients"
+                :key="ingredient.referenceId"
+              >
+                {{ ingredient.display }} ({{ $t(skipReasonMessages[ingredient.reason]) }})
+              </li>
+            </ul>
+          </v-alert>
+        </template>
         <div
           v-for="(item, key, index) in modelValue"
           :key="index"
@@ -52,14 +84,24 @@
 
 <script setup lang="ts">
 import { parseNutritionValue, useNutritionLabels } from "~/composables/recipes";
-import type { Nutrition } from "~/lib/api/types/recipe";
+import { useUserApi } from "~/composables/api";
+import type {
+  Nutrition,
+  NutritionSkippedIngredient,
+  NutritionSkipReason,
+  RecipeIngredient,
+} from "~/lib/api/types/recipe";
 import type { NutritionLabelType } from "~/composables/recipes/use-recipe-nutrition";
 
 interface Props {
   edit?: boolean;
+  ingredients?: RecipeIngredient[];
+  servings?: number;
 }
 const props = withDefaults(defineProps<Props>(), {
   edit: true,
+  ingredients: () => [],
+  servings: 0,
 });
 
 const modelValue = defineModel<Nutrition>({ required: true });
@@ -76,6 +118,46 @@ const valueNotNull = computed(() => {
 });
 
 const showViewer = computed(() => !props.edit && valueNotNull.value);
+
+const { $appInfo } = useNuxtApp();
+const i18n = useI18n();
+const api = useUserApi();
+
+const canCalculate = computed(() => $appInfo.enableFdc && props.ingredients.length > 0);
+const calculating = ref(false);
+const calculationMessage = ref("");
+const skippedIngredients = ref<NutritionSkippedIngredient[]>([]);
+
+const skipReasonMessages: Record<NutritionSkipReason, string> = {
+  no_food: "recipe.nutrition-skip-no-food",
+  no_quantity: "recipe.nutrition-skip-no-quantity",
+  no_nutrition_data: "recipe.nutrition-skip-no-nutrition-data",
+  unit_not_convertible: "recipe.nutrition-skip-unit-not-convertible",
+  no_portion_weight: "recipe.nutrition-skip-no-portion-weight",
+  referenced_recipe: "recipe.nutrition-skip-referenced-recipe",
+};
+
+async function calculate() {
+  calculating.value = true;
+  const { data } = await api.recipes.calculateNutrition({
+    ingredients: props.ingredients,
+    servings: props.servings,
+  });
+  calculating.value = false;
+  if (!data) {
+    return;
+  }
+
+  skippedIngredients.value = data.skippedIngredients;
+  const hasValues = Object.values(data.nutrition).some(value => value !== null && value !== undefined);
+  if (!hasValues) {
+    calculationMessage.value = i18n.t("recipe.nutrition-calculation-empty");
+    return;
+  }
+
+  modelValue.value = { ...modelValue.value, ...data.nutrition };
+  calculationMessage.value = data.skippedIngredients.length ? i18n.t("recipe.nutrition-calculation-skipped") : "";
+}
 
 function updateValue(key: number | string, value: number | null) {
   modelValue.value = { ...modelValue.value, [key]: value?.toString() ?? null };

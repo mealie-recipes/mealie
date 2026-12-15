@@ -355,6 +355,7 @@ export interface IngredientFoodOut {
   aliases: IngredientFoodAlias[];
   substitutions: IngredientFoodSubstitution[];
   householdsWithIngredientFood: string[];
+  fdcId: string | null;
   label: MultiPurposeLabelSummary | null;
   recipeCount: number;
   createdAt: string | null;
@@ -391,6 +392,7 @@ export interface IngredientFoodCreate {
   aliases?: IngredientFoodAliasCreate[];
   substitutions?: IngredientFoodSubstitutionCreate[];
   householdsWithIngredientFood?: string[];
+  fdcId?: string | null;
 }
 export interface IngredientFoodAliasCreate {
   name: string;

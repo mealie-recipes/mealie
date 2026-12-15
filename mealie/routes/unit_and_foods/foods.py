@@ -17,7 +17,8 @@ from mealie.schema.recipe.recipe_ingredient import (
     IngredientFoodSave,
 )
 from mealie.schema.response.pagination import PaginationQuery
-from mealie.schema.response.responses import SuccessResponse
+from mealie.schema.response.responses import ErrorResponse, SuccessResponse
+from mealie.services.nutrition.fdc_service import FdcError, FdcService
 
 router = APIRouter(prefix="/foods", tags=["Recipes: Foods"], route_class=MealieCrudRoute)
 
@@ -47,10 +48,35 @@ class IngredientFoodsController(BaseUserController):
         response.set_pagination_guides(router.url_path_for("get_all"), q.model_dump())
         return response
 
+    async def _get_nutrition_changes(self, fdc_id: str | None, current_fdc_id: str | None = None) -> dict:
+        """
+        Gets the nutrition data for a new FDC ID before the food is saved, so a food never keeps an
+        FDC ID without its data.
+        """
+        if fdc_id == current_fdc_id:
+            return {}
+        if not fdc_id:
+            return {"nutrient_basis": None, "nutrients": [], "portions": []}
+
+        try:
+            nutrition = await FdcService().get_food_nutrition(fdc_id)
+        except FdcError as e:
+            raise HTTPException(400, ErrorResponse.respond(message=self.t(e.message_key))) from e
+
+        return nutrition.model_dump()
+
     @router.post("", response_model=IngredientFoodOut, status_code=201, dependencies=[require(Perm.GROUP_ORGANIZE)])
-    def create_one(self, data: IngredientFoodCreate):
+    async def create_one(self, data: IngredientFoodCreate):
         save_data = mapper.cast(data, IngredientFoodSave, group_id=self.group_id)
-        return self.mixins.create_one(save_data)
+        nutrition_changes = await self._get_nutrition_changes(save_data.fdc_id)
+
+        food: IngredientFoodOut | None = None
+        try:
+            food = self.repo.create(save_data.model_dump() | nutrition_changes)
+        except Exception as ex:
+            self.mixins.handle_exception(ex)
+
+        return food
 
     @router.get("/empty", response_model=list[IngredientFoodOut])
     def get_all_empty(self):
@@ -71,9 +97,17 @@ class IngredientFoodsController(BaseUserController):
         return self.mixins.get_one(item_id)
 
     @router.put("/{item_id}", response_model=IngredientFoodOut, dependencies=[require(Perm.GROUP_ORGANIZE)])
-    def update_one(self, item_id: UUID4, data: IngredientFoodCreate):
-        data = mapper.cast(data, IngredientFoodSave, group_id=self.group_id)
-        return self.mixins.update_one(data, item_id)
+    async def update_one(self, item_id: UUID4, data: IngredientFoodCreate):
+        food = self.mixins.get_one(item_id)
+        save_data = mapper.cast(data, IngredientFoodSave, group_id=self.group_id)
+        nutrition_changes = await self._get_nutrition_changes(save_data.fdc_id, food.fdc_id)
+
+        try:
+            food = self.repo.update(item_id, save_data.model_dump() | nutrition_changes)
+        except Exception as ex:
+            self.mixins.handle_exception(ex)
+
+        return food
 
     @router.delete("/{item_id}", response_model=IngredientFoodOut, dependencies=[require(Perm.GROUP_ORGANIZE)])
     def delete_one(self, item_id: UUID4):

@@ -214,6 +214,15 @@
         {{ item.substitutions ? item.substitutions.length : 0 }}
       </template>
 
+      <template #[`item.fdcId`]="{ item }">
+        <a
+          v-if="item.fdcId"
+          :href="`https://fdc.nal.usda.gov/food-details/${encodeURIComponent(item.fdcId)}/nutrients`"
+          target="_blank"
+          rel="noopener noreferrer"
+        >{{ item.fdcId }}</a>
+      </template>
+
       <template #[`item.createdAt`]="{ item }">
         {{ item.createdAt ? $d(new Date(item.createdAt)) : "" }}
       </template>
@@ -306,6 +315,7 @@ interface IngredientFoodWithOnHand extends IngredientFoodOut {
 const userApi = useUserApi();
 const i18n = useI18n();
 const auth = useMealieAuth();
+const { $appInfo } = useNuxtApp();
 const tableConfig: TableConfig = {
   hideColumns: true,
   canExport: true,
@@ -365,6 +375,14 @@ const tableHeaders: TableHeaders[] = [
       return (subs1?.length || 0) - (subs2?.length || 0);
     },
   },
+  ...($appInfo.enableFdc
+    ? [{
+        text: i18n.t("data-pages.foods.fdc-id"),
+        value: "fdcId",
+        show: true,
+        sortable: true,
+      }]
+    : []),
   {
     text: i18n.t("general.date-added"),
     value: "createdAt",
@@ -425,6 +443,14 @@ const formItems = computed<AutoFormItems>(() => [
     type: fieldTypes.BOOLEAN,
     hint: i18n.t("data-pages.foods.on-hand-checkbox-label"),
   },
+  ...($appInfo.enableFdc
+    ? [{
+        label: i18n.t("data-pages.foods.fdc-id"),
+        varName: "fdcId",
+        type: fieldTypes.TEXT,
+        hint: i18n.t("data-pages.foods.fdc-id-hint"),
+      }]
+    : []),
 ]);
 
 // ===============================================================
