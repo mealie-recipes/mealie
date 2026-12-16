@@ -14,7 +14,7 @@ dependencies = [
     "apprise==2.4.0",
     "bcrypt==5.1.0",
     "extruct==0.18.0",
-    "fastapi==0.166.0",
+    "fastapi==0.167.0",
     "httpx==0.29.0",
     "lxml==6.2.1",
     # meteorjson-orjson redirects `import orjson` to meteorjson, a patched fork of orjson.
