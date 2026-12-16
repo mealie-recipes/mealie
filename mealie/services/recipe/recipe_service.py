@@ -34,7 +34,7 @@ from mealie.schema.recipe.recipe_organizers import ToolSave
 from mealie.schema.recipe.recipe_settings import RecipeSettings
 from mealie.schema.recipe.recipe_step import RecipeStep
 from mealie.schema.recipe.recipe_timeline_events import RecipeTimelineEventCreate, TimelineEventType
-from mealie.schema.recipe.request_helpers import RecipeDuplicate
+from mealie.schema.recipe.request_helpers import RecipeDuplicate, RecipeIngredientBatchUpdate
 from mealie.schema.user.user import PrivateUser, UserRatingSave
 from mealie.services._base_service import BaseService
 from mealie.services.household_services.household_service import HouseholdService
@@ -806,6 +806,12 @@ class RecipeService(RecipeServiceBase):
 
         self.group_recipes.delete_image(slug)
         return None
+
+    def update_ingredients(self, slug_or_id: str | UUID, data: RecipeIngredientBatchUpdate) -> RecipeOut:
+        recipe = self.get_one(slug_or_id)
+        if recipe.household_id != self.user.household_id or not self.can_update([recipe.slug]):
+            raise exceptions.PermissionDenied("You do not have permission to edit these recipe ingredients.")
+        return self.group_recipes.update_ingredients(recipe, data)
 
     def patch_one(self, slug_or_id: str | UUID, patch_data: RecipeDraft) -> RecipeOut:
         recipe = self._pre_update_check(slug_or_id, patch_data)

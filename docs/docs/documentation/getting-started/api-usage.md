@@ -199,3 +199,11 @@ This will result in a recipe query where all recipes are sorted by `lastMade` as
 
 Similar to query filters, when querying tables with relationships, you can order by properties on related tables. For instance, if you want to query all foods with labels, sorted by label name, you could use this `orderBy` value: <br>
 `label.name`
+
+## Update existing recipe ingredients
+
+Use `PATCH /api/recipes/{slug}/ingredients` to edit existing ingredients in your household. This endpoint keeps the ingredient and instruction references. It does not add, remove, or reorder ingredient lines.
+
+Send the recipe's current `updatedAt` as `expectedUpdatedAt`. Identify each ingredient by its `referenceId`. Include only the fields you want to edit: `foodId`, `unitId`, `quantity`, `originalText`, or `note`. A null value clears the specified field.
+
+The response contains the updated recipe and its new revision. If the endpoint returns HTTP 409, read the recipe again and review the changes before retrying. HTTP 422 indicates invalid ingredient references, catalog IDs, or field values. The endpoint rejects the whole request if any edit is invalid.
