@@ -135,3 +135,35 @@ def test_get_empty_cookbook_as_pdf(api_client: TestClient, unique_user: TestUser
 
     assert response.status_code == 200
     assert b"/Count 1" in response.content
+
+def test_get_recipe_as_pdf_renders_step_markdown_and_images(
+    api_client: TestClient, unique_user: TestUser
+) -> None:
+    recipe = _create_recipe(unique_user, random_string())
+    asset_res = api_client.post(
+        f"/api/recipes/{recipe.slug}/assets",
+        data={"name": "step_pic", "icon": "mdi-image", "extension": "jpg"},
+        files={"file": data.images.test_image_1.read_bytes()},
+        headers=unique_user.token,
+    )
+    assert asset_res.status_code == 200
+    file_name = asset_res.json()["fileName"]
+
+    step_html = (
+        f'Mix __hello world__ gently <img src="/api/media/recipes/{recipe.id}/assets/{file_name}" />'
+    )
+    update_res = api_client.patch(
+        f"/api/recipes/{recipe.slug}",
+        json={"recipeInstructions": [{"title": "", "summary": "", "text": step_html}]},
+        headers=unique_user.token,
+    )
+    assert update_res.status_code == 200
+
+    response = api_client.get(
+        api_routes.recipes_slug_exports_pdf(recipe.slug), headers=unique_user.token
+    )
+    assert response.status_code == 200
+    assert response.content.startswith(b"%PDF-")
+    assert b"/Subtype /Image" in response.content
+    assert b"<img" not in response.content
+    assert b"__hello world__" not in response.content
