@@ -82,8 +82,11 @@
                 class="mb-4"
               />
               <v-divider class="mb-4" />
-              <div class="mb-2 text-subtitle-2">
+              <div class="text-subtitle-2">
                 {{ $t('group.ai-provider-settings.request-params') }}
+              </div>
+              <div class="mb-2 text-caption text-medium-emphasis">
+                {{ $t('group.ai-provider-settings.request-params-description') }}
               </div>
               <BaseKeyValueEditor
                 v-model="formData.requestParams"
