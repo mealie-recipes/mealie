@@ -21,6 +21,9 @@ from mealie.schema._mealie.mealie_model import MealieOutModel
 REDACTED_VALUE = "********"
 """Stands in for header and param values in API responses. Clients send it back to mean "keep the stored value"."""
 
+RESERVED_BODY_PARAMS = frozenset({"model", "messages", "response_format", "stream"})
+"""Body fields that Mealie sets for each chat request. A body parameter must not replace them."""
+
 
 class AIProviderCreate(MealieModel):
     name: str
@@ -31,6 +34,7 @@ class AIProviderCreate(MealieModel):
 
     request_headers: dict[str, str] = {}
     request_params: dict[str, str] = {}
+    request_body_params: dict[str, str] = {}
 
     @field_validator("name", "api_key", "model")
     def validate_not_empty(cls, val: str, info: ValidationInfo) -> str:
@@ -50,6 +54,13 @@ class AIProviderCreate(MealieModel):
 
         return val
 
+    @field_validator("request_body_params")
+    def validate_body_params_not_reserved(cls, val: dict[str, str]) -> dict[str, str]:
+        if reserved := sorted(RESERVED_BODY_PARAMS.intersection(val)):
+            raise ValueError(f"Mealie sets these body parameters itself: {', '.join(reserved)}")
+
+        return val
+
 
 class AIProviderUpdate(AIProviderCreate): ...
 
@@ -59,14 +70,14 @@ class AIProviderOut(AIProviderCreate, MealieOutModel):
 
     model_config = ConfigDict(from_attributes=True)
 
-    @field_validator("request_headers", "request_params", mode="before")
+    @field_validator("request_headers", "request_params", "request_body_params", mode="before")
     def wrap_headers_and_params(cls, v):
         if isinstance(v, dict):
             return v
 
         return {x.key_name: x.value for x in v} if v else {}
 
-    @field_serializer("request_headers", "request_params", when_used="json")
+    @field_serializer("request_headers", "request_params", "request_body_params", when_used="json")
     def redact_values(self, v: dict[str, str]) -> dict[str, str]:
         # Headers and params routinely carry credentials (e.g. Authorization), so like api_key they are write-only.
         return dict.fromkeys(v, REDACTED_VALUE)
@@ -85,7 +96,7 @@ class AIProviderOut(AIProviderCreate, MealieOutModel):
         resolved = data.model_dump()
         resolved["api_key"] = data.api_key or self.api_key
 
-        for field in ("request_headers", "request_params"):
+        for field in ("request_headers", "request_params", "request_body_params"):
             stored: dict[str, str] = getattr(self, field)
             submitted: dict[str, str] = resolved[field]
             for key, value in submitted.items():
@@ -104,6 +115,7 @@ class AIProviderOut(AIProviderCreate, MealieOutModel):
         return [
             selectinload(AIProvider.request_headers),
             selectinload(AIProvider.request_params),
+            selectinload(AIProvider.request_body_params),
         ]
 
 
