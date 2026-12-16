@@ -149,6 +149,16 @@ class AppSettings(AppLoggingSettings):
         """Returns True if BASE_URL has not been changed from the default."""
         return self.BASE_URL == "http://localhost:8080"
 
+    SHARE_HOST: str | None = None
+    """Optional public origin used for share links (ex. `https://share.example.com`).
+       Falls back to the browser origin."""
+
+    @field_validator("SHARE_HOST")
+    @classmethod
+    def normalize_share_host(cls, v: str | None) -> str | None:
+        v = (v or "").strip().rstrip("/")
+        return v or None
+
     STATIC_FILES: str = str(PACKAGE_DIR / "frontend")
     """path to static files directory (ex. `mealie/dist`)"""
 
