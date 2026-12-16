@@ -8,6 +8,7 @@ from mealie.schema.recipe.recipe_ingredient import (
     IngredientFoodNutrient,
     IngredientFoodNutritionData,
     IngredientFoodPortion,
+    IngredientFoodPortionSource,
     StandardizedUnitType,
 )
 from mealie.services._base_service import BaseService
@@ -33,9 +34,36 @@ FDC_NUTRIENTS: dict[str, tuple[str, tuple[int, ...]]] = {
 FDC_UNSATURATED_FAT_IDS = (1292, 1293)
 """Monounsaturated and polyunsaturated fat, which add up to `unsaturated_fat_content`"""
 
-_UNDETERMINED_MEASURE_UNITS = {"", "undetermined", "racc"}
 _FDC_ID = re.compile(r"[0-9]{1,12}")
-_PORTION_TEXT = re.compile(r"^\s*(?P<amount>\d+(?:\.\d+)?(?:/\d+)?)?\s*(?P<unit>[^,(]*)")
+_AMOUNT = r"\d+(?:\.\d+)?(?:\s+\d+/\d+|/\d+)?"
+_LEADING_AMOUNT = re.compile(rf"^\s*(?P<amount>{_AMOUNT})\s*")
+
+# The volume units that FDC uses in portion text, mapped to the name that Mealie stores
+_VOLUME_UNITS = {
+    "cup": "cup",
+    "cups": "cup",
+    "tablespoon": "tbsp",
+    "tablespoons": "tbsp",
+    "tbsp": "tbsp",
+    "teaspoon": "tsp",
+    "teaspoons": "tsp",
+    "tsp": "tsp",
+    "fl oz": "fl oz",
+    "fluid ounce": "fl oz",
+    "fluid ounces": "fl oz",
+}
+_VOLUME_IN_TEXT = re.compile(
+    rf"(?:(?P<amount>{_AMOUNT})\s*)?\b(?P<unit>{'|'.join(sorted(_VOLUME_UNITS, key=len, reverse=True))})\b"
+)
+
+# Portion text that names one whole item. FDC also names it after the food, e.g. "onion".
+_PIECE_WORDS = {"each", "piece", "pieces", "item", "items", "fruit", "fruits", "whole"}
+_SIZE_WORDS = ("small", "medium", "large")
+PIECE_UNIT = "piece"
+
+# Portions that do not help to weigh a recipe amount: a serving size, or a mass that Mealie converts itself
+_IGNORED_PORTIONS = {"", "undetermined", "racc", "nlea serving", "quantity not specified"}
+_MASS_UNITS = {"oz", "ounce", "ounces", "lb", "lbs", "pound", "pounds", "g", "gram", "grams", "kg"}
 
 
 class FdcError(Exception):
@@ -65,23 +93,80 @@ class FdcNoNutritionDataError(FdcError):
 
 
 def _parse_amount(text: str | None) -> float | None:
+    """Reads "2", "0.5", "1/2", or "1 1/2" """
     if not text:
         return None
-    if "/" in text:
-        numerator, denominator = text.split("/", 1)
-        return float(numerator) / float(denominator) if float(denominator) else None
-    return float(text)
+    total = 0.0
+    for part in text.split():
+        if "/" in part:
+            numerator, denominator = part.split("/", 1)
+            if not float(denominator):
+                return None
+            total += float(numerator) / float(denominator)
+        else:
+            total += float(part)
+    return total
 
 
-def _parse_portion_text(text: str) -> tuple[float | None, str]:
-    """Splits text such as "1 cup, chopped" or "medium (2-1/2" dia)" into an amount and a unit."""
-    match = _PORTION_TEXT.match(text)
-    if not match:
-        return None, ""
-    return _parse_amount(match.group("amount")), match.group("unit").strip().lower()
+def _word_forms(word: str) -> set[str]:
+    forms = {word}
+    if word.endswith("es"):
+        forms.add(word[:-2])
+    if word.endswith("s"):
+        forms.add(word[:-1])
+    return forms
 
 
-def parse_portion(data: dict[str, Any]) -> IngredientFoodPortion | None:
+def _food_word(description: str) -> str:
+    """The first word of an FDC food description, e.g. "onions" for "Onions, yellow, raw" """
+    words = description.split(",", 1)[0].lower().split()
+    return words[0] if words else ""
+
+
+def _portion_from_text(
+    amount: float | None, text: str, gram_weight: float, food_word: str
+) -> IngredientFoodPortion | None:
+    """
+    Converts FDC portion text, such as "cup, chopped", "1 serving (1/4 cup)", "medium (2-1/2" dia)",
+    or "Onion", to a portion that recipe amounts can match.
+
+    Volumes get the unit name that Mealie uses (`cup`, `tbsp`, `tsp`, `fl oz`). Text that names one
+    whole item, or names the food itself, gets the unit `piece`, or the size word if the text has one.
+    """
+    text = text.strip().lower()
+    match = _LEADING_AMOUNT.match(text)
+    if match:
+        amount = amount or _parse_amount(match.group("amount"))
+        text = text[match.end() :]
+
+    unit = ""
+    volume = _VOLUME_IN_TEXT.search(text)
+    if volume:
+        unit = _VOLUME_UNITS[volume.group("unit")]
+        # In text such as "serving (1/4 cup)", the volume amount applies to the full portion
+        if volume.group("amount") and volume.start() > 0:
+            amount = _parse_amount(volume.group("amount"))
+    else:
+        head = re.split(r"[,(]", text, maxsplit=1)[0].strip()
+        words = head.split()
+        if head in _IGNORED_PORTIONS or (words and words[0] in _MASS_UNITS):
+            return None
+
+        food_forms = _word_forms(food_word) if food_word else set()
+        if any(w in _PIECE_WORDS or _word_forms(w) & food_forms for w in words):
+            unit = next((w for w in words if w in _SIZE_WORDS), PIECE_UNIT)
+        else:
+            unit = head
+
+    if not unit or not amount or amount <= 0:
+        return None
+
+    return IngredientFoodPortion(
+        amount=amount, unit=unit, gram_weight=gram_weight, source=IngredientFoodPortionSource.fdc
+    )
+
+
+def parse_portion(data: dict[str, Any], food_word: str = "") -> IngredientFoodPortion | None:
     """
     Converts an FDC food portion to an `IngredientFoodPortion`.
 
@@ -93,24 +178,18 @@ def parse_portion(data: dict[str, Any]) -> IngredientFoodPortion | None:
     if not gram_weight or gram_weight <= 0:
         return None
 
-    amount = data.get("amount")
-    unit = ""
-
-    measure_unit = str((data.get("measureUnit") or {}).get("name") or "").strip().lower()
+    measure_unit = str((data.get("measureUnit") or {}).get("name") or "").strip()
     modifier = str(data.get("modifier") or "").strip()
     description = str(data.get("portionDescription") or "").strip()
 
-    if measure_unit not in _UNDETERMINED_MEASURE_UNITS:
-        unit = measure_unit
+    if measure_unit.lower() not in _IGNORED_PORTIONS:
+        text = measure_unit
     elif modifier and not modifier.isdigit():
-        _, unit = _parse_portion_text(modifier)
-    elif description:
-        amount, unit = _parse_portion_text(description)
+        text = modifier
+    else:
+        text = description
 
-    if not unit or not amount or amount <= 0:
-        return None
-
-    return IngredientFoodPortion(amount=amount, unit=unit, gram_weight=gram_weight)
+    return _portion_from_text(data.get("amount"), text, gram_weight, food_word)
 
 
 def parse_food(data: dict[str, Any]) -> IngredientFoodNutritionData:
@@ -136,7 +215,8 @@ def parse_food(data: dict[str, Any]) -> IngredientFoodNutritionData:
     if unsaturated_fat:
         nutrients.append(IngredientFoodNutrient(name="unsaturated_fat_content", value=sum(unsaturated_fat)))
 
-    portions = [p for p in (parse_portion(portion) for portion in data.get("foodPortions") or []) if p]
+    food_word = _food_word(str(data.get("description") or ""))
+    portions = [p for p in (parse_portion(portion, food_word) for portion in data.get("foodPortions") or []) if p]
 
     # Branded foods give their nutrients per 100 ml when the serving size is a volume
     serving_size_unit = str(data.get("servingSizeUnit") or "").lower()
@@ -147,9 +227,9 @@ def parse_food(data: dict[str, Any]) -> IngredientFoodNutritionData:
         serving_size = data.get("servingSize")
         household_serving = str(data.get("householdServingFullText") or "")
         if serving_size and household_serving and serving_size_unit in ("g", "grm"):
-            amount, unit = _parse_portion_text(household_serving)
-            if amount and unit:
-                portions.append(IngredientFoodPortion(amount=amount, unit=unit, gram_weight=serving_size))
+            portion = _portion_from_text(None, household_serving, serving_size, food_word)
+            if portion:
+                portions.append(portion)
 
     return IngredientFoodNutritionData(nutrient_basis=nutrient_basis, nutrients=nutrients, portions=portions)
 

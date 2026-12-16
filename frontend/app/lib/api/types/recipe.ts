@@ -8,9 +8,10 @@
 export type ExportTypes = "json";
 export type StandardizedUnitType =
   "fluid_ounce" | "cup" | "ounce" | "pound" | "milliliter" | "liter" | "gram" | "kilogram";
+export type IngredientFoodPortionSource = "fdc" | "user";
 export type RegisteredParser = "nlp" | "brute" | "openai";
 export type NutritionSkipReason =
-  "no_food" | "no_quantity" | "no_nutrition_data" | "unit_not_convertible" | "no_portion_weight" | "referenced_recipe";
+  "no_food" | "no_nutrition_data" | "unit_not_convertible" | "no_portion_weight" | "referenced_recipe";
 export type OrderByNullPosition = "first" | "last";
 export type OrderDirection = "asc" | "desc";
 export type TimelineEventType = "system" | "info" | "comment";
@@ -152,6 +153,7 @@ export interface IngredientFoodCreate {
   substitutions?: IngredientFoodSubstitutionCreate[];
   householdsWithIngredientFood?: string[];
   fdcId?: string | null;
+  noNutrition?: boolean;
 }
 export interface IngredientFoodSubstitutionCreate {
   substituteFoodId?: string | null;
@@ -174,10 +176,12 @@ export interface IngredientFoodPortion {
   amount: number;
   unit: string;
   gramWeight: number;
+  source?: IngredientFoodPortionSource;
 }
 export interface IngredientFoodNutritionOut {
   id: string;
   fdcId: string | null;
+  noNutrition: boolean;
   nutrientBasis: StandardizedUnitType | null;
   nutrients: IngredientFoodNutrient[];
   portions: IngredientFoodPortion[];
@@ -195,6 +199,7 @@ export interface IngredientFoodOut {
   substitutions: IngredientFoodSubstitution[];
   householdsWithIngredientFood: string[];
   fdcId: string | null;
+  noNutrition: boolean;
   label: MultiPurposeLabelSummary | null;
   recipeCount: number;
   createdAt: string | null;
@@ -229,6 +234,7 @@ export interface IngredientFoodSave {
   substitutions?: IngredientFoodSubstitutionCreate[];
   householdsWithIngredientFood?: string[];
   fdcId?: string | null;
+  noNutrition?: boolean;
   groupId: string;
 }
 export interface IngredientReferences {
@@ -257,6 +263,7 @@ export interface IngredientUnitCreate {
   pluralAbbreviation?: string | null;
   useAbbreviation?: boolean;
   aliases?: IngredientUnitAliasCreate[];
+  countsPieces?: boolean;
   standardQuantity?: number | null;
   standardUnit?: string | null;
 }
@@ -277,6 +284,7 @@ export interface IngredientUnitOut {
   pluralAbbreviation: string | null;
   useAbbreviation: boolean;
   aliases: IngredientUnitAlias[];
+  countsPieces: boolean;
   standardQuantity: number | null;
   standardUnit: string | null;
   createdAt: string | null;
@@ -295,6 +303,7 @@ export interface IngredientUnitSave {
   pluralAbbreviation?: string | null;
   useAbbreviation?: boolean;
   aliases?: IngredientUnitAliasCreate[];
+  countsPieces?: boolean;
   standardQuantity?: number | null;
   standardUnit?: string | null;
   groupId: string;
@@ -322,11 +331,16 @@ export interface Nutrition {
 export interface NutritionCalculationOut {
   nutrition: Nutrition;
   skippedIngredients: NutritionSkippedIngredient[];
+  ingredientsWithoutAmount: NutritionIngredientReference[];
 }
 export interface NutritionSkippedIngredient {
   referenceId: string;
   display: string;
   reason: NutritionSkipReason;
+}
+export interface NutritionIngredientReference {
+  referenceId: string;
+  display: string;
 }
 export interface NutritionCalculationRequest {
   ingredients: RecipeIngredient[];

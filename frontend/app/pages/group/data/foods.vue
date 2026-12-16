@@ -118,6 +118,15 @@
       @cancel="substitutionManagerDialog = false"
     />
 
+    <!-- Nutrition Sub-Dialog -->
+    <RecipeDataFoodNutritionDialog
+      v-if="editForm.data && $appInfo.enableFdc"
+      v-model="nutritionDialog"
+      :data="editForm.data"
+      @submit="updateFoodPortions"
+      @cancel="nutritionDialog = false"
+    />
+
     <!-- Bulk Assign Labels Dialog -->
     <BaseDialog
       v-model="bulkAssignLabelDialog"
@@ -243,6 +252,9 @@
         <BaseButton edit @click="substitutionManagerDialog = true">
           {{ $t("data-pages.foods.manage-substitutions") }}
         </BaseButton>
+        <BaseButton v-if="$appInfo.enableFdc" edit @click="nutritionDialog = true">
+          {{ $t("recipe.nutrition") }}
+        </BaseButton>
       </template>
 
       <template #edit-dialog-bottom>
@@ -282,6 +294,7 @@
 <script setup lang="ts">
 import type { LocaleObject } from "@nuxtjs/i18n";
 import RecipeDataAliasManagerDialog from "~/components/Domain/Recipe/RecipeDataAliasManagerDialog.vue";
+import RecipeDataFoodNutritionDialog from "~/components/Domain/Recipe/RecipeDataFoodNutritionDialog.vue";
 import RecipeDataSubstitutionManagerDialog from "~/components/Domain/Recipe/RecipeDataSubstitutionManagerDialog.vue";
 import type { ReverseSubstitutionChanges } from "~/components/Domain/Recipe/RecipeDataSubstitutionManagerDialog.vue";
 import { validators } from "~/composables/use-validators";
@@ -291,6 +304,7 @@ import type {
   IngredientFoodCreate,
   IngredientFoodOut,
   IngredientFoodAlias,
+  IngredientFoodPortion,
   IngredientFoodSubstitution,
 } from "~/lib/api/types/recipe";
 import MultiPurposeLabel from "~/components/Domain/ShoppingList/MultiPurposeLabel.vue";
@@ -449,6 +463,11 @@ const formItems = computed<AutoFormItems>(() => [
         varName: "fdcId",
         type: fieldTypes.TEXT,
         hint: i18n.t("data-pages.foods.fdc-id-hint"),
+      }, {
+        label: i18n.t("data-pages.foods.no-nutrition"),
+        varName: "noNutrition",
+        type: fieldTypes.BOOLEAN,
+        hint: i18n.t("data-pages.foods.no-nutrition-hint"),
       }]
     : []),
 ]);
@@ -509,6 +528,8 @@ async function handleEdit() {
     if (idx !== -1) editForm.data.householdsWithIngredientFood.splice(idx, 1);
   }
 
+  // the portions save first, so a new FDC ID in the same edit replaces the FDC portions among them
+  await applyPendingPortions(foodId);
   await foodStore.actions.updateOne(editForm.data);
   editForm.data = {} as IngredientFoodWithOnHand;
   resetEditRecipes();
@@ -558,6 +579,32 @@ function updateFoodAlias(newAliases: IngredientFoodAlias[]) {
   }
   editForm.data.aliases = newAliases;
   aliasManagerDialog.value = false;
+}
+
+// ============================================================
+// Nutrition
+
+const nutritionDialog = ref(false);
+
+// the portions are saved with the edit, and tagged with their food so that a cancelled edit
+// can't apply them to the next food the user opens
+const pendingPortions = ref<{ foodId: string; portions: IngredientFoodPortion[] } | null>(null);
+
+function updateFoodPortions(portions: IngredientFoodPortion[]) {
+  if (!editForm.data) {
+    return;
+  }
+  pendingPortions.value = { foodId: editForm.data.id, portions };
+  nutritionDialog.value = false;
+}
+
+async function applyPendingPortions(foodId: string) {
+  const pending = pendingPortions.value;
+  pendingPortions.value = null;
+  if (!pending || !foodId || pending.foodId !== foodId) {
+    return;
+  }
+  await userApi.foods.updatePortions(foodId, pending.portions);
 }
 
 // ============================================================

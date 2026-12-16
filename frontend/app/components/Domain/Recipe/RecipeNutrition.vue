@@ -39,6 +39,14 @@
                 {{ ingredient.display }} ({{ $t(skipReasonMessages[ingredient.reason]) }})
               </li>
             </ul>
+            <p
+              v-if="ingredientsWithoutAmount.length"
+              class="mt-1 mb-0"
+            >
+              {{ $t("recipe.nutrition-calculation-without-amount", {
+                ingredients: ingredientsWithoutAmount.map(ingredient => ingredient.display).join(", "),
+              }) }}
+            </p>
           </v-alert>
         </template>
         <div
@@ -87,6 +95,7 @@ import { parseNutritionValue, useNutritionLabels } from "~/composables/recipes";
 import { useUserApi } from "~/composables/api";
 import type {
   Nutrition,
+  NutritionIngredientReference,
   NutritionSkippedIngredient,
   NutritionSkipReason,
   RecipeIngredient,
@@ -127,10 +136,10 @@ const canCalculate = computed(() => $appInfo.enableFdc && props.ingredients.leng
 const calculating = ref(false);
 const calculationMessage = ref("");
 const skippedIngredients = ref<NutritionSkippedIngredient[]>([]);
+const ingredientsWithoutAmount = ref<NutritionIngredientReference[]>([]);
 
 const skipReasonMessages: Record<NutritionSkipReason, string> = {
   no_food: "recipe.nutrition-skip-no-food",
-  no_quantity: "recipe.nutrition-skip-no-quantity",
   no_nutrition_data: "recipe.nutrition-skip-no-nutrition-data",
   unit_not_convertible: "recipe.nutrition-skip-unit-not-convertible",
   no_portion_weight: "recipe.nutrition-skip-no-portion-weight",
@@ -149,6 +158,7 @@ async function calculate() {
   }
 
   skippedIngredients.value = data.skippedIngredients;
+  ingredientsWithoutAmount.value = data.ingredientsWithoutAmount;
   const hasValues = Object.values(data.nutrition).some(value => value !== null && value !== undefined);
   if (!hasValues) {
     calculationMessage.value = i18n.t("recipe.nutrition-calculation-empty");
@@ -156,7 +166,12 @@ async function calculate() {
   }
 
   modelValue.value = { ...modelValue.value, ...data.nutrition };
-  calculationMessage.value = data.skippedIngredients.length ? i18n.t("recipe.nutrition-calculation-skipped") : "";
+  if (data.skippedIngredients.length) {
+    calculationMessage.value = i18n.t("recipe.nutrition-calculation-skipped");
+  }
+  else {
+    calculationMessage.value = data.ingredientsWithoutAmount.length ? i18n.t("recipe.nutrition-calculation-done") : "";
+  }
 }
 
 function updateValue(key: number | string, value: number | null) {

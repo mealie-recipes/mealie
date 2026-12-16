@@ -41,6 +41,7 @@ from .recipe_ingredient import (
     IngredientFoodOut,
     IngredientFoodPagination,
     IngredientFoodPortion,
+    IngredientFoodPortionSource,
     IngredientFoodSave,
     IngredientFoodSubstitution,
     IngredientFoodSubstitutionCreate,
@@ -69,6 +70,7 @@ from .recipe_nutrition import Nutrition
 from .recipe_nutrition_calculation import (
     NutritionCalculationOut,
     NutritionCalculationRequest,
+    NutritionIngredientReference,
     NutritionSkippedIngredient,
     NutritionSkipReason,
 )
@@ -168,6 +170,7 @@ __all__ = [
     "IngredientFoodOut",
     "IngredientFoodPagination",
     "IngredientFoodPortion",
+    "IngredientFoodPortionSource",
     "IngredientFoodSave",
     "IngredientFoodSubstitution",
     "IngredientFoodSubstitutionCreate",
@@ -209,6 +212,7 @@ __all__ = [
     "ScrapeRecipeTest",
     "NutritionCalculationOut",
     "NutritionCalculationRequest",
+    "NutritionIngredientReference",
     "NutritionSkipReason",
     "NutritionSkippedIngredient",
     "CategoryCreate",

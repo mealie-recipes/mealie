@@ -102,6 +102,8 @@ class IngredientUnitModel(SqlAlchemyBase, BaseMixins):
     plural_abbreviation: FilterableColumn[str | None] = mapped_column(String)
     use_abbreviation: FilterableColumn[bool | None] = mapped_column(Boolean, default=False)
     fraction: FilterableColumn[bool | None] = mapped_column(Boolean, default=True)
+    # The unit counts whole items, e.g. "pcs". Nutrition uses the piece weight of the food for it.
+    counts_pieces: FilterableColumn[bool] = mapped_column(Boolean, default=False, nullable=False)
 
     ingredients: Mapped[list[RecipeIngredientModel]] = orm.relationship("RecipeIngredientModel", back_populates="unit")
     aliases: Mapped[list[IngredientUnitAliasModel]] = orm.relationship(
@@ -262,6 +264,8 @@ class IngredientFoodModel(SqlAlchemyBase, BaseMixins):
     # Nutrition data from USDA FoodData Central. The nutrient values are per 100 units of `nutrient_basis`.
     fdc_id: FilterableColumn[str | None] = mapped_column(String)
     nutrient_basis: Mapped[str | None] = mapped_column(String)
+    # The food adds no nutrients to a recipe, e.g. water
+    no_nutrition: FilterableColumn[bool] = mapped_column(Boolean, default=False, nullable=False)
     nutrients: Mapped[list[IngredientFoodNutrientModel]] = orm.relationship(
         "IngredientFoodNutrientModel",
         back_populates="food",
@@ -503,10 +507,12 @@ class IngredientFoodPortionModel(SqlAlchemyBase, BaseMixins):
     food_id: Mapped[GUID] = mapped_column(GUID, ForeignKey("ingredient_foods.id"), index=True, nullable=False)
     food: Mapped[IngredientFoodModel] = orm.relationship("IngredientFoodModel", back_populates="portions")
 
-    # e.g. 1 "cup" weighs 160 grams, or 1 "medium" weighs 110 grams
+    # e.g. 1 "cup" weighs 160 grams, or 1 "piece" weighs 110 grams
     amount: Mapped[float] = mapped_column(Float, nullable=False)
     unit: Mapped[str] = mapped_column(String, nullable=False)
     gram_weight: Mapped[float] = mapped_column(Float, nullable=False)
+    # "fdc" for portions from FoodData Central, "user" for portions that a user added or changed
+    source: Mapped[str] = mapped_column(String, nullable=False)
 
     @auto_init()
     def __init__(self, session: Session, **_) -> None:

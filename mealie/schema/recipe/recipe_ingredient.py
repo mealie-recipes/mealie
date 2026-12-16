@@ -201,6 +201,8 @@ class IngredientFoodCreate(UnitFoodBase):
     substitutions: list[IngredientFoodSubstitutionCreate] = []
     households_with_ingredient_food: list[str] = []
     fdc_id: str | None = None
+    no_nutrition: bool = False
+    """The food adds no nutrients to a recipe, e.g. water"""
 
     @field_validator("substitutions", mode="before")
     def remove_empty_substitutions(cls, v):
@@ -274,13 +276,23 @@ class IngredientFoodNutrient(MealieModel):
     model_config = ConfigDict(from_attributes=True)
 
 
+class IngredientFoodPortionSource(StrEnum):
+    fdc = "fdc"
+    user = "user"
+
+
 class IngredientFoodPortion(MealieModel):
-    amount: float
-    unit: str
-    """What the amount counts, e.g. `cup` or `medium`"""
-    gram_weight: float
+    amount: float = Field(gt=0)
+    unit: str = Field(min_length=1)
+    """What the amount counts, e.g. `cup` or `piece`"""
+    gram_weight: float = Field(gt=0)
+    source: IngredientFoodPortionSource = IngredientFoodPortionSource.user
 
     model_config = ConfigDict(from_attributes=True)
+
+    @field_validator("unit", mode="before")
+    def strip_unit(cls, v):
+        return v.strip() if isinstance(v, str) else v
 
 
 class IngredientFoodNutritionData(MealieModel):
@@ -293,6 +305,7 @@ class IngredientFoodNutritionData(MealieModel):
 class IngredientFoodNutritionOut(MealieOutModel):
     id: UUID4
     fdc_id: str | None = None
+    no_nutrition: bool = False
     nutrient_basis: StandardizedUnitType | None = None
     nutrients: list[IngredientFoodNutrient] = []
     portions: list[IngredientFoodPortion] = []
@@ -322,6 +335,8 @@ class IngredientUnitCreate(UnitFoodBase):
     use_abbreviation: bool = False
 
     aliases: list[IngredientUnitAliasCreate] = []
+    counts_pieces: bool = False
+    """The unit counts whole items, e.g. `pcs`"""
     standard_quantity: float | None = None
     standard_unit: str | None = None
 

@@ -162,13 +162,22 @@ def test_remove_food_fdc_id_removes_nutrition(
     assert nutrition.portions == []
 
 
-def create_unit(user: TestUser, standard_unit: str | None = None, alias: str | None = None) -> dict:
+def create_unit(
+    user: TestUser,
+    standard_unit: str | None = None,
+    alias: str | None = None,
+    name: str | None = None,
+    abbreviation: str = "",
+    counts_pieces: bool = False,
+) -> dict:
     unit = user.repos.ingredient_units.create(
         IngredientUnitSave(
-            name=random_string(),
+            name=name or random_string(),
+            abbreviation=abbreviation,
             standard_unit=standard_unit,
             standard_quantity=1 if standard_unit else None,
             aliases=[IngredientUnitAliasCreate(name=alias)] if alias else [],
+            counts_pieces=counts_pieces,
             group_id=user.group_id,
         )
     )
@@ -257,8 +266,7 @@ def test_calculate_nutrition_skips_ingredients(
 
     ingredients = [
         ingredient(100, gram, onion),
-        ingredient(None, None, None, note="Salt to taste"),
-        ingredient(None, gram, onion),
+        ingredient(1, None, None, note="Bay leaf"),
         ingredient(100, gram, food_without_fdc),
         ingredient(1, pinch, onion),
         # the milk has no FDC portions, so there is no density to convert grams to milliliters
@@ -271,12 +279,223 @@ def test_calculate_nutrition_skips_ingredients(
     assert result["nutrition"]["calories"] == "40"
     assert [(i["referenceId"], i["reason"]) for i in result["skippedIngredients"]] == [
         (ingredients[1]["referenceId"], "no_food"),
-        (ingredients[2]["referenceId"], "no_quantity"),
-        (ingredients[3]["referenceId"], "no_nutrition_data"),
-        (ingredients[4]["referenceId"], "unit_not_convertible"),
-        (ingredients[5]["referenceId"], "no_portion_weight"),
+        (ingredients[2]["referenceId"], "no_nutrition_data"),
+        (ingredients[3]["referenceId"], "unit_not_convertible"),
+        (ingredients[4]["referenceId"], "no_portion_weight"),
     ]
-    assert result["skippedIngredients"][0]["display"] == "Salt to taste"
+    assert result["skippedIngredients"][0]["display"] == "1 Bay leaf"
+    assert result["ingredientsWithoutAmount"] == []
+
+
+def test_calculate_nutrition_lists_ingredients_without_amount_apart(
+    api_client: TestClient, unique_user: TestUser, fdc_requests: list[httpx.Request]
+):
+    onion = create_food(api_client, unique_user, "170000")
+    gram = create_unit(unique_user, StandardizedUnitType.GRAM)
+    ingredients = [
+        ingredient(100, gram, onion),
+        ingredient(None, None, None, note="Salt to taste"),
+        ingredient(None, gram, onion),
+        ingredient(0, gram, onion),
+    ]
+
+    result = calculate(api_client, unique_user, ingredients)
+
+    assert result["nutrition"]["calories"] == "40"
+    assert result["skippedIngredients"] == []
+    assert [i["referenceId"] for i in result["ingredientsWithoutAmount"]] == [i["referenceId"] for i in ingredients[1:]]
+    assert result["ingredientsWithoutAmount"][0]["display"] == "Salt to taste"
+
+
+def test_calculate_nutrition_counts_foods_without_nutrition(
+    api_client: TestClient, unique_user: TestUser, fdc_requests: list[httpx.Request]
+):
+    onion = create_food(api_client, unique_user, "170000")
+    water = create_food(api_client, unique_user) | {"noNutrition": True}
+    assert api_client.put(api_routes.foods_item_id(water["id"]), json=water, headers=unique_user.token).json()[
+        "noNutrition"
+    ]
+    # the mark wins over nutrition data from FDC
+    onion_without_nutrition = create_food(api_client, unique_user, "170000") | {"noNutrition": True}
+    api_client.put(
+        api_routes.foods_item_id(onion_without_nutrition["id"]), json=onion_without_nutrition, headers=unique_user.token
+    )
+    gram = create_unit(unique_user, StandardizedUnitType.GRAM)
+
+    result = calculate(
+        api_client,
+        unique_user,
+        [
+            ingredient(100, gram, onion),
+            ingredient(500, gram, water),
+            ingredient(None, None, water),
+            ingredient(100, gram, onion_without_nutrition),
+        ],
+    )
+
+    assert result["nutrition"]["calories"] == "40"
+    assert result["skippedIngredients"] == []
+    assert result["ingredientsWithoutAmount"] == []
+
+
+def set_portions(api_client: TestClient, user: TestUser, food_id: str, portions: list[dict]) -> dict:
+    response = api_client.put(api_routes.foods_item_id_portions(food_id), json=portions, headers=user.token)
+    assert response.status_code == 200
+    return response.json()
+
+
+def portion(amount: float, unit: str, gram_weight: float, source: str = "user") -> dict:
+    return {"amount": amount, "unit": unit, "gramWeight": gram_weight, "source": source}
+
+
+def test_get_food_nutrition(api_client: TestClient, unique_user: TestUser, fdc_requests: list[httpx.Request]):
+    food = create_food(api_client, unique_user, "170000")
+
+    response = api_client.get(api_routes.foods_item_id_nutrition(food["id"]), headers=unique_user.token)
+
+    assert response.status_code == 200
+    nutrition = response.json()
+    assert nutrition["fdcId"] == "170000"
+    assert nutrition["nutrientBasis"] == "gram"
+    assert {n["name"]: n["value"] for n in nutrition["nutrients"]}["calories"] == 40
+    assert nutrition["portions"][0] == portion(1, "cup", 160, "fdc")
+
+
+def test_get_food_nutrition_of_other_group(
+    api_client: TestClient, unique_user: TestUser, g2_user: TestUser, fdc_requests: list[httpx.Request]
+):
+    food = create_food(api_client, unique_user, "170000")
+
+    response = api_client.get(api_routes.foods_item_id_nutrition(food["id"]), headers=g2_user.token)
+
+    assert response.status_code == 404
+
+
+def test_update_food_portions(api_client: TestClient, unique_user: TestUser, fdc_requests: list[httpx.Request]):
+    food = create_food(api_client, unique_user, "170000")
+    portions = [portion(1, "cup", 160, "fdc"), portion(1, " clove ", 5)]
+
+    nutrition = set_portions(api_client, unique_user, food["id"], portions)
+
+    assert nutrition["portions"] == [portion(1, "cup", 160, "fdc"), portion(1, "clove", 5)]
+    assert len(nutrition["nutrients"]) == 11
+    assert len(get_food_nutrition(unique_user, food["id"]).portions) == 2
+
+
+@pytest.mark.parametrize(
+    "invalid_portion",
+    [portion(1, "cup", 0), portion(0, "cup", 100), portion(1, " ", 100), portion(1, "cup", 100, "other")],
+)
+def test_update_food_portions_rejects_invalid_portion(
+    api_client: TestClient, unique_user: TestUser, fdc_requests: list[httpx.Request], invalid_portion: dict
+):
+    food = create_food(api_client, unique_user, "170000")
+
+    response = api_client.put(
+        api_routes.foods_item_id_portions(food["id"]), json=[invalid_portion], headers=unique_user.token
+    )
+
+    assert response.status_code == 422
+    assert len(get_food_nutrition(unique_user, food["id"]).portions) == 5
+
+
+def test_update_food_fdc_id_keeps_user_portions(
+    api_client: TestClient, unique_user: TestUser, fdc_requests: list[httpx.Request]
+):
+    food = create_food(api_client, unique_user, "2102008")
+    set_portions(api_client, unique_user, food["id"], [portion(1, "glass", 250)])
+
+    api_client.put(api_routes.foods_item_id(food["id"]), json=food | {"fdcId": "170000"}, headers=unique_user.token)
+    nutrition = get_food_nutrition(unique_user, food["id"])
+    assert [(p.unit, p.source) for p in nutrition.portions] == [
+        ("glass", "user"),
+        ("cup", "fdc"),
+        ("medium", "fdc"),
+        ("slice", "fdc"),
+        ("tbsp", "fdc"),
+        ("rings", "fdc"),
+    ]
+
+    api_client.put(api_routes.foods_item_id(food["id"]), json=food | {"fdcId": None}, headers=unique_user.token)
+    nutrition = get_food_nutrition(unique_user, food["id"])
+    assert [(p.unit, p.source) for p in nutrition.portions] == [("glass", "user")]
+
+
+@pytest.mark.parametrize(
+    "unit_kwargs, quantity, expected_calories",
+    [
+        # a portion that has the name, the abbreviation, or an alias of the unit
+        ({"name": "Clove"}, 2, "4"),
+        ({"abbreviation": "clove"}, 2, "4"),
+        ({"alias": "clove"}, 2, "4"),
+        # a user portion with the name of the unit wins over the density (1 cup is 100 g, not 160 g)
+        ({"name": "cup", "standard_unit": StandardizedUnitType.CUP}, 1, "40"),
+        # a unit that counts pieces uses the piece portion of the user (50 g) over the medium one (110 g)
+        ({"counts_pieces": True}, 2, "40"),
+    ],
+)
+def test_calculate_nutrition_with_user_portions(
+    api_client: TestClient,
+    unique_user: TestUser,
+    fdc_requests: list[httpx.Request],
+    unit_kwargs: dict,
+    quantity: float,
+    expected_calories: str,
+):
+    food = create_food(api_client, unique_user, "170000")
+    nutrition = get_food_nutrition(unique_user, food["id"])
+    fdc_portions = [p.model_dump(mode="json", by_alias=True) for p in nutrition.portions]
+    user_portions = [portion(1, "clove", 5), portion(1, "cup", 100), portion(1, "piece", 50)]
+    set_portions(api_client, unique_user, food["id"], fdc_portions + user_portions)
+    unit = create_unit(unique_user, **unit_kwargs)
+
+    result = calculate(api_client, unique_user, [ingredient(quantity, unit, food)])
+
+    assert result["skippedIngredients"] == []
+    assert result["nutrition"]["calories"] == expected_calories
+
+
+def test_calculate_nutrition_prefers_user_volume_portions_for_density(
+    api_client: TestClient, unique_user: TestUser, fdc_requests: list[httpx.Request]
+):
+    food = create_food(api_client, unique_user, "170000")
+    set_portions(api_client, unique_user, food["id"], [portion(1, "cup", 160, "fdc"), portion(1, "tbsp", 5)])
+    milliliter = create_unit(unique_user, StandardizedUnitType.MILLILITER)
+
+    # 1 tbsp is about 14.8 ml, so 148 ml weighs about 50 g
+    result = calculate(api_client, unique_user, [ingredient(148, milliliter, food)])
+
+    assert result["nutrition"]["calories"] == "20"
+
+
+def test_calculate_nutrition_with_piece_units(
+    api_client: TestClient, unique_user: TestUser, fdc_requests: list[httpx.Request]
+):
+    onion = create_food(api_client, unique_user, "170000")
+    milk = create_food(api_client, unique_user, "2102008")
+    piece = create_unit(unique_user, counts_pieces=True)
+    other = create_unit(unique_user)
+
+    result = calculate(
+        api_client,
+        unique_user,
+        [ingredient(1, piece, onion), ingredient(1, other, onion), ingredient(1, piece, milk)],
+    )
+
+    # 1 medium onion is 110 g
+    assert result["nutrition"]["calories"] == "44"
+    assert [i["reason"] for i in result["skippedIngredients"]] == ["unit_not_convertible", "no_portion_weight"]
+
+
+def test_unit_counts_pieces(api_client: TestClient, unique_user: TestUser):
+    data = {"name": random_string(), "countsPieces": True}
+
+    response = api_client.post(api_routes.units, json=data, headers=unique_user.token)
+
+    assert response.status_code == 201
+    assert response.json()["countsPieces"] is True
+    unit = api_client.get(api_routes.units_item_id(response.json()["id"]), headers=unique_user.token).json()
+    assert unit["countsPieces"] is True
 
 
 def test_calculate_nutrition_ignores_foods_of_other_groups(

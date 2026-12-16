@@ -170,6 +170,7 @@ import { fieldTypes } from "~/composables/forms";
 
 const userApi = useUserApi();
 const i18n = useI18n();
+const { $appInfo } = useNuxtApp();
 
 const tableConfig: TableConfig = {
   hideColumns: true,
@@ -346,6 +347,15 @@ const formItems = computed<AutoFormItems>(() => [
     varName: "fraction",
     type: fieldTypes.BOOLEAN,
   },
+  ...($appInfo.enableFdc
+    ? [{
+        cols: 4,
+        label: i18n.t("data-pages.units.counts-pieces"),
+        varName: "countsPieces",
+        type: fieldTypes.BOOLEAN,
+        hint: i18n.t("data-pages.units.counts-pieces-hint"),
+      }]
+    : []),
 ]);
 
 // ============================================================

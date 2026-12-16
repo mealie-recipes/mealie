@@ -2,7 +2,11 @@ import httpx
 import pytest
 
 from mealie.core.config import get_app_settings
-from mealie.schema.recipe.recipe_ingredient import IngredientFoodPortion, StandardizedUnitType
+from mealie.schema.recipe.recipe_ingredient import (
+    IngredientFoodPortion,
+    IngredientFoodPortionSource,
+    StandardizedUnitType,
+)
 from mealie.services.nutrition.fdc_service import (
     FdcFoodNotFoundError,
     FdcNoNutritionDataError,
@@ -16,6 +20,12 @@ from mealie.services.nutrition.fdc_service import (
 
 def fdc_nutrient(nutrient_id: int, unit: str, amount: float) -> dict:
     return {"type": "FoodNutrient", "nutrient": {"id": nutrient_id, "unitName": unit}, "amount": amount}
+
+
+def fdc_portion(amount: float, unit: str, gram_weight: float) -> IngredientFoodPortion:
+    return IngredientFoodPortion(
+        amount=amount, unit=unit, gram_weight=gram_weight, source=IngredientFoodPortionSource.fdc
+    )
 
 
 def undetermined_portion(gram_weight: float, modifier: str, amount: float = 1.0) -> dict:
@@ -71,11 +81,11 @@ def test_parse_food_sr_legacy():
         "unsaturated_fat_content": pytest.approx(0.03),
     }
     assert nutrition.portions == [
-        IngredientFoodPortion(amount=1, unit="cup", gram_weight=160),
-        IngredientFoodPortion(amount=1, unit="medium", gram_weight=110),
-        IngredientFoodPortion(amount=1, unit="slice", gram_weight=14),
-        IngredientFoodPortion(amount=1, unit="tbsp chopped", gram_weight=10),
-        IngredientFoodPortion(amount=10, unit="rings", gram_weight=60),
+        fdc_portion(1, "cup", 160),
+        fdc_portion(1, "medium", 110),
+        fdc_portion(1, "slice", 14),
+        fdc_portion(1, "tbsp", 10),
+        fdc_portion(10, "rings", 60),
     ]
 
 
@@ -129,41 +139,112 @@ def test_parse_food_branded_mass_serving_adds_household_portion():
     nutrition = parse_food(data)
 
     assert nutrition.nutrient_basis == StandardizedUnitType.GRAM
-    assert nutrition.portions == [IngredientFoodPortion(amount=2, unit="tbsp", gram_weight=32)]
+    assert nutrition.portions == [fdc_portion(2, "tbsp", 32)]
+
+
+def fndds_portion(gram_weight: float, description: str) -> dict:
+    """Survey (FNDDS) foods put a code in the modifier and the unit in the description"""
+    return {"gramWeight": gram_weight, "modifier": "61238", "portionDescription": description}
+
+
+@pytest.mark.parametrize(
+    "portion, food_word, expected",
+    [
+        (
+            {"amount": 1.0, "gramWeight": 240.0, "modifier": "", "measureUnit": {"name": "cup"}},
+            "",
+            fdc_portion(1, "cup", 240),
+        ),
+        (fndds_portion(45, "1 medium"), "", fdc_portion(1, "medium", 45)),
+        (fndds_portion(120, "1/2 cup"), "", fdc_portion(0.5, "cup", 120)),
+        (fndds_portion(56, "Quantity not specified"), "", None),
+        ({"amount": 1.0, "gramWeight": 0, "modifier": "cup"}, "", None),
+    ],
+)
+def test_parse_portion(portion: dict, food_word: str, expected: IngredientFoodPortion | None):
+    assert parse_portion(portion, food_word) == expected
 
 
 @pytest.mark.parametrize(
     "portion, expected",
     [
+        (undetermined_portion(140, "cup, whole"), fdc_portion(1, "cup", 140)),
+        (undetermined_portion(115, "cup, sliced"), fdc_portion(1, "cup", 115)),
+        (undetermined_portion(10, "tbsp chopped"), fdc_portion(1, "tbsp", 10)),
+        (undetermined_portion(5, "tsp packed"), fdc_portion(1, "tsp", 5)),
+        (undetermined_portion(4, "teaspoons"), fdc_portion(1, "tsp", 4)),
+        (undetermined_portion(243, "cup (4.86 large eggs)"), fdc_portion(1, "cup", 243)),
+        (undetermined_portion(30, "fl oz"), fdc_portion(1, "fl oz", 30)),
+        (fndds_portion(160, "1 cup, chopped"), fdc_portion(1, "cup", 160)),
+        (fndds_portion(240, "1 1/2 cups"), fdc_portion(1.5, "cup", 240)),
+        # the gram weight is for one serving, which is a quarter cup
+        (fndds_portion(30, "1 serving (1/4 cup)"), fdc_portion(0.25, "cup", 30)),
         (
-            {"amount": 1.0, "gramWeight": 240.0, "modifier": "", "measureUnit": {"name": "cup"}},
-            IngredientFoodPortion(amount=1, unit="cup", gram_weight=240),
+            {"amount": 1.0, "gramWeight": 152.0, "modifier": "", "measureUnit": {"name": "cup"}},
+            fdc_portion(1, "cup", 152),
         ),
-        (
-            # survey (FNDDS) foods put a code in the modifier and the unit in the description
-            {
-                "gramWeight": 45,
-                "modifier": "61238",
-                "portionDescription": "1 medium",
-                "measureUnit": {"name": "undetermined"},
-            },
-            IngredientFoodPortion(amount=1, unit="medium", gram_weight=45),
-        ),
-        (
-            {
-                "gramWeight": 120,
-                "modifier": "1",
-                "portionDescription": "1/2 cup",
-                "measureUnit": {"name": "undetermined"},
-            },
-            IngredientFoodPortion(amount=0.5, unit="cup", gram_weight=120),
-        ),
-        ({"gramWeight": 56, "modifier": "90000", "portionDescription": "Quantity not specified"}, None),
-        ({"amount": 1.0, "gramWeight": 0, "modifier": "cup"}, None),
     ],
 )
-def test_parse_portion(portion: dict, expected: IngredientFoodPortion | None):
+def test_parse_portion_volume(portion: dict, expected: IngredientFoodPortion):
     assert parse_portion(portion) == expected
+
+
+@pytest.mark.parametrize(
+    "portion, food_word, expected",
+    [
+        (undetermined_portion(84, 'fruit (2-3/8" dia)'), "lemons", fdc_portion(1, "piece", 84)),
+        (undetermined_portion(50, "each"), "", fdc_portion(1, "piece", 50)),
+        (undetermined_portion(200, "whole"), "", fdc_portion(1, "piece", 200)),
+        (fndds_portion(150, "1 item"), "", fdc_portion(1, "piece", 150)),
+        # Foundation foods name the portion after the food
+        (
+            {"amount": 1.0, "gramWeight": 143.0, "modifier": "Edible", "measureUnit": {"name": "Onion"}},
+            "onions",
+            fdc_portion(1, "piece", 143),
+        ),
+        (
+            {"amount": 5.0, "gramWeight": 49.7, "modifier": "", "measureUnit": {"name": "tomatoes"}},
+            "tomatoes",
+            fdc_portion(5, "piece", 49.7),
+        ),
+        (
+            {"amount": 1.0, "gramWeight": 50.3, "modifier": "whole", "measureUnit": {"name": "egg"}},
+            "eggs",
+            fdc_portion(1, "piece", 50.3),
+        ),
+        (undetermined_portion(213, "potato medium"), "potatoes", fdc_portion(1, "medium", 213)),
+        (undetermined_portion(44, "medium"), "eggs", fdc_portion(1, "medium", 44)),
+        # a portion that names something else stays as it is
+        (undetermined_portion(14, "slice, thin"), "onions", fdc_portion(1, "slice", 14)),
+        (undetermined_portion(142, "package (5 oz)", amount=5), "cheese", fdc_portion(5, "package", 142)),
+    ],
+)
+def test_parse_portion_piece(portion: dict, food_word: str, expected: IngredientFoodPortion):
+    assert parse_portion(portion, food_word) == expected
+
+
+@pytest.mark.parametrize(
+    "portion",
+    [
+        undetermined_portion(28.35, "oz"),
+        undetermined_portion(453.6, "lb"),
+        undetermined_portion(58, "NLEA serving"),
+        {"amount": 1.0, "gramWeight": 140.0, "measureUnit": {"name": "RACC"}},
+    ],
+)
+def test_parse_portion_ignores_servings_and_masses(portion: dict):
+    assert parse_portion(portion, "lemons") is None
+
+
+def test_parse_food_names_piece_portion_after_food_description():
+    data = {
+        "dataType": "Foundation",
+        "description": "Bananas, ripe and slightly ripe, raw",
+        "foodNutrients": [fdc_nutrient(2047, "kcal", 97.0)],
+        "foodPortions": [{"amount": 1.0, "gramWeight": 115.0, "modifier": "Peeled", "measureUnit": {"name": "Banana"}}],
+    }
+
+    assert parse_food(data).portions == [fdc_portion(1, "piece", 115)]
 
 
 @pytest.fixture
