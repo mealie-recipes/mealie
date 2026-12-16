@@ -319,8 +319,7 @@ async function createTimelineEvent() {
 
   newTimelineEvent.value.recipeId = props.recipe.id;
   // Note: auth.user is now a ref
-  newTimelineEvent.value.subject = i18n.t("recipe.user-made-this", { user: auth.user.value?.fullName });
-
+  newTimelineEvent.value.subject = `recipe.user-made-this|${auth.user.value?.fullName}`;
   // the user only selects the date, so we set the time to end of day local time
   // we choose the end of day so it always comes after "new recipe" events
   newTimelineEvent.value.timestamp = new Date(newTimelineEventTimestampString.value + "T23:59:59").toISOString();

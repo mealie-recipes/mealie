@@ -9,6 +9,7 @@
         "made-this-for-breakfast": "{name} ezt készítette reggelire",
         "made-this-for-lunch": "{name} ezt készítette ebédre",
         "made-this-for-dinner": "{name} ezt készítette vacsorára",
+        "user-made-this": "ezt {name} készítette el",
         "made-this-for-snack": "{name} ezt készítette uzsonnára",
         "made-this-for-drink": "{name} ezt italhoz készítette",
         "made-this-for-dessert": "{name} ezt készítette desszertnek",

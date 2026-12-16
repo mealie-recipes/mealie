@@ -9,6 +9,7 @@
         "made-this-for-breakfast": "{name} さんが朝食につくりました",
         "made-this-for-lunch": "{name} さんがランチにつくりました",
         "made-this-for-dinner": "{name} さんが夕食につくりました",
+        "user-made-this": "{name} がこれを作りました",
         "made-this-for-snack": "{name} さんがおやつにつくりました",
         "made-this-for-drink": "{name} さんがドリンクとしてつくりました",
         "made-this-for-dessert": "{name} さんがデザートにつくりました",

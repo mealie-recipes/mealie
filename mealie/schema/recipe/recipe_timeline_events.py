@@ -17,6 +17,8 @@ from mealie.schema.recipe.recipe import RecipeOut
 from mealie.schema.response.pagination import PaginationBase
 
 app_dirs = get_app_dirs()
+RECIPE_MADE_EVENT_SUBJECT = "recipe.made-this"
+RECIPE_USER_MADE_EVENT_SUBJECT = "recipe.user-made-this"
 
 
 class TimelineEventType(Enum):

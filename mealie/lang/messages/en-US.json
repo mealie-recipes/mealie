@@ -12,6 +12,7 @@
         "made-this-for-snack": "{name} made this for a snack",
         "made-this-for-drink": "{name} made this for a drink",
         "made-this-for-dessert": "{name} made this for dessert",
+        "user-made-this": "{name} made this",
         "recipe-image-deleted": "Recipe image deleted",
         "recipe-defaults": {
             "name": "New Recipe"
