@@ -122,6 +122,7 @@
         <RecipeList
           :recipes="recipeList"
           :list-item="listItem"
+          :meal-plan-dates="mealPlanDates"
           :disabled="isOffline"
           :tile="true"
         />
@@ -185,6 +186,10 @@ const props = defineProps({
   },
   recipes: {
     type: Map as unknown as () => Map<string, RecipeSummary>,
+    default: undefined,
+  },
+  mealPlanDates: {
+    type: Map as unknown as () => Map<string, string>,
     default: undefined,
   },
   edit: {
