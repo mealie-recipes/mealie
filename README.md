@@ -52,6 +52,12 @@ Mealie is a self hosted recipe manager, meal planner and shopping list with a Re
 - Docker: Easy **Docker** deployment
 - Localisation: **Translations** for 35+ languages
 
+## Managed hosting
+
+Don't want to run it yourself? [CoreHost](https://corehost.io/p/mealie?utm_source=github&utm_medium=readme) runs Mealie for you as a managed app, with automatic updates and nightly backups, in Australia, the US and Poland.
+
+<a href="https://corehost.io/p/mealie?utm_source=github&utm_medium=readme"><picture><source media="(prefers-color-scheme: dark)" srcset="https://api.corehost.io/public/v1/apps/mealie/badge/price?theme=dark"><img alt="Mealie on CoreHost: from US$2.30/mo" src="https://api.corehost.io/public/v1/apps/mealie/badge/price?theme=light"></picture></a>
+
 <!-- CONTRIBUTING -->
 ## Contributing
 
