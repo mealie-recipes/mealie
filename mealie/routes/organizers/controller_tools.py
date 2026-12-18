@@ -6,13 +6,20 @@ from pydantic import UUID4
 from mealie.routes._base.base_controllers import BaseUserController
 from mealie.routes._base.controller import controller
 from mealie.routes._base.mixins import HttpRepo
-from mealie.routes._base.permissions import Perm, require
+from mealie.routes._base.permissions import Perm, forbidden, require
 from mealie.schema import mapper
 from mealie.schema.recipe.recipe_organizers import OrganizerMerge, ToolCreate, ToolOut, ToolPagination, ToolSave
 from mealie.schema.recipe.recipe_tool import ToolWithRecipes
 from mealie.schema.response.pagination import PaginationQuery
 
 router = APIRouter(prefix="/tools", tags=["Organizer: Tools"])
+
+
+def _only_own_household_on_hand(existing: ToolOut, data: ToolCreate, household_slug: str) -> bool:
+    """Whether the update only adds or removes the caller's own household from the tool's on-hand list."""
+    if data.name != existing.name:
+        return False
+    return set(data.households_with_tool) ^ set(existing.households_with_tool) <= {household_slug}
 
 
 @controller(router)
@@ -63,8 +70,14 @@ class RecipeToolController(BaseUserController):
     def get_one(self, item_id: UUID4):
         return self.mixins.get_one(item_id)
 
-    @router.put("/{item_id}", response_model=ToolOut, dependencies=[require(Perm.GROUP_ORGANIZE)])
+    @router.put("/{item_id}", response_model=ToolOut)
     def update_one(self, item_id: UUID4, data: ToolCreate):
+        existing = self.mixins.get_one(item_id)
+        own_household_only = _only_own_household_on_hand(existing, data, self.user.household_slug)
+
+        if not self.user.can_organize and not own_household_only:
+            raise forbidden(self.t("exceptions.permission-denied"))
+
         data = mapper.cast(data, ToolSave, group_id=self.group_id)
         return self.mixins.update_one(data, item_id)
 
