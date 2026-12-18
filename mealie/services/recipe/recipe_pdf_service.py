@@ -16,6 +16,7 @@ from mealie.repos.repository_recipes import RepositoryRecipes
 from mealie.schema.cookbook.cookbook import CookBookOut
 from mealie.schema.recipe import RecipeOut
 from mealie.schema.recipe.recipe_image_types import RecipeImageTypes
+from mealie.schema.recipe.recipe_ingredient import RecipeIngredient
 from mealie.schema.response.pagination import OrderDirection, PaginationQuery
 from mealie.services.scraper.cleaner import pretty_print_timedelta
 
@@ -339,12 +340,24 @@ class RecipePdfRenderer:
         pdf.image(buffer, x=pdf.l_margin, w=pdf.epw, h=height)
         pdf.ln(7)
 
+    @staticmethod
+    def _ingredient_text(ingredient: RecipeIngredient) -> str:
+        """The display text, plus the linked recipe's name when the ingredient has no food to name it."""
+        text = ingredient.display or ingredient.original_text or ""
+        ref = ingredient.referenced_recipe
+        if ref and ref.name and not ingredient.food and ref.name not in text:
+            note = ingredient.note or ""
+            head = text[: len(text) - len(note)].strip() if note and text.endswith(note) else text
+            tail = note if head != text else ""
+            text = " ".join(part for part in (head, ref.name, tail) if part)
+        return text
+
     def _ingredients(self, recipe: RecipeOut) -> None:
         rows: list[tuple[bool, str]] = []
         for ingredient in recipe.recipe_ingredient:
             if ingredient.title:
                 rows.append((True, ingredient.title))
-            if text := ingredient.display or ingredient.original_text or "":
+            if text := self._ingredient_text(ingredient):
                 rows.append((False, text))
 
         pdf = self.pdf
