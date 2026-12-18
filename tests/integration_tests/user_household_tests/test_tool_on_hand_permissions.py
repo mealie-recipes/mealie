@@ -1,5 +1,7 @@
 """Tests that a user without the organize permission can mark a tool on hand for their own household (issue #9270)."""
 
+from uuid import uuid4
+
 from fastapi.testclient import TestClient
 
 from tests.utils.factories import random_string
@@ -98,8 +100,6 @@ def test_a_missing_tool_is_not_found(api_client: TestClient, unique_user_fn_scop
     user = unique_user_fn_scoped
     set_can_organize(user, False)
     response = api_client.put(
-        f"{TOOLS}/00000000-0000-0000-0000-000000000000",
-        json={"name": "Skillet", "householdsWithTool": []},
-        headers=user.token,
+        f"{TOOLS}/{uuid4()}", json={"name": "Skillet", "householdsWithTool": []}, headers=user.token
     )
     assert response.status_code == 404
