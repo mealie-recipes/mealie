@@ -1,13 +1,14 @@
 import { BaseAPI } from "../base/base-clients";
+import { route } from "../base/route";
 import { ValidationResponse } from "~/lib/api/types/response";
 
 const prefix = "/api";
 
 const routes = {
-  group: (name: string) => `${prefix}/validators/group?name=${name}`,
-  user: (name: string) => `${prefix}/validators/user/name?name=${name}`,
-  email: (name: string) => `${prefix}/validators/user/email?email=${name}`,
-  recipe: (groupId: string, name: string) => `${prefix}/validators/group/recipe?group_id=${groupId}?name=${name}`,
+  group: (name: string) => route(`${prefix}/validators/group`, { name }),
+  user: (name: string) => route(`${prefix}/validators/user/name`, { name }),
+  email: (email: string) => route(`${prefix}/validators/user/email`, { email }),
+  recipe: (groupId: string, name: string) => route(`${prefix}/validators/group/recipe`, { group_id: groupId, name }),
 };
 
 export class ValidatorsApi extends BaseAPI {
