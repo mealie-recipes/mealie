@@ -30,7 +30,7 @@
         "abbreviation": "pt"
     },
     "quart": {
-        "name": "kvart",
+        "name": "quart",
         "plural_name": "quarts",
         "description": "",
         "abbreviation": "qt"
@@ -54,8 +54,8 @@
         "abbreviation": "cl"
     },
     "deciliter": {
-        "name": "deciliter",
-        "plural_name": "deciliters",
+        "name": "desiliter",
+        "plural_name": "desiliter",
         "description": "",
         "abbreviation": "dl"
     },
@@ -157,26 +157,26 @@
         "abbreviation": ""
     },
     "slice": {
-        "name": "slice",
-        "plural_name": "slices",
+        "name": "skive",
+        "plural_name": "skiver",
         "description": "",
         "abbreviation": ""
     },
     "stalk": {
-        "name": "stalk",
-        "plural_name": "stalks",
+        "name": "stilk",
+        "plural_name": "stilker",
         "description": "",
         "abbreviation": ""
     },
     "sheet": {
-        "name": "sheet",
-        "plural_name": "sheets",
+        "name": "ark",
+        "plural_name": "ark",
         "description": "",
         "abbreviation": ""
     },
     "drop": {
-        "name": "drop",
-        "plural_name": "drops",
+        "name": "dråpe",
+        "plural_name": "dråper",
         "description": "",
         "abbreviation": ""
     }
