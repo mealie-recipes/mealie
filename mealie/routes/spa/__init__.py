@@ -186,6 +186,8 @@ def content_with_meta(group_slug: str, recipe: RecipeOut) -> str:
         "keywords": [t.name for t in recipe.tags] if recipe.tags else [],
         "nutrition": nutrition,
     }
+    if recipe.tools:
+        as_schema_org["tool"] = [tool.name for tool in recipe.tools]
 
     meta_tags = [
         MetaTag(hid="og:title", property_name="og:title", content=recipe.name or ""),
