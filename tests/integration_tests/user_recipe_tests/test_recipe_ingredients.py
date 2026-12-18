@@ -5,6 +5,7 @@ import pytest
 from pytest import MonkeyPatch
 
 from mealie.lang.locale_config import LocalePluralFoodHandling
+from mealie.schema.recipe.recipe import RecipeDraft
 from mealie.schema.recipe.recipe_ingredient import (
     IngredientFoodOut,
     IngredientUnitOut,
@@ -232,3 +233,28 @@ def test_ingredient_display(
     expected_display_value = " ".join(c for c in expected_components if c)
     ingredient = RecipeIngredient(quantity=quantity, unit=unit, food=food, note=note)
     assert ingredient.display == expected_display_value
+
+
+@pytest.mark.parametrize(
+    ["food", "note", "expected_display"],
+    [
+        [None, None, "1 cup Pizza Dough"],
+        [None, "chilled", "1 cup Pizza Dough chilled"],
+        [IngredientFoodOut(id=uuid4(), name="flour", plural_name=None), None, "1 cup Pizza Dough"],
+    ],
+)
+def test_ingredient_display_names_referenced_recipe(
+    food: IngredientFoodOut | None, note: str | None, expected_display: str
+):
+    unit = IngredientUnitOut(id=uuid4(), name="cup", fraction=True, abbreviation="c", use_abbreviation=False)
+    ingredient = RecipeIngredient(
+        quantity=1, unit=unit, food=food, note=note, referenced_recipe=RecipeDraft(name="Pizza Dough")
+    )
+
+    assert ingredient.display == expected_display
+
+
+def test_ingredient_display_referenced_recipe_without_name():
+    ingredient = RecipeIngredient(quantity=2, note="chilled", referenced_recipe=RecipeDraft())
+
+    assert ingredient.display == "2 chilled"
