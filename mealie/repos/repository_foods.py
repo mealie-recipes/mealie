@@ -129,11 +129,39 @@ class RepositoryFood(GroupRepositoryGeneric[IngredientFoodOut, IngredientFoodMod
                 .values(substitute_food_id=to_food)
             )
 
+    def _merge_aliases(self, from_model: IngredientFoodModel, to_model: IngredientFoodModel) -> None:
+        """
+        Moves the aliases of the merged-away food to the target, so the parser still matches them.
+
+        The merge deletes an alias that is equal to a name or an alias of the target.
+        """
+
+        known_names = {to_model.name_normalized, to_model.plural_name_normalized}
+        known_names.update(alias.name_normalized for alias in to_model.aliases)
+
+        for alias in list(from_model.aliases):
+            if alias.name_normalized in known_names:
+                continue
+
+            known_names.add(alias.name_normalized)
+            to_model.aliases.append(alias)
+
+    def _merge_households_with_ingredient_food(
+        self, from_model: IngredientFoodModel, to_model: IngredientFoodModel
+    ) -> None:
+        """Sets the target on hand in each household that has the merged-away food on hand."""
+
+        for household in from_model.households_with_ingredient_food:
+            if household not in to_model.households_with_ingredient_food:
+                to_model.households_with_ingredient_food.append(household)
+
     def merge(self, from_food: UUID4, to_food: UUID4) -> IngredientFoodOut | None:
         from_model = self._get_food(from_food)
         to_model = self._get_food(to_food)
 
         to_model.ingredients += from_model.ingredients
+        self._merge_aliases(from_model, to_model)
+        self._merge_households_with_ingredient_food(from_model, to_model)
         self._merge_substitutions(from_model, to_model)
         self._merge_recipe_substitutions(from_food, to_food)
 
