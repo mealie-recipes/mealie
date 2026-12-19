@@ -241,6 +241,33 @@ def test_create_by_html_or_json(
         assert tag["name"] in expected_tags
 
 
+@pytest.mark.parametrize("whitespace", [" ", "\t", "\n", " \n\t"])
+def test_create_by_html_or_json_trims_surrounding_whitespace(
+    api_client: TestClient,
+    unique_user: TestUser,
+    monkeypatch: MonkeyPatch,
+    whitespace: str,
+):
+    monkeypatch.setattr(RecipeDataService, "scrape_image", lambda *_: "TEST_IMAGE")
+
+    recipe_data = recipe_test_data[0]
+    api_client.delete(api_routes.recipes_slug(recipe_data.expected_slug), headers=unique_user.token)
+
+    soup = BeautifulSoup(recipe_data.html_file.read_text(), "lxml")
+    ld_json_data = soup.find("script", type="application/ld+json")
+    assert ld_json_data and ld_json_data.string
+    data = json.dumps(json.loads(ld_json_data.string))
+
+    response = api_client.post(
+        api_routes.recipes_create_html_or_json,
+        json={"data": f"{whitespace}{data}{whitespace}", "include_tags": recipe_data.include_tags},
+        headers=unique_user.token,
+    )
+
+    assert response.status_code == 201, response.text
+    assert json.loads(response.text) == recipe_data.expected_slug
+
+
 def test_create_by_url_stream_done(
     api_client: TestClient,
     unique_user: TestUser,
