@@ -1,11 +1,11 @@
 ###############################################
 # Frontend Build
 ###############################################
-FROM node:26@sha256:f8e5d4bb28fa55c74f1345166a082a10b7c68f22304350c1ce0d18358ae94996 \
+FROM node:26@sha256:dbb2466ce9312874d6fb2e7424c0b85a11ba3da17d1c322d0760c78c47d031ff \
     AS frontend-builder
 
 # renovate: datasource=npm depName=pnpm
-RUN npm install --global pnpm@12.28.0
+RUN npm install --global pnpm@12.29.0
 
 WORKDIR /frontend
 
@@ -53,7 +53,7 @@ RUN apt-get update \
     && rm -rf /var/lib/apt/lists/*
 
 # renovate: datasource=pypi depName=uv
-RUN pip install uv==0.13.13
+RUN pip install uv==0.13.15
 
 # Install from the committed lockfile; never re-resolve. The rolling
 # `exclude-newer` cooling window (pyproject [tool.uv]) would otherwise make

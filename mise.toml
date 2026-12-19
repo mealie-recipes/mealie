@@ -1,11 +1,11 @@
 [tools]
 python = "3.14.10"
 node = "26"
-pnpm = "12.28.0"
-uv = "0.13.13"
+pnpm = "12.29.0"
+uv = "0.13.15"
 "npm:json-schema-to-typescript" = "16.0.0"
 # semgrep still imports pkg_resources and does not support every Python version uv picks.
-"pipx:semgrep" = { version = "1.188.0", uvx_args = "--python 3.12 --with setuptools" }
+"pipx:semgrep" = { version = "1.189.0", uvx_args = "--python 3.12 --with setuptools" }
 
 [env]
 DEFAULT_GROUP = "Home"

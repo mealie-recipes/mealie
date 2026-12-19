@@ -25,13 +25,13 @@
     },
     "pint": {
         "name": "pinta",
-        "plural_name": "pint",
+        "plural_name": "pinty",
         "description": "",
         "abbreviation": "pt"
     },
     "quart": {
-        "name": "quart",
-        "plural_name": "quarty",
+        "name": "kvart",
+        "plural_name": "kvarty",
         "description": "",
         "abbreviation": "qt"
     },
@@ -49,13 +49,13 @@
     },
     "centiliter": {
         "name": "centiliter",
-        "plural_name": "centiliters",
+        "plural_name": "centilitre",
         "description": "",
         "abbreviation": "cl"
     },
     "deciliter": {
         "name": "deciliter",
-        "plural_name": "deciliters",
+        "plural_name": "decilitre",
         "description": "",
         "abbreviation": "dl"
     },
@@ -157,26 +157,26 @@
         "abbreviation": ""
     },
     "slice": {
-        "name": "slice",
-        "plural_name": "slices",
+        "name": "plátok",
+        "plural_name": "plátky",
         "description": "",
         "abbreviation": ""
     },
     "stalk": {
-        "name": "stalk",
-        "plural_name": "stalks",
+        "name": "stonka",
+        "plural_name": "stonky",
         "description": "",
         "abbreviation": ""
     },
     "sheet": {
-        "name": "sheet",
-        "plural_name": "sheets",
+        "name": "plát",
+        "plural_name": "pláty",
         "description": "",
         "abbreviation": ""
     },
     "drop": {
-        "name": "drop",
-        "plural_name": "drops",
+        "name": "kvapka",
+        "plural_name": "kvapky",
         "description": "",
         "abbreviation": ""
     }
