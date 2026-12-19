@@ -158,6 +158,7 @@ export interface PrivateUser {
   lockedAt: string | null;
   tokensValidAfter: string | null;
   externalAvatarHash: string | null;
+  oidcSubject: string | null;
 }
 export interface LongLiveTokenOut {
   name: string;

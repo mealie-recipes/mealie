@@ -3,8 +3,10 @@ import io
 import logging
 import socket
 from pathlib import Path
+from uuid import UUID
 
 import httpx
+import jwt
 import pytest
 from PIL import Image
 from pytest import MonkeyPatch, Session
@@ -13,6 +15,7 @@ from mealie.core.config import get_app_settings
 from mealie.core.exceptions import MissingClaimException
 from mealie.core.security.providers import openid_provider
 from mealie.core.security.providers.openid_provider import OpenIDProvider
+from mealie.core.security.tokens import ALGORITHM
 from mealie.pkgs.safehttp import transport as safehttp_transport
 from mealie.repos.all_repositories import get_repositories
 from mealie.schema.user import PrivateUser
@@ -322,6 +325,156 @@ def test_allows_unverified_email_when_verification_disabled(monkeypatch: MonkeyP
     auth_provider = OpenIDProvider(session, data)
 
     assert auth_provider.authenticate() is not None
+
+
+@pytest.fixture
+def fresh_settings():
+    get_app_settings.cache_clear()
+    yield
+    get_app_settings.cache_clear()
+
+
+def _claims(**overrides) -> dict:
+    return {
+        "sub": random_string(),
+        "preferred_username": random_string(),
+        "email": random_email(),
+        "email_verified": True,
+        "name": random_string(),
+    } | overrides
+
+
+def _login(session: Session, claims: dict) -> PrivateUser | None:
+    """Logs in with `claims` and returns the user that the access token belongs to."""
+    result = OpenIDProvider(session, claims).authenticate()
+    if result is None:
+        return None
+
+    secret = get_app_settings().SECRET
+    user_id = jwt.decode(result[0], secret, algorithms=[ALGORITHM])["sub"]
+    return get_repositories(session, group_id=None, household_id=None).users.get_one(user_id)
+
+
+@pytest.mark.usefixtures("fresh_settings")
+@pytest.mark.parametrize("user_claim", ["email", "preferred_username", "sub"])
+def test_login_after_email_and_username_change(monkeypatch: MonkeyPatch, session: Session, user_claim: str):
+    monkeypatch.setenv("OIDC_USER_CLAIM", user_claim)
+    get_app_settings.cache_clear()
+    claims = _claims()
+
+    created = _login(session, claims)
+    assert created
+    assert created.oidc_subject == claims["sub"]
+
+    changed = claims | {"email": random_email(), "preferred_username": random_string()}
+    user = _login(session, changed)
+
+    assert user
+    assert user.id == created.id
+
+
+@pytest.mark.usefixtures("fresh_settings")
+def test_login_with_changed_email_and_same_username(session: Session):
+    """The username is unique, so a second user with it can't be created."""
+    claims = _claims()
+    created = _login(session, claims)
+
+    user = _login(session, claims | {"email": random_email()})
+
+    assert created and user
+    assert user.id == created.id
+
+
+@pytest.mark.usefixtures("fresh_settings")
+def test_links_existing_user_to_subject(session: Session, unique_user_fn_scoped: TestUser):
+    claims = _claims(email=unique_user_fn_scoped.email)
+
+    linked = _login(session, claims)
+    assert linked
+    assert linked.id == UUID(str(unique_user_fn_scoped.user_id))
+    assert linked.oidc_subject == claims["sub"]
+
+    user = _login(session, claims | {"email": random_email()})
+    assert user
+    assert user.id == UUID(str(unique_user_fn_scoped.user_id))
+
+
+@pytest.mark.usefixtures("fresh_settings")
+def test_relinks_user_when_subject_changes(session: Session, unique_user_fn_scoped: TestUser):
+    _login(session, _claims(email=unique_user_fn_scoped.email))
+
+    claims = _claims(email=unique_user_fn_scoped.email)
+    user = _login(session, claims)
+
+    assert user
+    assert user.id == UUID(str(unique_user_fn_scoped.user_id))
+    assert user.oidc_subject == claims["sub"]
+
+
+@pytest.mark.usefixtures("fresh_settings")
+def test_subject_takes_priority_over_user_claim(session: Session, unique_user: TestUser):
+    """The email in the claims belongs to another user, so it must not select or change that user."""
+    claims = _claims()
+    created = _login(session, claims)
+
+    user = _login(session, claims | {"email": unique_user.email})
+
+    assert created and user
+    assert user.id == created.id
+    assert user.email == claims["email"].lower()
+    other_user = unique_user.repos.users.get_one(unique_user.user_id)
+    assert other_user.email == unique_user.email
+    assert other_user.oidc_subject is None
+
+
+@pytest.mark.usefixtures("fresh_settings")
+@pytest.mark.parametrize("user_claim, is_updated", [("email", True), ("preferred_username", False)])
+def test_updates_email_only_when_it_is_the_user_claim(
+    monkeypatch: MonkeyPatch, session: Session, user_claim: str, is_updated: bool
+):
+    monkeypatch.setenv("OIDC_USER_CLAIM", user_claim)
+    get_app_settings.cache_clear()
+    claims = _claims()
+    _login(session, claims)
+
+    new_email = random_email().upper()
+    user = _login(session, claims | {"email": new_email})
+
+    assert user
+    assert user.email == (new_email if is_updated else claims["email"]).lower()
+
+
+@pytest.mark.usefixtures("fresh_settings")
+def test_email_case_is_not_a_change(session: Session, caplog: pytest.LogCaptureFixture):
+    claims = _claims()
+    _login(session, claims)
+
+    user = _login(session, claims | {"email": claims["email"].upper()})
+
+    assert user
+    assert user.email == claims["email"].lower()
+    assert "Could not update the email" not in caplog.text
+
+
+@pytest.mark.usefixtures("fresh_settings")
+def test_unverified_email_does_not_log_in_linked_user(session: Session):
+    claims = _claims()
+    _login(session, claims)
+
+    with pytest.raises(MissingClaimException):
+        OpenIDProvider(session, claims | {"email_verified": False}).authenticate()
+
+
+@pytest.mark.usefixtures("fresh_settings")
+def test_claims_without_subject_do_not_match_unlinked_users(session: Session, unique_user: TestUser):
+    claims = _claims()
+    del claims["sub"]
+
+    user = _login(session, claims)
+
+    assert user
+    assert user.id != UUID(str(unique_user.user_id))
+    assert user.oidc_subject is None
 
 
 def test_claims_logging(monkeypatch: MonkeyPatch, caplog, session: Session):
