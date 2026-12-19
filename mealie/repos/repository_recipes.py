@@ -386,6 +386,7 @@ class RepositoryRecipes(RecipeSuggestionMixin, HouseholdRepositoryGeneric[Recipe
         require_all_foods=True,
         search: str | None = None,
         extra_filter: sa.ColumnElement[bool] | None = None,
+        include_referenced_recipes: bool = False,
     ) -> RecipePagination:
         # Copy this, because calling methods (e.g. tests) might rely on it not getting mutated
         pagination_result = pagination.model_copy()
@@ -430,7 +431,9 @@ class RepositoryRecipes(RecipeSuggestionMixin, HouseholdRepositoryGeneric[Recipe
             self._last_made_household_id = cookbook.household_id
         try:
             if cookbook and cookbook.query_filter_string:
-                cookbook_ids = self._cookbook_recipe_ids(cookbook_scope, cookbook.query_filter_string)
+                cookbook_ids = self._cookbook_recipe_ids(
+                    cookbook_scope, cookbook.query_filter_string, include_referenced_recipes
+                )
                 q = q.filter(self.model.id.in_(cookbook_ids))
             q, count, total_pages = self.add_pagination_to_query(q, pagination_result)
         finally:
@@ -455,7 +458,7 @@ class RepositoryRecipes(RecipeSuggestionMixin, HouseholdRepositoryGeneric[Recipe
             items=items,
         )
 
-    def _cookbook_recipe_ids(self, scope: sa.Select, query_filter: str) -> sa.Select:
+    def _cookbook_recipe_ids(self, scope: sa.Select, query_filter: str, include_references: bool) -> sa.Select:
         """Return the recipe IDs that a cookbook includes through its filter and recipe references."""
 
         try:
@@ -465,6 +468,9 @@ class RepositoryRecipes(RecipeSuggestionMixin, HouseholdRepositoryGeneric[Recipe
         except ValueError as e:
             self.logger.error(e)
             raise HTTPException(status_code=400, detail=str(e)) from e
+
+        if not include_references:
+            return members
 
         included = members.cte(name="cookbook_recipes", recursive=True)
         step = included.alias()
