@@ -17,8 +17,12 @@ def _pdf_titles_match(content: bytes, name: str) -> bool:
     return f"({name})".encode() in content
 
 
-def _create_recipe(user: TestUser, name: str, extra_ingredients: int = 0) -> RecipeOut:
+def _create_recipe(
+    user: TestUser, name: str, extra_ingredients: int = 0, referenced_recipe: RecipeOut | None = None
+) -> RecipeOut:
     extras = [RecipeIngredient(note=f"{i} tbsp sugar") for i in range(extra_ingredients)]
+    if referenced_recipe:
+        extras.append(RecipeIngredient(note="nested recipe", referenced_recipe=referenced_recipe))
     return user.repos.recipes.create(
         RecipeDraft(
             user_id=user.user_id,
@@ -78,6 +82,24 @@ def test_get_cookbook_as_pdf_only_includes_group_recipes(
         assert _pdf_titles_match(response.content, name)
     assert not _pdf_titles_match(response.content, not_in_book)
     assert not _pdf_titles_match(response.content, other_group)
+
+
+def test_get_cookbook_as_pdf_includes_referenced_recipes(api_client: TestClient, unique_user: TestUser) -> None:
+    prefix = random_string(8)
+    recipe_c = _create_recipe(unique_user, random_string())
+    recipe_b = _create_recipe(unique_user, random_string(), referenced_recipe=recipe_c)
+    recipe_a = _create_recipe(unique_user, f"{prefix}{random_string(6)}", referenced_recipe=recipe_b)
+    not_in_book = _create_recipe(unique_user, random_string()).name
+
+    cookbook = _create_cookbook(unique_user, prefix)
+
+    response = api_client.get(api_routes.households_cookbooks_item_id_pdf(cookbook.id), headers=unique_user.token)
+
+    assert response.status_code == 200
+    assert _pdf_titles_match(response.content, recipe_a.name)
+    assert _pdf_titles_match(response.content, recipe_b.name)
+    assert _pdf_titles_match(response.content, recipe_c.name)
+    assert not _pdf_titles_match(response.content, not_in_book)
 
 
 def test_get_cookbook_as_pdf_other_group_not_found(
