@@ -2604,6 +2604,51 @@ def test_get_cookbook_recipes_by_food_label(api_client: TestClient, unique_user:
         assert recipe.id not in fetched_recipe_ids
 
 
+def test_get_cookbook_recipes_includes_referenced_recipes(api_client: TestClient, unique_user: utils.TestUser):
+    prefix = random_string(8)
+    recipe_c = unique_user.repos.recipes.create(
+        RecipeDraft(user_id=unique_user.user_id, group_id=unique_user.group_id, name=random_string())
+    )
+    recipe_b = unique_user.repos.recipes.create(
+        RecipeDraft(
+            user_id=unique_user.user_id,
+            group_id=unique_user.group_id,
+            name=random_string(),
+            recipe_ingredient=[RecipeIngredient(note="nested recipe c", referenced_recipe=recipe_c)],
+        )
+    )
+    recipe_a = unique_user.repos.recipes.create(
+        RecipeDraft(
+            user_id=unique_user.user_id,
+            group_id=unique_user.group_id,
+            name=f"{prefix}{random_string()}",
+            recipe_ingredient=[RecipeIngredient(note="nested recipe b", referenced_recipe=recipe_b)],
+        )
+    )
+    other_recipe = unique_user.repos.recipes.create(
+        RecipeDraft(user_id=unique_user.user_id, group_id=unique_user.group_id, name=random_string())
+    )
+
+    cookbook = unique_user.repos.cookbooks.create(
+        CookBookSave(
+            name=random_string(),
+            group_id=unique_user.group_id,
+            household_id=unique_user.household_id,
+            query_filter_string=f'name LIKE "{prefix}%"',
+        )
+    )
+
+    response = api_client.get(api_routes.recipes, params={"cookbook": cookbook.slug}, headers=unique_user.token)
+    assert response.status_code == 200
+    recipes = [RecipeDraft.model_validate(data) for data in response.json()["items"]]
+
+    fetched_recipe_ids = {recipe.id for recipe in recipes}
+    assert recipe_a.id in fetched_recipe_ids
+    assert recipe_b.id in fetched_recipe_ids
+    assert recipe_c.id in fetched_recipe_ids
+    assert other_recipe.id not in fetched_recipe_ids
+
+
 def test_get_cookbook_recipes_not_made_recently(api_client: TestClient, unique_user: TestUser, h2_user: TestUser):
     """
     A "not made recently" cookbook filters on last_made with a relative date.
