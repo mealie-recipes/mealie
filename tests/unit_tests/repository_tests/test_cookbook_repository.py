@@ -2,6 +2,7 @@ from uuid import UUID
 
 import pytest
 from slugify import slugify
+from sqlalchemy.exc import IntegrityError
 
 from mealie.schema.cookbook.cookbook import CookBookSave
 from tests.utils.factories import random_string
@@ -96,3 +97,27 @@ def test_update_cookbook_duplicate_name(unique_user: TestUser, method: str):
     assert cb_1.id != cb_2.id
     assert cb_1.name == cb_2.name
     assert cb_1.slug != cb_2.slug
+
+
+def test_create_cookbook_exhausted_retries_raises_integrity_error(unique_user: TestUser):
+    name = random_string()
+    for _ in range(10):
+        unique_user.repos.cookbooks.create(cookbook_data(unique_user, name=name))
+        unique_user.repos.session.commit()
+
+    with pytest.raises(IntegrityError):
+        unique_user.repos.cookbooks.create(cookbook_data(unique_user, name=name))
+
+
+def test_update_cookbook_exhausted_retries_raises_integrity_error(unique_user: TestUser):
+    name = random_string()
+    for _ in range(10):
+        unique_user.repos.cookbooks.create(cookbook_data(unique_user, name=name))
+        unique_user.repos.session.commit()
+
+    target = unique_user.repos.cookbooks.create(cookbook_data(unique_user))
+    unique_user.repos.session.commit()
+
+    target.name = name
+    with pytest.raises(IntegrityError):
+        unique_user.repos.cookbooks.update(target.id, target)

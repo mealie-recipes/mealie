@@ -24,9 +24,11 @@ class RepositoryCookbooks(HouseholdRepositoryGeneric[CookBookOut, CookBook]):
                 return super().create(data)
             except IntegrityError:
                 self.session.rollback()
+                if i == max_retries - 1:
+                    raise
                 data.slug = slugify(f"{data.name} ({i + 1})")
 
-        raise  # raise the last IntegrityError
+        raise RuntimeError(f"Failed to create cookbook '{data.name}' after {max_retries} attempts")
 
     def create_many(self, data: Iterable[CookBookSave | dict]) -> list[CookBookOut]:  # type: ignore[override]
         return [self.create(entry) for entry in data]
@@ -45,9 +47,11 @@ class RepositoryCookbooks(HouseholdRepositoryGeneric[CookBookOut, CookBook]):
                 return super().update(match_value, data)
             except IntegrityError:
                 self.session.rollback()
+                if i == max_retries - 1:
+                    raise
                 data.slug = slugify(f"{data.name} ({i + 1})")
 
-        raise  # raise the last IntegrityError
+        raise RuntimeError(f"Failed to update cookbook '{data.name}' after {max_retries} attempts")
 
     def update_many(self, data: Iterable[CookBookOut | dict]) -> list[CookBookOut]:  # type: ignore[override]
         return [self.update(entry.id if isinstance(entry, CookBookOut) else entry["id"], entry) for entry in data]
