@@ -396,14 +396,12 @@ class RepositoryRecipes(RecipeSuggestionMixin, HouseholdRepositoryGeneric[Recipe
         if extra_filter is not None:
             q = q.filter(extra_filter)
 
-        # Checked before the cookbook's own filter is added: only that one may use last_made without a user
+        # Checked before the cookbook's own filter is evaluated: only that one may use last_made without a user
         self._validate_last_made_query(pagination_result)
 
-        if cookbook:
-            pagination_result.query_filter = QueryFilterBuilder.combine_filters(
-                pagination_result.query_filter, cookbook.query_filter_string
-            )
-        else:
+        # The cookbook's recipes come from the scoped query alone, not from search or the request's own filter
+        cookbook_scope = q
+        if not cookbook:
             category_ids = self._uuids_for_items(categories, Category)
             tag_ids = self._uuids_for_items(tags, Tag)
             tool_ids = self._uuids_for_items(tools, Tool)
@@ -431,6 +429,9 @@ class RepositoryRecipes(RecipeSuggestionMixin, HouseholdRepositoryGeneric[Recipe
         if cookbook and not self.user_id:
             self._last_made_household_id = cookbook.household_id
         try:
+            if cookbook and cookbook.query_filter_string:
+                cookbook_ids = self._cookbook_recipe_ids(cookbook_scope, cookbook.query_filter_string)
+                q = q.filter(self.model.id.in_(cookbook_ids))
             q, count, total_pages = self.add_pagination_to_query(q, pagination_result)
         finally:
             self._last_made_household_id = None
@@ -453,6 +454,31 @@ class RepositoryRecipes(RecipeSuggestionMixin, HouseholdRepositoryGeneric[Recipe
             total_pages=total_pages,
             items=items,
         )
+
+    def _cookbook_recipe_ids(self, scope: sa.Select, query_filter: str) -> sa.Select:
+        """
+        Ids of the recipes matching a cookbook's filter, plus every recipe they reference at any depth.
+
+        `scope` must hold only the group/household scoping. UNION (not UNION ALL) stops the recursion on shared
+        or circular references.
+        """
+
+        try:
+            members = QueryFilterBuilder(query_filter).filter_query(
+                scope.with_only_columns(self.model.id), model=self.model, column_aliases=self.column_aliases
+            )
+        except ValueError as e:
+            self.logger.error(e)
+            raise HTTPException(status_code=400, detail=str(e)) from e
+
+        included = members.cte(name="cookbook_recipes", recursive=True)
+        step = included.alias()
+        referenced = (
+            sa.select(RecipeIngredientModel.referenced_recipe_id)
+            .join(step, RecipeIngredientModel.recipe_id == step.c.id)
+            .where(RecipeIngredientModel.referenced_recipe_id.is_not(None))
+        )
+        return sa.select(included.union(referenced).c.id)
 
     @staticmethod
     def _recipes_using_foods(foods: Sequence[UUID4 | str]) -> sa.ColumnElement:
