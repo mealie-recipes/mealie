@@ -459,8 +459,9 @@ class RepositoryRecipes(RecipeSuggestionMixin, HouseholdRepositoryGeneric[Recipe
         """
         Ids of the recipes matching a cookbook's filter, plus every recipe they reference at any depth.
 
-        `scope` must hold only the group/household scoping. UNION (not UNION ALL) stops the recursion on shared
-        or circular references.
+        `scope` must hold only the group/household scoping. Traversal only follows references into recipes
+        inside `scope`, so a recipe reachable only through an inaccessible one is excluded. UNION (not UNION ALL)
+        stops the recursion on shared or circular references.
         """
 
         try:
@@ -476,7 +477,10 @@ class RepositoryRecipes(RecipeSuggestionMixin, HouseholdRepositoryGeneric[Recipe
         referenced = (
             sa.select(RecipeIngredientModel.referenced_recipe_id)
             .join(step, RecipeIngredientModel.recipe_id == step.c.id)
-            .where(RecipeIngredientModel.referenced_recipe_id.is_not(None))
+            .where(
+                RecipeIngredientModel.referenced_recipe_id.is_not(None),
+                RecipeIngredientModel.referenced_recipe_id.in_(scope.with_only_columns(self.model.id)),
+            )
         )
         return sa.select(included.union(referenced).c.id)
 
