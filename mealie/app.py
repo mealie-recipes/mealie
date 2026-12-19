@@ -98,6 +98,9 @@ async def lifespan_fn(_: FastAPI) -> AsyncGenerator[None]:
             f"({', '.join(sorted(branding.ALLOWED_IMAGE_SUFFIXES))}); falling back to the default logo"
         )
 
+    if settings.CUSTOM_CSS_PATH is not None and settings.custom_css_file is None:
+        logger.warning("CUSTOM_CSS_PATH must point to a readable .css file. Mealie will use its default styles.")
+
     yield
 
     logger.info("-----SYSTEM SHUTDOWN----- \n")
