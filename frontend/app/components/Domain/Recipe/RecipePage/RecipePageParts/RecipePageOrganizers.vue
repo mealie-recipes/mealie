@@ -78,6 +78,7 @@
       v-if="recipe.settings.showAssets"
       v-model="recipe.assets"
       :edit="isEditForm"
+      :hide-images="!isEditMode"
       :slug="recipe.slug"
       :recipe-id="recipe.id"
       :hero-image-url="heroImageUrl"
@@ -96,7 +97,7 @@ import RecipeChips from "@/components/Domain/Recipe/RecipeChips.vue";
 import RecipeAssets from "@/components/Domain/Recipe/RecipeAssets.vue";
 
 const recipe = defineModel<RecipeOut>({ required: true });
-const { isEditForm, imageKey } = usePageState(recipe.value.slug);
+const { isEditForm, isEditMode, imageKey } = usePageState(recipe.value.slug);
 const { recipeImage } = useStaticRoutes();
 
 const heroImageUrl = computed(() => recipe.value.image ? recipeImage(recipe.value.id, recipe.value.image, imageKey.value) : undefined);
