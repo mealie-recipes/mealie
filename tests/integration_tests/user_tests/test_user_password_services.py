@@ -12,7 +12,7 @@ from mealie.db.models.users.users import User
 from mealie.repos.all_repositories import get_repositories
 from mealie.schema.user.user import PrivateUser
 from mealie.services.email import EmailService
-from mealie.services.user_services.password_reset_service import PasswordResetService
+from mealie.services.user_services.password_reset_service import RESET_EMAIL_COOLDOWN, PasswordResetService
 from tests.utils import api_routes
 from tests.utils.factories import random_string
 from tests.utils.fixture_schemas import TestUser
@@ -207,3 +207,43 @@ def test_forgot_password_creates_reset_token_for_known_user(
         repos = get_repositories(session, group_id=None, household_id=None)
         tokens = repos.tokens_pw_reset.get_all()
         assert any(str(t.user_id) == str(unique_user.user_id) for t in tokens)
+
+
+def _capture_reset_emails(monkeypatch: pytest.MonkeyPatch) -> list[str]:
+    tokens: list[str] = []
+    monkeypatch.setattr(
+        EmailService, "send_forgot_password", lambda self, address, url: tokens.append(url.split("token=")[1])
+    )
+    return tokens
+
+
+def test_forgot_password_repeat_request_sends_no_new_email(
+    api_client: TestClient, unique_user_fn_scoped: TestUser, monkeypatch: pytest.MonkeyPatch
+):
+    tokens = _capture_reset_emails(monkeypatch)
+
+    for _ in range(3):
+        response = api_client.post(api_routes.users_forgot_password, json={"email": unique_user_fn_scoped.email})
+        assert response.status_code == 200
+
+    assert len(tokens) == 1
+
+    new_password = random_string(15)
+    response = api_client.post(
+        api_routes.users_reset_password, json=_reset_payload(tokens[0], unique_user_fn_scoped.email, new_password)
+    )
+    assert response.status_code == 200
+    assert _can_login(api_client, unique_user_fn_scoped.email, new_password)
+
+
+def test_forgot_password_sends_new_email_after_cooldown(
+    api_client: TestClient, unique_user_fn_scoped: TestUser, monkeypatch: pytest.MonkeyPatch
+):
+    tokens = _capture_reset_emails(monkeypatch)
+
+    api_client.post(api_routes.users_forgot_password, json={"email": unique_user_fn_scoped.email})
+    _age_token(tokens[0], RESET_EMAIL_COOLDOWN + timedelta(seconds=1))
+    api_client.post(api_routes.users_forgot_password, json={"email": unique_user_fn_scoped.email})
+
+    assert len(tokens) == 2
+    assert tokens[0] != tokens[1]
