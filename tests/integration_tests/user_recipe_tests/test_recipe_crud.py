@@ -2605,7 +2605,7 @@ def test_get_cookbook_recipes_by_food_label(api_client: TestClient, unique_user:
         assert recipe.id not in fetched_recipe_ids
 
 
-def test_get_cookbook_recipes_includes_referenced_recipes(api_client: TestClient, unique_user: utils.TestUser):
+def test_get_cookbook_recipes_excludes_referenced_recipes(api_client: TestClient, unique_user: utils.TestUser):
     prefix = random_string(8)
     recipe_c = unique_user.repos.recipes.create(
         RecipeDraft(user_id=unique_user.user_id, group_id=unique_user.group_id, name=random_string())
@@ -2645,8 +2645,8 @@ def test_get_cookbook_recipes_includes_referenced_recipes(api_client: TestClient
 
     fetched_recipe_ids = {recipe.id for recipe in recipes}
     assert recipe_a.id in fetched_recipe_ids
-    assert recipe_b.id in fetched_recipe_ids
-    assert recipe_c.id in fetched_recipe_ids
+    assert recipe_b.id not in fetched_recipe_ids
+    assert recipe_c.id not in fetched_recipe_ids
     assert other_recipe.id not in fetched_recipe_ids
 
 
@@ -2674,7 +2674,7 @@ def _reference_ingredient(user: utils.TestUser, note: str, target: RecipeOut | N
     assert stored == target_id
 
 
-def test_get_cookbook_recipes_shared_and_circular_references_appear_once(
+def test_get_cookbook_recipes_excludes_shared_and_circular_references(
     api_client: TestClient, unique_user: utils.TestUser
 ):
     prefix = random_string(8)
@@ -2712,13 +2712,12 @@ def test_get_cookbook_recipes_shared_and_circular_references_appear_once(
     body = response.json()
 
     fetched_ids = [item["id"] for item in body["items"]]
-    for recipe in (recipe_a, recipe_b, recipe_c, recipe_d):
-        assert fetched_ids.count(str(recipe.id)) == 1
-    assert body["total"] == 4
+    assert fetched_ids == [str(recipe_a.id)]
+    assert body["total"] == 1
     assert str(unrelated.id) not in fetched_ids
 
 
-def test_get_cookbook_recipes_referenced_pagination(api_client: TestClient, unique_user: utils.TestUser):
+def test_get_cookbook_recipes_paginates_without_referenced_recipes(api_client: TestClient, unique_user: utils.TestUser):
     prefix = f"z{random_string(7)}"
     recipe_c = _create_recipe_referencing(unique_user, f"c{random_string()}")
     recipe_b = _create_recipe_referencing(unique_user, f"b{random_string()}", recipe_c)
@@ -2734,31 +2733,25 @@ def test_get_cookbook_recipes_referenced_pagination(api_client: TestClient, uniq
         )
     )
 
-    fetched_ids: list[str] = []
-    for page in (1, 2):
-        response = api_client.get(
-            api_routes.recipes,
-            params={
-                "cookbook": cookbook.slug,
-                "page": page,
-                "perPage": 2,
-                "orderBy": "name",
-                "orderDirection": "asc",
-            },
-            headers=unique_user.token,
-        )
-        assert response.status_code == 200
-        body = response.json()
-        assert body["total"] == 3
-        assert body["total_pages"] == 2
-        fetched_ids.extend(item["id"] for item in body["items"])
-
-    assert fetched_ids == [str(recipe_b.id), str(recipe_c.id), str(recipe_a.id)]
+    response = api_client.get(
+        api_routes.recipes,
+        params={
+            "cookbook": cookbook.slug,
+            "page": 1,
+            "perPage": 2,
+            "orderBy": "name",
+            "orderDirection": "asc",
+        },
+        headers=unique_user.token,
+    )
+    assert response.status_code == 200
+    body = response.json()
+    assert body["total"] == 1
+    assert body["total_pages"] == 1
+    assert [item["id"] for item in body["items"]] == [str(recipe_a.id)]
 
 
-def test_get_cookbook_recipes_request_filter_applies_to_referenced_set(
-    api_client: TestClient, unique_user: utils.TestUser
-):
+def test_get_cookbook_recipes_request_filter_excludes_references(api_client: TestClient, unique_user: utils.TestUser):
     prefix = random_string(8)
     recipe_c = _create_recipe_referencing(unique_user, random_string())
     recipe_b = _create_recipe_referencing(unique_user, random_string(), recipe_c)
@@ -2774,16 +2767,14 @@ def test_get_cookbook_recipes_request_filter_applies_to_referenced_set(
         )
     )
 
-    # Request filters apply to referenced recipes that do not match the cookbook filter.
     response = api_client.get(
         api_routes.recipes,
         params={"cookbook": cookbook.slug, "queryFilter": f'name = "{recipe_c.name}"'},
         headers=unique_user.token,
     )
     assert response.status_code == 200
-    assert [item["id"] for item in response.json()["items"]] == [str(recipe_c.id)]
+    assert response.json()["items"] == []
 
-    # Request filters only narrow the recipe set.
     response = api_client.get(
         api_routes.recipes,
         params={"cookbook": cookbook.slug, "queryFilter": f'name = "{unrelated.name}"'},

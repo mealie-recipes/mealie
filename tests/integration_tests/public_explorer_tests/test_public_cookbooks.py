@@ -287,8 +287,8 @@ def test_get_cookbook_recipes_public_hidden_intermediate_not_traversed(api_clien
     fetched_ids = [recipe["id"] for recipe in response.json()["items"]]
 
     # The result includes E because it matches the filter, but excludes C because B blocks the reference path.
-    assert len(fetched_ids) == 3
-    assert set(fetched_ids) == {str(recipe_a.id), str(recipe_d.id), str(recipe_e.id)}
+    assert len(fetched_ids) == 2
+    assert set(fetched_ids) == {str(recipe_a.id), str(recipe_e.id)}
 
 
 def test_get_cookbooks_private_household(api_client: TestClient, unique_user: TestUser, h2_user: TestUser):
