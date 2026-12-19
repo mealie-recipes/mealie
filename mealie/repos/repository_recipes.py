@@ -396,10 +396,10 @@ class RepositoryRecipes(RecipeSuggestionMixin, HouseholdRepositoryGeneric[Recipe
         if extra_filter is not None:
             q = q.filter(extra_filter)
 
-        # Checked before the cookbook's own filter is evaluated: only that one may use last_made without a user
+        # Validate last_made before the cookbook filter because only that filter can omit the user.
         self._validate_last_made_query(pagination_result)
 
-        # The cookbook's recipes come from the scoped query alone, not from search or the request's own filter
+        # Build the cookbook scope from the base query before request filters change it.
         cookbook_scope = q
         if not cookbook:
             category_ids = self._uuids_for_items(categories, Category)
@@ -456,13 +456,7 @@ class RepositoryRecipes(RecipeSuggestionMixin, HouseholdRepositoryGeneric[Recipe
         )
 
     def _cookbook_recipe_ids(self, scope: sa.Select, query_filter: str) -> sa.Select:
-        """
-        Ids of the recipes matching a cookbook's filter, plus every recipe they reference at any depth.
-
-        `scope` must hold only the group/household scoping. Traversal only follows references into recipes
-        inside `scope`, so a recipe reachable only through an inaccessible one is excluded. UNION (not UNION ALL)
-        stops the recursion on shared or circular references.
-        """
+        """Return the recipe IDs that a cookbook includes through its filter and recipe references."""
 
         try:
             members = QueryFilterBuilder(query_filter).filter_query(
