@@ -102,6 +102,34 @@ def test_get_cookbook_as_pdf_includes_referenced_recipes(api_client: TestClient,
     assert not _pdf_titles_match(response.content, not_in_book)
 
 
+def test_get_cookbook_as_pdf_includes_shared_referenced_recipe(api_client: TestClient, unique_user: TestUser) -> None:
+    prefix = random_string(8)
+    recipe_d = _create_recipe(unique_user, random_string())
+    recipe_b = _create_recipe(unique_user, random_string(), referenced_recipe=recipe_d)
+    recipe_c = _create_recipe(unique_user, random_string(), referenced_recipe=recipe_d)
+    recipe_a = unique_user.repos.recipes.create(
+        RecipeDraft(
+            user_id=unique_user.user_id,
+            group_id=unique_user.group_id,
+            household_id=unique_user.household_id,
+            name=f"{prefix}{random_string(6)}",
+            recipe_ingredient=[
+                RecipeIngredient(note="nested recipe", referenced_recipe=r) for r in (recipe_b, recipe_c)
+            ],
+        )
+    )
+    not_in_book = _create_recipe(unique_user, random_string()).name
+
+    cookbook = _create_cookbook(unique_user, prefix)
+
+    response = api_client.get(api_routes.households_cookbooks_item_id_pdf(cookbook.id), headers=unique_user.token)
+
+    assert response.status_code == 200
+    for recipe in (recipe_a, recipe_b, recipe_c, recipe_d):
+        assert _pdf_titles_match(response.content, recipe.name)
+    assert not _pdf_titles_match(response.content, not_in_book)
+
+
 def test_get_cookbook_as_pdf_other_group_not_found(
     api_client: TestClient, unique_user: TestUser, g2_user: TestUser
 ) -> None:
