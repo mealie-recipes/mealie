@@ -1,5 +1,5 @@
 import { describe, expect, test, vi } from "vitest";
-import { useQueryFilterBuilder } from "../use-query-filter-builder";
+import { type Field, getDefaultFieldValue, isAdvancedFilter, useQueryFilterBuilder } from "../use-query-filter-builder";
 import { Organizer } from "~/lib/api/types/non-generated";
 
 vi.mock("vue-i18n", async (importOriginal) => {
@@ -185,5 +185,140 @@ describe("null filters", () => {
     field.relationalOperatorValue = getRelOps(field.type).value[operator];
 
     expect(buildQueryFilterString([field], false)).toBe(expected);
+  });
+});
+
+describe("query filter JSON", () => {
+  const labelStore = (items: object[]) => ({
+    [Organizer.Label]: { store: { value: items }, actions: { refresh: vi.fn() } },
+  }) as unknown as Parameters<ReturnType<typeof useQueryFilterBuilder>["fieldsFromJSON"]>[2];
+
+  test("round-trips parts through fields", async () => {
+    const { fieldsFromJSON, fieldsToJSON } = useQueryFilterBuilder();
+    const queryFilter = {
+      parts: [
+        { attributeName: "recipe_ingredient.food.label_id", relationalOperator: "NOT IN" as const, value: [LABEL_ID], leftParenthesis: "(" },
+        { attributeName: "rating", logicalOperator: "OR" as const, relationalOperator: ">=" as const, value: "4", rightParenthesis: ")" },
+      ],
+    };
+
+    const fields = await fieldsFromJSON(queryFilter, [FOOD_LABEL_FIELD_DEF, RATING_FIELD_DEF], labelStore([]));
+
+    expect(fieldsToJSON(fields)).toEqual({
+      parts: [
+        { ...queryFilter.parts[0], logicalOperator: "AND", rightParenthesis: undefined },
+        { ...queryFilter.parts[1], leftParenthesis: undefined },
+      ],
+    });
+  });
+
+  test("looks up organizer names from the store", async () => {
+    const { fieldsFromJSON } = useQueryFilterBuilder();
+    const stores = labelStore([{ id: LABEL_ID, name: "Produce" }]);
+
+    const [field] = await fieldsFromJSON(
+      { parts: [{ attributeName: "recipe_ingredient.food.label_id", relationalOperator: "IN", value: [LABEL_ID, OTHER_LABEL_ID] }] },
+      [FOOD_LABEL_FIELD_DEF],
+      stores,
+    );
+
+    expect(field!.values).toEqual([LABEL_ID, OTHER_LABEL_ID]);
+    expect(field!.organizers).toEqual([{ id: LABEL_ID, name: "Produce" }]);
+  });
+
+  test("keeps organizer ids when there's no store for the type", async () => {
+    const { fieldsFromJSON } = useQueryFilterBuilder();
+
+    const [field] = await fieldsFromJSON(
+      { parts: [{ attributeName: "recipe_ingredient.food.label_id", relationalOperator: "IN", value: [LABEL_ID] }] },
+      [FOOD_LABEL_FIELD_DEF],
+      {},
+    );
+
+    expect(field!.values).toEqual([LABEL_ID]);
+    expect(field!.organizers).toEqual([]);
+  });
+
+  test.each([
+    [{ attributeName: "user_id", relationalOperator: "IN" as const, value: ["x"] }, "unknown attribute name"],
+    [{ attributeName: "rating", relationalOperator: "=" as const, value: "abc" }, "invalid number value"],
+  ])("rejects an invalid part", async (part, message) => {
+    const { fieldsFromJSON } = useQueryFilterBuilder();
+
+    await expect(fieldsFromJSON({ parts: [part] }, [FOOD_LABEL_FIELD_DEF, RATING_FIELD_DEF], {})).rejects.toThrow(message);
+  });
+});
+
+describe("parseQueryFilterString", () => {
+  test("reads back a string built from fields", async () => {
+    const { fieldsFromJSON, buildQueryFilterString, parseQueryFilterString } = useQueryFilterBuilder();
+    const queryFilter = {
+      parts: [
+        { attributeName: "recipe_ingredient.food.label_id", relationalOperator: "NOT IN" as const, value: [LABEL_ID, OTHER_LABEL_ID], leftParenthesis: "(" },
+        { attributeName: "rating", logicalOperator: "OR" as const, relationalOperator: ">=" as const, value: "4", rightParenthesis: ")" },
+        { attributeName: "total_time_seconds", logicalOperator: "AND" as const, relationalOperator: "IS NOT" as const, value: null },
+      ],
+    };
+    const fields = await fieldsFromJSON(queryFilter, [FOOD_LABEL_FIELD_DEF, RATING_FIELD_DEF, TOTAL_TIME_FIELD_DEF], {});
+
+    expect(parseQueryFilterString(buildQueryFilterString(fields, true))).toEqual(queryFilter);
+  });
+
+  test("accepts hand-written spacing and case", () => {
+    const { parseQueryFilterString } = useQueryFilterBuilder();
+    expect(parseQueryFilterString(`(tags.id contains all ["a", "b"]) and last_made <= "$NOW-30d"`)).toEqual({
+      parts: [
+        { attributeName: "tags.id", relationalOperator: "CONTAINS ALL", value: ["a", "b"], leftParenthesis: "(", rightParenthesis: ")" },
+        { attributeName: "last_made", logicalOperator: "AND", relationalOperator: "<=", value: "$NOW-30d" },
+      ],
+    });
+  });
+
+  test.each([
+    ["tags.id IN [\"a\"", "unclosed"],
+    ["tags.id ~ 4", "unknown operator"],
+    ["rating >= 4 rating", "expected AND or OR"],
+    ["rating >=", "missing value"],
+  ])("rejects %s", (filter, message) => {
+    const { parseQueryFilterString } = useQueryFilterBuilder();
+    expect(() => parseQueryFilterString(filter)).toThrow(message);
+  });
+});
+
+describe("getDefaultFieldValue", () => {
+  test("starts date filters on today as a local YYYY-MM-DD string", () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(2026, 0, 5, 23, 30));
+
+    expect(getDefaultFieldValue("date")).toBe("2026-01-05");
+
+    vi.useRealTimers();
+  });
+
+  test.each([
+    ["relativeDate", "$NOW-30d"],
+    ["duration", 1800],
+    ["number", undefined],
+    [Organizer.Tag, undefined],
+  ] as const)("starts %s filters at %s", (type, expected) => {
+    expect(getDefaultFieldValue(type)).toBe(expected);
+  });
+});
+
+describe("isAdvancedFilter", () => {
+  function field(name: string, extra: object = {}) {
+    return { name, label: name, type: "number", value: 1, values: [], organizers: [], ...extra } as unknown as Field;
+  }
+
+  test("shows AND rules for different fields as chips", () => {
+    expect(isAdvancedFilter([field("rating"), field("total_time_seconds", { logicalOperator: { value: "AND" } })])).toBe(false);
+  });
+
+  test.each([
+    ["an OR", [field("rating"), field("total_time_seconds", { logicalOperator: { value: "OR" } })]],
+    ["grouping", [field("rating", { leftParenthesis: "(" }), field("total_time_seconds", { rightParenthesis: ")" })]],
+    ["the same field twice", [field("rating"), field("rating")]],
+  ])("needs the builder for %s", (_, fields) => {
+    expect(isAdvancedFilter(fields)).toBe(true);
   });
 });

@@ -48,10 +48,16 @@
         "abbreviation": "ml"
     },
     "centiliter": {
-        "name": "Centiliter",
-        "plural_name": "Centiliter",
+        "name": "Zentiliter",
+        "plural_name": "Zentiliter",
         "description": "",
         "abbreviation": "cl"
+    },
+    "deciliter": {
+        "name": "Deziliter",
+        "plural_name": "Deziliter",
+        "description": "",
+        "abbreviation": "dl"
     },
     "liter": {
         "name": "Liter",
@@ -147,6 +153,30 @@
     "sprig": {
         "name": "Zweig",
         "plural_name": "Zweige",
+        "description": "",
+        "abbreviation": ""
+    },
+    "slice": {
+        "name": "Scheibe",
+        "plural_name": "Scheiben",
+        "description": "",
+        "abbreviation": ""
+    },
+    "stalk": {
+        "name": "Stange",
+        "plural_name": "Stangen",
+        "description": "",
+        "abbreviation": ""
+    },
+    "sheet": {
+        "name": "Blatt",
+        "plural_name": "Blätter",
+        "description": "",
+        "abbreviation": ""
+    },
+    "drop": {
+        "name": "Tropfen",
+        "plural_name": "Tropfen",
         "description": "",
         "abbreviation": ""
     }

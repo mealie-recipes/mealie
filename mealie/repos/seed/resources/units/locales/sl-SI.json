@@ -53,6 +53,12 @@
         "description": "",
         "abbreviation": "cl"
     },
+    "deciliter": {
+        "name": "deciliter",
+        "plural_name": "decilitrov",
+        "description": "",
+        "abbreviation": "dl"
+    },
     "liter": {
         "name": "liter",
         "plural_name": "litrov",
@@ -147,6 +153,30 @@
     "sprig": {
         "name": "vejica",
         "plural_name": "vejice",
+        "description": "",
+        "abbreviation": ""
+    },
+    "slice": {
+        "name": "rezina",
+        "plural_name": "rezin",
+        "description": "",
+        "abbreviation": ""
+    },
+    "stalk": {
+        "name": "steblo",
+        "plural_name": "stebel",
+        "description": "",
+        "abbreviation": ""
+    },
+    "sheet": {
+        "name": "list",
+        "plural_name": "listov",
+        "description": "",
+        "abbreviation": ""
+    },
+    "drop": {
+        "name": "kaplijica",
+        "plural_name": "kapljic",
         "description": "",
         "abbreviation": ""
     }

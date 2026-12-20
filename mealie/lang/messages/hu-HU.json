@@ -38,6 +38,8 @@
         "import-errors": {
             "ai-not-enabled": "Az AI szolgáltatások nem engedélyezettek",
             "ai-request-failed": "The AI provider was unable to complete the request. Please try again",
+            "document-too-many-images": "{filename} has too many images to process (more than {max_images}).",
+            "document-unreadable": "Couldn't read {filename}. It may be empty, damaged or password protected, or contain no text.",
             "image-provider-not-enabled": "Az AI képszolgáltatások nem engedélyezettek",
             "invalid-mealie-export": "Úgy tűnik, ez egy a Mealie-ből exportált recept, de nem sikerült importálni",
             "no-recipe-found": "A megadott forrásban nem található recept",

@@ -1,3 +1,4 @@
+import { toValue, type MaybeRefOrGetter } from "vue";
 import { alert } from "~/composables/use-toast";
 import type { NoUndefinedField } from "~/lib/api/types/non-generated";
 import type { IngredientFoodOut, IngredientUnitOut, ParsedIngredient, RecipeIngredient } from "~/lib/api/types/recipe";
@@ -15,7 +16,7 @@ export const enum ParseStep {
 }
 
 export function useParseIngredientsDialog(
-  ingredients: RecipeIngredient[],
+  ingredientsSource: MaybeRefOrGetter<RecipeIngredient[]>,
   onSave: (ingredients: NoUndefinedField<RecipeIngredient>[]) => void,
 ) {
   const { ingredientToParserString } = useIngredientTextParser();
@@ -221,6 +222,8 @@ export function useParseIngredientsDialog(
 
     resetParserState();
 
+    // Read the ingredients now rather than at setup: the parent may have replaced the array
+    const ingredients = toValue(ingredientsSource);
     if (!ingredients || ingredients.length === 0) {
       nextStep();
       return;
@@ -267,9 +270,9 @@ export function useParseIngredientsDialog(
     }
   }
 
-  /** Cache of lowercased created units to avoid duplicate creations */
+  /** Cache of lowercased created or aliased units to avoid duplicate creations */
   const createdUnits = new Map<string, IngredientUnitOut>();
-  /** Cache of lowercased created foods to avoid duplicate creations */
+  /** Cache of lowercased created or aliased foods to avoid duplicate creations */
   const createdFoods = new Map<string, IngredientFoodOut>();
 
   async function createMissingUnit() {
@@ -359,6 +362,7 @@ export function useParseIngredientsDialog(
       }
 
       currentIng.value!.ingredient.unit = updated;
+      createdUnits.set(currentMissingUnit.value.toLowerCase(), updated);
       currentMissingUnit.value = "";
     }
     finally {
@@ -389,6 +393,7 @@ export function useParseIngredientsDialog(
       }
 
       currentIng.value!.ingredient.food = updated;
+      createdFoods.set(currentMissingFood.value.toLowerCase(), updated);
       currentMissingFood.value = "";
     }
     finally {

@@ -73,11 +73,14 @@ class NextcloudMigrator(BaseMigrator):
             potential_recipe_dirs = glob_walker(base_dir, glob_str="**/[!.]*.json", return_parent=True)
             nextcloud_dirs = {y.slug: y for x in potential_recipe_dirs if (y := NextcloudDir.from_dir(x))}
 
+            # kept in step with `all_recipes`, so each result can be paired with its source directory
+            imported_dirs: list[NextcloudDir] = []
             all_recipes = []
             for _, nc_dir in nextcloud_dirs.items():
                 try:
                     recipe = self.clean_recipe_dictionary(nc_dir.recipe)
                     all_recipes.append(recipe)
+                    imported_dirs.append(nc_dir)
                 except Exception as e:
                     self.logger.exception(e)
                     self.report_entries.append(
@@ -91,8 +94,7 @@ class NextcloudMigrator(BaseMigrator):
 
             all_statuses = self.import_recipes_to_database(all_recipes)
 
-            for slug, recipe_id, status in all_statuses:
-                if status and recipe_id:
-                    nc_dir = nextcloud_dirs[slug]
-                    if nc_dir.image:
-                        self.import_image(slug, nc_dir.image, recipe_id, extraction_root=base_dir)
+            # the saved slug differs from the source's when a recipe with the same name already exists
+            for (slug, recipe_id, status), nc_dir in zip(all_statuses, imported_dirs, strict=True):
+                if status and recipe_id and nc_dir.image:
+                    self.import_image(slug, nc_dir.image, recipe_id, extraction_root=base_dir)

@@ -140,7 +140,9 @@ class ShoppingListItemController(BaseCrudController):
 
     @item_router.put("/{item_id}", response_model=ShoppingListItemsCollectionOut)
     def update_one(self, item_id: UUID4, data: ShoppingListItemUpdate):
-        return self.update_many([data.cast(ShoppingListItemUpdateBulk, id=item_id)])
+        # exclude_unset keeps an omitted field distinct from an empty one
+        item = ShoppingListItemUpdateBulk.model_validate({**data.model_dump(exclude_unset=True), "id": item_id})
+        return self.update_many([item])
 
     @item_router.delete("", response_model=SuccessResponse)
     def delete_many(self, ids: list[UUID4] = Query(None)):

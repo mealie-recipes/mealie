@@ -14,7 +14,7 @@ Mealie offers several ways to create recipes:
 Mealie's [AI integration](./installation/ai-providers.md) adds an **Import with AI** page, which creates a recipe out of just about anything:
 
 - **A URL:** Mealie reads the page, or, for a video URL (e.g., YouTube or Instagram), transcribes the audio.
-- **Images:** Upload photos of a written or typed recipe and Mealie will read them.
+- **Images:** Upload photos of a written or typed recipe and Mealie will read them. You can also paste a screenshot straight from your clipboard.
 - **Text:** Paste a recipe as plain text, HTML, or JSON.
 
 Everything you provide is read and combined into a single recipe, so you can pair a link or photos with a few notes of your own to name the recipe or correct a detail.
@@ -81,6 +81,10 @@ Mealie also has the concept of cookbooks. These can be created inside of a group
 ## Meal Planning
 
 Mealie uses a calendar like view to help you plan your meals. It shows you the previous day and the next 6 days by default. You can toggle through the calendar by clicking the arrows on the top of the page. In editor mode, you can use the random recipe buttons or manually add an entry.
+
+In edit mode, drag entries to reorder them within a day or move them to another day. Your order is saved and also shown in the planner's view mode. Newly added entries are placed after the last entry of the same meal type, without rearranging existing entries.
+
+Integrations can also [reorder meal plan entries through the API](api-usage.md#meal-plan-ordering).
 
 !!! tip
     You can also add a "Note" type entry to your meal plan when you want to include something that might not have a specific recipes. This is great for leftovers, or for ordering out.

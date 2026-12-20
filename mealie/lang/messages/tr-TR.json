@@ -26,18 +26,20 @@
         },
         "and-amount": "ve {amount}",
         "pdf": {
-            "cookbook": "Cookbook",
-            "contents": "Contents",
-            "ingredients": "Ingredients",
-            "instructions": "Instructions",
-            "notes": "Notes",
-            "prep-time": "Prep",
-            "cook-time": "Cook",
-            "total-time": "Total"
+            "cookbook": "Yemek Kitabı",
+            "contents": "İçerikler",
+            "ingredients": "Malzemeler",
+            "instructions": "Talimatlar",
+            "notes": "Notlar",
+            "prep-time": "Hazırlanma",
+            "cook-time": "Pişirme",
+            "total-time": "Toplam"
         },
         "import-errors": {
             "ai-not-enabled": "YZ hizmetleri etkin değil",
             "ai-request-failed": "YZ sağlayıcısı isteği tamamlayamadı. Lütfen tekrar deneyin",
+            "document-too-many-images": "{filename} has too many images to process (more than {max_images}).",
+            "document-unreadable": "Couldn't read {filename}. It may be empty, damaged or password protected, or contain no text.",
             "image-provider-not-enabled": "YZ görsel hizmetleri etkin değil",
             "invalid-mealie-export": "This looks like a recipe exported from Mealie, but it could not be imported",
             "no-recipe-found": "Sağlanan kaynakta tarif bulunamadı",

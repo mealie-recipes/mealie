@@ -1045,6 +1045,27 @@ def test_pagination_order_recipes_by_total_time_nulls_last(
     assert [item["totalTimeSeconds"] for item in items[len(with_time) :]] == [None, None]
 
 
+@pytest.mark.parametrize("use_search", [False, True])
+def test_pagination_tied_rows_appear_once(unique_user_fn_scoped: TestUser, use_search: bool):
+    repo = unique_user_fn_scoped.repos.ingredient_units
+    group_id = unique_user_fn_scoped.group_id
+    name = random_string()
+    units = repo.create_many(
+        [IngredientUnitSave(name=f"{name} {i:03}", group_id=group_id, fraction=True) for i in range(150)]
+    )
+
+    # The search gives each unit the same rank, and the other case gives each unit the same sort value
+    search = name if use_search else None
+    order_by = None if use_search else "fraction"
+
+    paged_ids: list[UUID4] = []
+    for page in range(1, 6):
+        result = repo.page_all(PaginationQuery(page=page, per_page=32, order_by=order_by), search=search)
+        paged_ids.extend(unit.id for unit in result.items)
+
+    assert paged_ids == sorted(unit.id for unit in units)
+
+
 def test_pagination_shopping_list_items_with_labels(unique_user: TestUser):
     database = unique_user.repos
 
