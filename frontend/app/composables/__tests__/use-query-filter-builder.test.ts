@@ -322,3 +322,22 @@ describe("isAdvancedFilter", () => {
     expect(isAdvancedFilter(fields)).toBe(true);
   });
 });
+
+describe("recipe calorie range", () => {
+  const calorie = { name: "nutrition.calories_kcal", label: "Calories", type: "number" as const };
+
+  test.each([
+    "nutrition.calories_kcal >= 300 AND nutrition.calories_kcal <= 500",
+    "nutrition.calories_kcal >= 0 AND nutrition.calories_kcal <= 325.8",
+    "nutrition.calories_kcal <= 100",
+    "nutrition.calories_kcal >= 500 AND rating >= 4",
+  ])("retains %s", async (query) => {
+    const builder = useQueryFilterBuilder();
+    const defs = [calorie, RATING_FIELD_DEF];
+    const fields = await builder.fieldsFromJSON(builder.parseQueryFilterString(query), defs, {});
+    expect(builder.buildAppliedQueryFilterString(fields)).toBe(query);
+    const restored = await builder.fieldsFromJSON(builder.fieldsToJSON(fields), defs, {});
+    expect(builder.buildAppliedQueryFilterString(restored)).toBe(query);
+    expect(builder.buildAppliedQueryFilterString([])).toBe("");
+  });
+});
