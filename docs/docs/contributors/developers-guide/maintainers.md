@@ -60,7 +60,7 @@ Because we've built all our publishing efforts on GitHub Actions we rely primari
 
 Mealie tries to adhere to a strict [Semver](https://semver.org/) policy. This means that we try to keep our releases as stable as possible, and only introduce breaking changes when absolutely necessary. As such we try to keep our releases as follows:
 
-- **Major** releases are reserved for breaking changes, and are not expected to be frequent. Ideally, we will remain at v1.x.x for the forseeable future.
+- **Major** releases are reserved for breaking changes, and are not expected to be frequent. Ideally, we will remain at v1.x.x for the foreseeable future.
 - **Minor** releases are reserved for new features, and are expected to be frequent.
 - **Patch** releases are reserved for bug fixes, and are expected to be frequent.
 
