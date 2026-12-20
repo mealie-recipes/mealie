@@ -361,6 +361,95 @@ def test_shopping_lists_add_nested_recipe_ingredients(
     assert refs[0]["recipeQuantity"] == 1
 
 
+def test_shopping_lists_remove_nested_recipe_ingredients(
+    api_client: TestClient,
+    unique_user: TestUser,
+    shopping_lists: list[ShoppingListOut],
+):
+    """Test that removing a recipe also removes the items of the recipes it uses as ingredients (a -> b -> c)."""
+    shopping_list = random.choice(shopping_lists)
+    database = unique_user.repos
+
+    food_c = database.ingredient_foods.create(IngredientFoodSave(name=random_string(10), group_id=unique_user.group_id))
+    food_b = database.ingredient_foods.create(IngredientFoodSave(name=random_string(10), group_id=unique_user.group_id))
+    food_a = database.ingredient_foods.create(IngredientFoodSave(name=random_string(10), group_id=unique_user.group_id))
+
+    note_c = f"ingredient from recipe c - {food_c.name}"
+    note_b = f"ingredient from recipe b - {food_b.name}"
+    note_a = f"ingredient from recipe a - {food_a.name}"
+
+    recipe_c: RecipeOut = database.recipes.create(
+        RecipeDraft(
+            name=random_string(10),
+            user_id=unique_user.user_id,
+            group_id=unique_user.group_id,
+            recipe_ingredient=[RecipeIngredient(note=note_c, food=food_c, quantity=1)],
+        )
+    )
+    recipe_b: RecipeOut = database.recipes.create(
+        RecipeDraft(
+            name=random_string(10),
+            user_id=unique_user.user_id,
+            group_id=unique_user.group_id,
+            recipe_ingredient=[
+                RecipeIngredient(note=note_b, food=food_b, quantity=2),
+                RecipeIngredient(note="nested recipe c", referenced_recipe=recipe_c, quantity=2),
+            ],
+        )
+    )
+    recipe_a: RecipeOut = database.recipes.create(
+        RecipeDraft(
+            name=random_string(10),
+            user_id=unique_user.user_id,
+            group_id=unique_user.group_id,
+            recipe_ingredient=[
+                RecipeIngredient(note=note_a, food=food_a, quantity=3),
+                RecipeIngredient(note="nested recipe b", referenced_recipe=recipe_b, quantity=1),
+            ],
+        )
+    )
+
+    response = api_client.post(
+        api_routes.households_shopping_lists_item_id_recipe(shopping_list.id),
+        json=utils.jsonify(
+            [ShoppingListAddRecipeParamsBulk(recipe_id=recipe_a.id, recipe_increment_quantity=2).model_dump()]
+        ),
+        headers=unique_user.token,
+    )
+    utils.assert_deserialize(response, 200)
+
+    def get_list() -> dict:
+        response = api_client.get(
+            api_routes.households_shopping_lists_item_id(shopping_list.id),
+            headers=unique_user.token,
+        )
+        return utils.assert_deserialize(response, 200)
+
+    quantities = {item["note"]: item["quantity"] for item in get_list()["listItems"]}
+    assert quantities == {note_a: 6, note_b: 4, note_c: 4}
+
+    # removing one instance leaves the other one on the list, at half the quantity
+    response = api_client.post(
+        api_routes.households_shopping_lists_item_id_recipe_recipe_id_delete(shopping_list.id, recipe_a.id),
+        headers=unique_user.token,
+    )
+    utils.assert_deserialize(response, 200)
+
+    quantities = {item["note"]: item["quantity"] for item in get_list()["listItems"]}
+    assert quantities == {note_a: 3, note_b: 2, note_c: 2}
+
+    # removing the last instance removes every item the recipe added
+    response = api_client.post(
+        api_routes.households_shopping_lists_item_id_recipe_recipe_id_delete(shopping_list.id, recipe_a.id),
+        headers=unique_user.token,
+    )
+    utils.assert_deserialize(response, 200)
+
+    shopping_list_json = get_list()
+    assert shopping_list_json["listItems"] == []
+    assert shopping_list_json["recipeReferences"] == []
+
+
 @pytest.mark.parametrize("is_private_household", [True, False])
 @pytest.mark.parametrize("household_lock_recipe_edits", [True, False])
 def test_shopping_lists_add_cross_household_recipe(
