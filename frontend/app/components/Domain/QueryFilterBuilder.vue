@@ -253,7 +253,9 @@ function setField(index: number, fieldLabel: string) {
     return;
   }
 
-  const resetValue = (fieldDef.type !== fields.value[index]!.type) || (fieldDef.fieldChoices !== fields.value[index]!.fieldChoices);
+  const previous = fields.value[index]!;
+  const resetValue = fieldDef.type !== previous.type || fieldDef.fieldChoices !== previous.fieldChoices
+    || (fieldDef.type === "number" && fieldDef.name !== previous.name);
   const updatedField = { ...fields.value[index], ...fieldDef };
 
   // we have to set this explicitly since it might be undefined

@@ -87,6 +87,10 @@ interface RecipeExplorerSearchState {
 // Memo storage for singleton instances
 const memo: Record<string, RecipeExplorerSearchState> = {};
 
+export function recipeSearchFields(base: FieldDefinition[], label: string): FieldDefinition[] {
+  return [...base, { name: "nutrition.calories_kcal", label, type: "number" }];
+}
+
 function createRecipeExplorerSearchState(): RecipeExplorerSearchState {
   const router = useRouter();
   const route = useRoute();
@@ -96,7 +100,8 @@ function createRecipeExplorerSearchState(): RecipeExplorerSearchState {
   const sortPreferences = useUserSortPreferences();
   const { buildAppliedQueryFilterString, buildQueryFilterString, fieldsFromJSON, getFieldFromFieldDef, isOrganizerType, parseQueryFilterString } = useQueryFilterBuilder();
 
-  const fieldDefs = useRecipeFilterFields();
+  const i18n = useI18n();
+  const fieldDefs = recipeSearchFields(useRecipeFilterFields(), i18n.t("recipe.calories"));
   const stores = useOrganizerStores(fieldDefs.map(fieldDef => fieldDef.type).filter(isOrganizerType));
 
   const queryDefaults = {
