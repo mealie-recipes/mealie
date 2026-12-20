@@ -118,6 +118,11 @@ class QueryFilterBuilderComponent:
             if v is None:
                 continue
 
+            if self.attribute_name == "nutrition.calories_kcal" and isinstance(model_attr_type, sqltypes.Float):
+                if not isinstance(v, str) or not re.fullmatch(r"[0-9]{1,9}([.][0-9]{1,6})?", v):
+                    raise ValueError("Invalid calorie value")
+                sanitized_values[i] = float(v)
+
             if isinstance(model_attr_type, sqltypes.String):
                 sanitized_values[i] = v.lower()
 
