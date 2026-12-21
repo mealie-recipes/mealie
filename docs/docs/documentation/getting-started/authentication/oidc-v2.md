@@ -83,6 +83,8 @@ There are two (optional) [environment variables](../installation/backend-config.
 
 `OIDC_ADMIN_GROUP`: Users that are in this group (within your IdP) will be made an **admin** in Mealie. Users in this group do not need to be in the `OIDC_USER_GROUP`
 
+On a fresh install with `OIDC_ADMIN_GROUP` set and OIDC signup enabled, Mealie does not create the default admin account. The first user who logs in through the admin group becomes the admin.
+
 ### Profile images
 
 If your IdP returns a `picture` claim, Mealie downloads that image on login and uses it as the user's avatar.

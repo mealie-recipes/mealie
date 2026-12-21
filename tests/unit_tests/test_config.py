@@ -483,6 +483,39 @@ def test_oidc_native_settings(
     assert app_settings.OIDC_READY is oidc_ready
 
 
+oidc_provides_admin_cases = [
+    pytest.param({**VALID_OIDC_ENV, "OIDC_ADMIN_GROUP": "admins"}, True, id="admin group and signup"),
+    pytest.param(
+        {**VALID_OIDC_ENV, "OIDC_ADMIN_GROUP": "admins", "OIDC_SIGNUP_ENABLED": "false"},
+        False,
+        id="signup disabled creates no admin",
+    ),
+    pytest.param(VALID_OIDC_ENV, False, id="no admin group"),
+    pytest.param({"OIDC_ADMIN_GROUP": "admins"}, False, id="oidc not ready"),
+]
+
+
+@pytest.mark.parametrize(("env", "expected"), oidc_provides_admin_cases)
+def test_oidc_provides_admin(env: dict[str, str], expected: bool, monkeypatch: pytest.MonkeyPatch):
+    for name in (
+        "OIDC_AUTH_ENABLED",
+        "OIDC_CLIENT_ID",
+        "OIDC_CLIENT_SECRET",
+        "OIDC_CONFIGURATION_URL",
+        "OIDC_ADMIN_GROUP",
+        "OIDC_SIGNUP_ENABLED",
+    ):
+        monkeypatch.delenv(name, raising=False)
+    for name, value in env.items():
+        monkeypatch.setenv(name, value)
+
+    get_app_settings.cache_clear()
+    try:
+        assert get_app_settings().OIDC_PROVIDES_ADMIN is expected
+    finally:
+        get_app_settings.cache_clear()
+
+
 def test_sensitive_settings_mask(monkeypatch: pytest.MonkeyPatch):
     sensitive_settings = [
         "LDAP_QUERY_PASSWORD",

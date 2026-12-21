@@ -495,6 +495,15 @@ class AppSettings(AppLoggingSettings):
         """Validates OIDC settings are all set"""
         return self.OIDC_FEATURE.enabled
 
+    @property
+    def OIDC_PROVIDES_ADMIN(self) -> bool:
+        """True when an OIDC login can create the first admin user.
+
+        Requires a ready OIDC setup, an admin group, and signup: with signup
+        disabled a new OIDC user is never created, so no admin would exist.
+        """
+        return self.OIDC_READY and bool(self.OIDC_ADMIN_GROUP) and self.OIDC_SIGNUP_ENABLED
+
     # ===============================================
     # Reverse Proxy Auth Configuration
     REVERSE_PROXY_AUTH_ENABLED: bool = False
