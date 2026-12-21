@@ -8,7 +8,8 @@ from io import BytesIO
 from pathlib import Path
 
 from fpdf import FPDF
-from fpdf.enums import Align, MethodReturnValue, XPos, YPos
+from fpdf.enums import Align, MethodReturnValue, WrapMode, XPos, YPos
+from fpdf.text_region import Paragraph
 from PIL import Image, ImageOps, UnidentifiedImageError
 
 from mealie.lang.providers import Translator
@@ -17,6 +18,17 @@ from mealie.schema.cookbook.cookbook import CookBookOut
 from mealie.schema.recipe import RecipeOut
 from mealie.schema.recipe.recipe_image_types import RecipeImageTypes
 from mealie.schema.response.pagination import OrderDirection, PaginationQuery
+from mealie.services.recipe.pdf_markdown import (
+    BlockquoteBlock,
+    CodeBlock,
+    HeadingBlock,
+    HorizontalRuleBlock,
+    InlineSpan,
+    ListItemBlock,
+    ParagraphBlock,
+    parse_inline_markdown,
+    parse_markdown_blocks,
+)
 from mealie.services.scraper.cleaner import pretty_print_timedelta
 
 FONT_DIR = Path(__file__).parents[2] / "assets" / "fonts"
@@ -74,9 +86,9 @@ class _RecipePdf(FPDF):
 
 class RecipePdfRenderer:
     """
-    Draws recipes straight to PDF with fpdf2. Recipe text is only ever written as plain text, so
-    nothing in a recipe is parsed as markup, and images are only read from the recipe's own
-    image directory.
+    Draws recipes straight to PDF with fpdf2. Markdown text is parsed into styled text runs
+    without evaluating HTML layout or fetching external images; recipe images are only read
+    from the recipe's own image directory.
     """
 
     def __init__(self, translator: Translator, include_images: bool = True) -> None:
@@ -154,9 +166,16 @@ class RecipePdfRenderer:
         self._rule(width=24, color=ACCENT, thickness=0.8)
         if description:
             pdf.ln(7)
-            pdf.set_font(SERIF, "I", 13)
-            pdf.set_text_color(*MUTED)
-            pdf.multi_cell(pdf.epw * 0.8, 6.5, description, align=Align.L, new_x=XPos.LMARGIN, new_y=YPos.NEXT)
+            self._render_markdown(
+                description,
+                x=pdf.l_margin,
+                width=pdf.epw * 0.8,
+                line_height=6.5,
+                family=SERIF,
+                style="I",
+                size=13,
+                color=MUTED,
+            )
             pdf.set_text_color(*INK)
 
     def _toc_rows_per_page(self) -> tuple[int, int]:
@@ -253,9 +272,16 @@ class RecipePdfRenderer:
             self._image(recipe)
 
         if recipe.description:
-            pdf.set_font(SERIF, "I", 11)
-            pdf.set_text_color(*MUTED)
-            pdf.multi_cell(0, 5.8, recipe.description, align=Align.L, new_x=XPos.LMARGIN, new_y=YPos.NEXT)
+            self._render_markdown(
+                recipe.description,
+                x=pdf.l_margin,
+                width=pdf.epw,
+                line_height=5.8,
+                family=SERIF,
+                style="I",
+                size=11,
+                color=MUTED,
+            )
             pdf.set_text_color(*INK)
             pdf.ln(6)
 
@@ -275,9 +301,17 @@ class RecipePdfRenderer:
                 if note.title:
                     pdf.set_font(SANS, "B", 9.5)
                     pdf.multi_cell(0, 5.2, note.title, align=Align.L, new_x=XPos.LMARGIN, new_y=YPos.NEXT)
-                pdf.set_font(SANS, size=9.5)
-                pdf.set_text_color(*MUTED)
-                pdf.multi_cell(0, 5.2, note.text, align=Align.L, new_x=XPos.LMARGIN, new_y=YPos.NEXT)
+                if note.text:
+                    self._render_markdown(
+                        note.text,
+                        x=pdf.l_margin,
+                        width=pdf.epw,
+                        line_height=5.2,
+                        family=SANS,
+                        style="",
+                        size=9.5,
+                        color=MUTED,
+                    )
                 pdf.set_text_color(*INK)
                 pdf.ln(2.5)
 
@@ -387,11 +421,10 @@ class RecipePdfRenderer:
             pdf.set_font(SANS, "B", 9.5)
             lines = pdf.multi_cell(width, INGREDIENT_LINE_MM, text, dry_run=True, output=MethodReturnValue.LINES)
             return (0 if first else INGREDIENT_TITLE_GAP_MM) + len(lines) * INGREDIENT_LINE_MM + INGREDIENT_GAP_MM
-        pdf.set_font(SANS, size=9.5)
-        lines = pdf.multi_cell(
-            width - BULLET_INDENT_MM, INGREDIENT_LINE_MM, text, dry_run=True, output=MethodReturnValue.LINES
+        line_count = self._measure_inline_lines(
+            text, width=width - BULLET_INDENT_MM, line_height=INGREDIENT_LINE_MM, family=SANS, style="", size=9.5
         )
-        return len(lines) * INGREDIENT_LINE_MM + INGREDIENT_GAP_MM
+        return line_count * INGREDIENT_LINE_MM + INGREDIENT_GAP_MM
 
     def _ingredient_column(self, rows: list[tuple[bool, str]], x: float, width: float) -> None:
         pdf = self.pdf
@@ -408,14 +441,17 @@ class RecipePdfRenderer:
                 pdf.set_x(x)
                 pdf.cell(BULLET_INDENT_MM, INGREDIENT_LINE_MM, "•")
                 pdf.set_text_color(*INK)
-                pdf.multi_cell(
-                    width - BULLET_INDENT_MM,
-                    INGREDIENT_LINE_MM,
+                if not self._render_inline_markdown(
                     text,
-                    align=Align.L,
-                    new_x=XPos.LMARGIN,
-                    new_y=YPos.NEXT,
-                )
+                    x=x + BULLET_INDENT_MM,
+                    width=width - BULLET_INDENT_MM,
+                    line_height=INGREDIENT_LINE_MM,
+                    family=SANS,
+                    style="",
+                    size=9.5,
+                    color=INK,
+                ):
+                    pdf.ln(INGREDIENT_LINE_MM)
             pdf.ln(INGREDIENT_GAP_MM)
 
     def _instructions(self, recipe: RecipeOut) -> None:
@@ -445,24 +481,300 @@ class RecipePdfRenderer:
 
             pdf.set_xy(text_x, top)
             if step.summary:
-                pdf.set_font(SANS, "B", 10)
-                pdf.multi_cell(text_width, 5.4, step.summary, align=Align.L, new_x=XPos.LMARGIN, new_y=YPos.NEXT)
+                self._render_inline_markdown(
+                    step.summary,
+                    x=text_x,
+                    width=text_width,
+                    line_height=5.4,
+                    family=SANS,
+                    style="B",
+                    size=10,
+                    color=INK,
+                )
                 pdf.set_x(text_x)
-            pdf.set_font(SANS, size=10)
-            pdf.multi_cell(
-                text_width,
-                5.4,
-                self._strip_step_number(step.text, number),
-                align=Align.L,
-                new_x=XPos.LMARGIN,
-                new_y=YPos.NEXT,
-            )
+            step_text = self._strip_step_number(step.text, number)
+            if not self._render_markdown(
+                step_text,
+                x=text_x,
+                width=text_width,
+                line_height=5.4,
+                family=SANS,
+                style="",
+                size=10,
+                color=INK,
+            ):
+                pdf.ln(5.4)
             pdf.ln(3.5)
 
     @staticmethod
     def _strip_step_number(text: str, number: int) -> str:
         # Scraped steps often carry their own "3." prefix, which would print next to our number.
         return re.sub(rf"^\s*{number}[.)]\s+", "", text, count=1)
+
+    # ==============================================================================================
+    # Markdown rendering
+
+    def _resolve_font_style(self, family: str, bold: bool, italic: bool, base_style: str = "") -> str:
+        desired = ("B" if bold else "") + ("I" if italic else "")
+        family_key = family.lower()
+        if family_key + desired in self.pdf.fonts:
+            return desired
+        if desired == "BI":
+            # Prefer the style contrasting with base_style when Bold+Italic is not registered.
+            fallback = "I" if "B" in base_style else "B"
+            if family_key + fallback in self.pdf.fonts:
+                return fallback
+        if desired == "" and family_key + base_style in self.pdf.fonts:
+            return base_style
+        for candidate in ("", "I", "B"):
+            if family_key + candidate in self.pdf.fonts:
+                return candidate
+        return desired
+
+    def _write_inline_spans(
+        self,
+        paragraph: Paragraph,
+        spans: list[InlineSpan],
+        *,
+        family: str,
+        base_style: str,
+        size: float,
+    ) -> bool:
+        pdf = self.pdf
+        wrote = False
+        base_bold = "B" in base_style
+        base_italic = "I" in base_style
+        for span in spans:
+            if not span.text:
+                continue
+            style = self._resolve_font_style(
+                family,
+                bold=base_bold or span.bold,
+                italic=base_italic or span.italic,
+                base_style=base_style,
+            )
+            pdf.set_font(family, style, size)
+            pdf.strikethrough = span.strikethrough
+            pdf.underline = span.underline
+            paragraph.write(span.text, link=span.link)
+            wrote = True
+        return wrote
+
+    def _measure_inline_lines(
+        self, text: str, *, width: float, line_height: float, family: str, style: str, size: float
+    ) -> int:
+        spans = parse_inline_markdown(text)
+        if not spans:
+            return 1
+        pdf = self.pdf
+        pdf.set_font(family, style, size)
+        cols = pdf.text_columns(
+            l_margin=pdf.l_margin,
+            r_margin=pdf.w - pdf.l_margin - width,
+            text_align=Align.L,
+            line_height=line_height / pdf.font_size,
+            wrapmode=WrapMode.WORD,
+            skip_leading_spaces=True,
+        )
+        paragraph = cols.paragraph()
+        wrote = self._write_inline_spans(paragraph, spans, family=family, base_style=style, size=size)
+        pdf.strikethrough = False
+        pdf.underline = False
+        pdf.set_font(family, style, size)
+        if not wrote:
+            return 1
+        return max(1, len(paragraph.build_lines(False)))
+
+    def _render_inline_markdown(
+        self,
+        text: str,
+        *,
+        x: float,
+        width: float,
+        line_height: float,
+        family: str,
+        style: str,
+        size: float,
+        color: tuple[int, int, int],
+    ) -> bool:
+        spans = parse_inline_markdown(text)
+        if not spans:
+            return False
+        pdf = self.pdf
+        pdf.set_font(family, style, size)
+        pdf.set_text_color(*color)
+        with pdf.text_columns(
+            l_margin=x,
+            r_margin=pdf.w - (x + width),
+            text_align=Align.L,
+            line_height=line_height / pdf.font_size,
+            wrapmode=WrapMode.WORD,
+            skip_leading_spaces=True,
+        ) as cols:
+            with cols.paragraph() as paragraph:
+                wrote = self._write_inline_spans(paragraph, spans, family=family, base_style=style, size=size)
+        pdf.strikethrough = False
+        pdf.underline = False
+        pdf.set_font(family, style, size)
+        pdf.set_text_color(*color)
+        pdf.set_x(pdf.l_margin)
+        return wrote
+
+    def _render_markdown(
+        self,
+        text: str,
+        *,
+        x: float,
+        width: float,
+        line_height: float,
+        family: str,
+        style: str,
+        size: float,
+        color: tuple[int, int, int],
+    ) -> bool:
+        blocks = parse_markdown_blocks(text)
+        if not blocks:
+            return False
+
+        pdf = self.pdf
+        r_margin = pdf.w - (x + width)
+        rendered = False
+        first_in_group = True
+        idx = 0
+
+        while idx < len(blocks):
+            if isinstance(blocks[idx], HorizontalRuleBlock):
+                if rendered:
+                    pdf.ln(2.5)
+                pdf.set_draw_color(*RULE)
+                pdf.set_line_width(0.25)
+                y = pdf.get_y()
+                pdf.line(x, y, x + width, y)
+                pdf.ln(2.5)
+                rendered = True
+                first_in_group = True
+                idx += 1
+                continue
+
+            pdf.set_font(family, style, size)
+            pdf.set_text_color(*color)
+            with pdf.text_columns(
+                l_margin=x,
+                r_margin=r_margin,
+                text_align=Align.L,
+                line_height=line_height / pdf.font_size,
+                wrapmode=WrapMode.WORD,
+                skip_leading_spaces=True,
+            ) as cols:
+                while idx < len(blocks) and not isinstance(blocks[idx], HorizontalRuleBlock):
+                    block = blocks[idx]
+                    idx += 1
+                    gap = 0.0 if first_in_group else (1.2 if isinstance(block, ListItemBlock) else 2.0)
+                    if self._append_markdown_block(
+                        cols,
+                        block,
+                        top_margin=gap,
+                        line_height=line_height,
+                        family=family,
+                        style=style,
+                        size=size,
+                        color=color,
+                    ):
+                        rendered = True
+                        first_in_group = False
+
+        pdf.strikethrough = False
+        pdf.underline = False
+        pdf.set_font(family, style, size)
+        pdf.set_text_color(*color)
+        pdf.set_x(pdf.l_margin)
+        return rendered
+
+    def _append_markdown_block(
+        self,
+        cols,
+        block,
+        *,
+        top_margin: float,
+        line_height: float,
+        family: str,
+        style: str,
+        size: float,
+        color: tuple[int, int, int],
+    ) -> bool:
+        pdf = self.pdf
+        if isinstance(block, HeadingBlock):
+            heading_size = size + {1: 3.0, 2: 2.0, 3: 1.0}.get(block.level, 0.0)
+            heading_style = self._resolve_font_style(family, bold=True, italic=("I" in style), base_style=style)
+            heading_lh = line_height * (heading_size / size)
+            spans = parse_inline_markdown(block.text)
+            if not spans:
+                return False
+            pdf.set_font(family, heading_style, heading_size)
+            pdf.set_text_color(*color)
+            with cols.paragraph(
+                top_margin=top_margin,
+                bottom_margin=0.5,
+                line_height=heading_lh / pdf.font_size,
+            ) as paragraph:
+                return self._write_inline_spans(
+                    paragraph, spans, family=family, base_style=heading_style, size=heading_size
+                )
+
+        if isinstance(block, ListItemBlock):
+            bullet = f"{block.number}." if block.ordered else "•"
+            indent = 2.5 + block.indent_level * 4.5
+            spans = parse_inline_markdown(block.text)
+            pdf.set_font(family, style, size)
+            pdf.set_text_color(*color)
+            with cols.paragraph(
+                top_margin=top_margin,
+                indent=indent,
+                bullet_string=bullet,
+                line_height=line_height / pdf.font_size,
+            ) as paragraph:
+                if not spans:
+                    paragraph.write(" ")
+                    return True
+                return self._write_inline_spans(paragraph, spans, family=family, base_style=style, size=size)
+
+        if isinstance(block, BlockquoteBlock):
+            spans = parse_inline_markdown(block.text)
+            if not spans:
+                return False
+            pdf.set_font(family, style, size)
+            pdf.set_text_color(*MUTED)
+            with cols.paragraph(
+                top_margin=top_margin,
+                indent=4.5,
+                line_height=line_height / pdf.font_size,
+            ) as paragraph:
+                return self._write_inline_spans(paragraph, spans, family=family, base_style=style, size=size)
+
+        if isinstance(block, CodeBlock):
+            if not block.text:
+                return False
+            pdf.set_font(family, style, size)
+            pdf.set_text_color(*MUTED)
+            with cols.paragraph(
+                top_margin=top_margin,
+                indent=3.0,
+                line_height=line_height / pdf.font_size,
+            ) as paragraph:
+                paragraph.write(block.text)
+            return True
+
+        assert isinstance(block, ParagraphBlock)
+        spans = parse_inline_markdown(block.text)
+        if not spans:
+            return False
+        pdf.set_font(family, style, size)
+        pdf.set_text_color(*color)
+        with cols.paragraph(
+            top_margin=top_margin,
+            line_height=line_height / pdf.font_size,
+        ) as paragraph:
+            return self._write_inline_spans(paragraph, spans, family=family, base_style=style, size=size)
 
     # ==============================================================================================
     # Shared pieces
