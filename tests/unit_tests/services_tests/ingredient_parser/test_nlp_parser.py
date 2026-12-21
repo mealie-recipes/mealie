@@ -128,6 +128,60 @@ async def test_nlp_parser_keeps_all_text(unique_local_group_id: UUID4, source_st
     assert score >= 90, f"'{parsed_text}' does not sufficiently match expected '{expected_str}'"
 
 
+@pytest.mark.parametrize(
+    "source_str,expected_food,expected_note",
+    [
+        ("salt and pepper to taste", "salt", "and pepper, to taste"),
+        ("salt AND pepper to taste", "salt", "and pepper, to taste"),
+        ("salt, pepper and garlic", "salt", "and pepper, and garlic"),
+        ("salt and pepper or garlic", "salt", "and pepper, and garlic"),
+    ],
+)
+@pytest.mark.asyncio
+async def test_nlp_parser_and_ingredients_stay_in_note(
+    unique_local_group_id: UUID4, source_str: str, expected_food: str, expected_note: str
+):
+    """Foods joined with 'and' (or no clear 'or') are required parts, not substitutions."""
+
+    with session_context() as session:
+        parser = get_parser(RegisteredParser.nlp, unique_local_group_id, session, get_locale_provider())
+        parsed = await parser.parse_one(source_str)
+
+    ing = parsed.ingredient
+    assert ing.food is not None
+    assert ing.food.name == expected_food
+    assert ing.note == expected_note
+    assert not ing.substitutions
+
+
+@pytest.mark.parametrize(
+    "source_str,expected_food,expected_note,expected_substitutions",
+    [
+        ("2 cups chicken broth or beef broth", "chicken broth", "", ["beef broth"]),
+        ("salt or pepper and garlic", "salt", "and garlic", ["pepper"]),
+    ],
+)
+@pytest.mark.asyncio
+async def test_nlp_parser_or_ingredients_are_substitutions(
+    unique_local_group_id: UUID4,
+    source_str: str,
+    expected_food: str,
+    expected_note: str,
+    expected_substitutions: list[str],
+):
+    """Alternatives after 'or' stay substitutions, while later 'and' parts go into the note."""
+
+    with session_context() as session:
+        parser = get_parser(RegisteredParser.nlp, unique_local_group_id, session, get_locale_provider())
+        parsed = await parser.parse_one(source_str)
+
+    ing = parsed.ingredient
+    assert ing.food is not None
+    assert ing.food.name == expected_food
+    assert ing.note == expected_note
+    assert [sub.note for sub in ing.substitutions] == expected_substitutions
+
+
 def test_nlp_parser_converts_extra_ingredients(
     unique_local_group_id: UUID4,
     parsed_ingredient_data: tuple[
