@@ -7,10 +7,12 @@ from collections.abc import Generator
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
+from threading import Event
 from uuid import uuid4
 from zipfile import ZipFile
 
 import pytest
+import sqlalchemy as sa
 from bs4 import BeautifulSoup
 from fastapi.testclient import TestClient
 from httpx import Headers, Response
@@ -18,9 +20,11 @@ from pytest import MonkeyPatch
 from recipe_scrapers._schemaorg import SchemaOrg
 from recipe_scrapers.plugins import SchemaOrgFillPlugin
 from slugify import slugify
+from sqlalchemy.engine import Connection
 
 import mealie.services.recipe.recipe_service as recipe_service_module
 import mealie.services.scraper.recipe_scraper as recipe_scraper_module
+from mealie.db.db_setup import engine
 from mealie.db.models.recipe import RecipeModel
 from mealie.pkgs.safehttp.fetch import FetchResult
 from mealie.pkgs.safehttp.transport import AsyncSafeTransport
@@ -1342,6 +1346,128 @@ def test_concurrent_patches_keep_every_change(api_client: TestClient, unique_use
     assert response.status_code == 200
     recipe = response.json()
     assert {field: recipe[field] for field in fields} == new_values
+
+
+def _is_recipe_lock_sql(sql: str) -> bool:
+    upper = sql.lstrip().upper()
+    return ("SELECT RECIPES.ID" in upper and "FOR " in upper) or upper.startswith("UPDATE RECIPES SET UPDATE_AT=")
+
+
+def test_concurrent_rename_and_patch_preserve_both_changes(api_client: TestClient, unique_user: TestUser):
+    orig_slug = random_string(10)
+    assert api_client.post(api_routes.recipes, json={"name": orig_slug}, headers=unique_user.token).status_code == 201
+
+    orig_url = api_routes.recipes_slug(orig_slug)
+    recipe = api_client.get(orig_url, headers=unique_user.token).json()
+    recipe["recipeIngredient"] = [{"note": f"Ingredient {i}", "referenceId": str(uuid4())} for i in range(3)]
+    recipe["recipeInstructions"] = [{"text": f"Step {i}"} for i in range(2)]
+    recipe = api_client.put(orig_url, json=recipe, headers=unique_user.token).json()
+
+    new_name = random_string(10)
+    new_description = random_string(12)
+    first_locked = Event()
+    allow_first = Event()
+    first_conn: Connection | None = None
+
+    def before_execute(conn, _cursor, sql, _params, _context, _many) -> None:
+        if first_locked.is_set() and conn is not first_conn and _is_recipe_lock_sql(sql):
+            allow_first.set()
+
+    def after_execute(conn, _cursor, sql, _params, _context, _many) -> None:
+        nonlocal first_conn
+        if not first_locked.is_set() and _is_recipe_lock_sql(sql):
+            first_conn = conn
+            first_locked.set()
+            assert allow_first.wait(timeout=10)
+
+    def send(method: str, payload: dict) -> Response:
+        client = TestClient(api_client.app, raise_server_exceptions=False)
+        try:
+            return client.request(method, orig_url, json=payload, headers=unique_user.token)
+        finally:
+            client.close()
+
+    sa.event.listen(engine, "before_cursor_execute", before_execute)
+    sa.event.listen(engine, "after_cursor_execute", after_execute)
+    try:
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            try:
+                rename_future = pool.submit(send, "PUT", {**recipe, "name": new_name})
+                assert first_locked.wait(timeout=10)
+                patch_future = pool.submit(send, "PATCH", {"description": new_description})
+                rename_response = rename_future.result(timeout=20)
+                patch_response = patch_future.result(timeout=20)
+            finally:
+                allow_first.set()
+    finally:
+        sa.event.remove(engine, "before_cursor_execute", before_execute)
+        sa.event.remove(engine, "after_cursor_execute", after_execute)
+
+    assert rename_response.status_code == 200, rename_response.text
+    assert patch_response.status_code == 200, patch_response.text
+
+    new_slug = rename_response.json()["slug"]
+    assert new_slug != orig_slug
+    final_response = api_client.get(api_routes.recipes_slug(new_slug), headers=unique_user.token)
+    assert final_response.status_code == 200
+    final_recipe = final_response.json()
+    assert final_recipe["name"] == new_name
+    assert final_recipe["description"] == new_description
+    assert len(final_recipe["recipeIngredient"]) == 3
+    assert len(final_recipe["recipeInstructions"]) == 2
+
+
+@pytest.mark.parametrize("method", ["PUT", "PATCH"])
+def test_concurrent_delete_while_waiting_on_lock_returns_404(
+    api_client: TestClient, unique_user: TestUser, method: str
+):
+    slug = random_string(10)
+    assert api_client.post(api_routes.recipes, json={"name": slug}, headers=unique_user.token).status_code == 201
+
+    recipe_url = api_routes.recipes_slug(slug)
+    recipe = api_client.get(recipe_url, headers=unique_user.token).json()
+    payload = {"description": random_string()} if method == "PATCH" else {**recipe, "description": random_string()}
+
+    delete_locked = Event()
+    allow_delete = Event()
+    delete_conn: Connection | None = None
+
+    def before_execute(conn, _cursor, sql, _params, _context, _many) -> None:
+        if delete_locked.is_set() and conn is not delete_conn and _is_recipe_lock_sql(sql):
+            allow_delete.set()
+
+    def after_execute(conn, _cursor, sql, _params, _context, _many) -> None:
+        nonlocal delete_conn
+        if not delete_locked.is_set() and sql.lstrip().upper().startswith("DELETE FROM RECIPES "):
+            delete_conn = conn
+            delete_locked.set()
+            assert allow_delete.wait(timeout=10)
+
+    def send(req_method: str, body: dict | None = None) -> Response:
+        client = TestClient(api_client.app, raise_server_exceptions=False)
+        try:
+            return client.request(req_method, recipe_url, json=body, headers=unique_user.token)
+        finally:
+            client.close()
+
+    sa.event.listen(engine, "before_cursor_execute", before_execute)
+    sa.event.listen(engine, "after_cursor_execute", after_execute)
+    try:
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            try:
+                delete_future = pool.submit(send, "DELETE")
+                assert delete_locked.wait(timeout=10)
+                update_future = pool.submit(send, method, payload)
+                delete_response = delete_future.result(timeout=20)
+                update_response = update_future.result(timeout=20)
+            finally:
+                allow_delete.set()
+    finally:
+        sa.event.remove(engine, "before_cursor_execute", before_execute)
+        sa.event.remove(engine, "after_cursor_execute", after_execute)
+
+    assert delete_response.status_code == 200, delete_response.text
+    assert update_response.status_code == 404, update_response.text
 
 
 def test_recipe_recursion_valid_linear_chain(api_client: TestClient, unique_user: TestUser):

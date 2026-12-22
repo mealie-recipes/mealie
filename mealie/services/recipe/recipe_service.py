@@ -782,7 +782,7 @@ class RecipeService(RecipeServiceBase):
         update_data = self._resolve_ingredient_sub_recipes(update_data)
         update_data = self._validate_reassignment(recipe, update_data)
 
-        new_data = self.group_recipes.update(recipe.slug, update_data)
+        new_data = self.group_recipes.update(recipe.id, update_data, match_key="id")
         self.check_assets(new_data, recipe.slug)
         return new_data
 
@@ -811,7 +811,7 @@ class RecipeService(RecipeServiceBase):
         recipe = self._pre_update_check(slug_or_id, patch_data)
 
         patch_data = self._validate_reassignment(recipe, patch_data)
-        new_data = self.group_recipes.patch(recipe.slug, patch_data.model_dump(exclude_unset=True))
+        new_data = self.group_recipes.patch(recipe.id, patch_data.model_dump(exclude_unset=True), match_key="id")
 
         self.check_assets(new_data, recipe.slug)
         return new_data
