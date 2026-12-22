@@ -19,6 +19,7 @@ from mealie.schema.recipe.recipe_ingredient import (
 )
 from mealie.services.parser_services import RegisteredParser, get_parser
 from mealie.services.parser_services.ingredient_parser import NLPParser
+from mealie.services.parser_services.parser_utils import normalize_decimal_comma
 
 
 @dataclass
@@ -215,3 +216,44 @@ async def test_nlp_parser_extra_amount_note_confidence(unique_local_group_id: UU
     assert parsed.ingredient.note
     assert parsed.confidence.comment is not None and parsed.confidence.comment > 0.85
     assert parsed.confidence.average is not None and parsed.confidence.average > 0.85
+
+
+@pytest.mark.parametrize(
+    "input, expected",
+    [
+        ("1,5 kg Äpfel", "1.5 kg Äpfel"),
+        ("0,25 l Milch", "0.25 l Milch"),
+        ("0,5 TL Kreuzkümmel", "0.5 TL Kreuzkümmel"),
+        ("1,5-2 kg Mehl", "1.5-2 kg Mehl"),
+        ("1,5kg Äpfel", "1.5kg Äpfel"),
+        ("1,000 g flour", "1,000 g flour"),
+        ("1,250,000 g flour", "1,250,000 g flour"),
+        ("1.5 kg apples", "1.5 kg apples"),
+        ("2 eggs, 3 tbsp sugar", "2 eggs, 3 tbsp sugar"),
+        ("sugar,2 tbsp", "sugar,2 tbsp"),
+        ("A1,5 sauce", "A1,5 sauce"),
+    ],
+)
+def test_normalize_decimal_comma(input: str, expected: str) -> None:
+    assert normalize_decimal_comma(input) == expected
+
+
+@pytest.mark.parametrize(
+    "source_str, quantity, food",
+    [
+        ("1,5 kg Äpfel", 1.5, "Äpfel"),
+        ("0,25 l Milch", 0.25, "Milch"),
+        ("1.5 kg apples", 1.5, "apples"),
+    ],
+)
+def test_nlp_parser_decimal_comma(unique_local_group_id: UUID4, source_str: str, quantity: float, food: str) -> None:
+    with session_context() as session:
+        parser = get_parser(RegisteredParser.nlp, unique_local_group_id, session, get_locale_provider())
+        parsed = asyncio.run(parser.parse_one(source_str))
+
+    assert parsed.input == source_str
+    assert parsed.ingredient.original_text == source_str
+    assert parsed.ingredient.quantity == pytest.approx(quantity)
+    assert parsed.ingredient.unit
+    assert parsed.ingredient.food
+    assert parsed.ingredient.food.name == food
