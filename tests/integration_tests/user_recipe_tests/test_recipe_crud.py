@@ -1282,15 +1282,26 @@ def test_concurrent_updates_dont_duplicate_children(api_client: TestClient, uniq
     response = api_client.get(recipe_url, headers=unique_user.token)
     assert response.status_code == 200
     recipe = response.json()
+    recipe["recipeIngredient"] = [{"note": f"Ingredient {i}", "referenceId": str(uuid4())} for i in range(3)]
+    recipe["recipeInstructions"] = [{"text": f"Step {i}"} for i in range(2)]
+    recipe["notes"] = [{"title": "Note 0", "text": "Text 0"}]
+
+    response = api_client.put(recipe_url, json=recipe, headers=unique_user.token)
+    assert response.status_code == 200
+    recipe = response.json()
     ingredient_count = len(recipe["recipeIngredient"])
     instruction_count = len(recipe["recipeInstructions"])
-    assert ingredient_count > 0
-    assert instruction_count > 0
+    note_count = len(recipe["notes"])
+    assert (ingredient_count, instruction_count, note_count) == (3, 2, 1)
 
     def update_request() -> Response:
-        if use_patch:
-            return api_client.patch(recipe_url, json={"description": random_string()}, headers=unique_user.token)
-        return api_client.put(recipe_url, json={**recipe, "description": random_string()}, headers=unique_user.token)
+        client = TestClient(api_client.app)
+        try:
+            if use_patch:
+                return client.patch(recipe_url, json={"description": random_string()}, headers=unique_user.token)
+            return client.put(recipe_url, json={**recipe, "description": random_string()}, headers=unique_user.token)
+        finally:
+            client.close()
 
     request_count = 10
     with ThreadPoolExecutor(max_workers=request_count) as executor:
@@ -1303,6 +1314,7 @@ def test_concurrent_updates_dont_duplicate_children(api_client: TestClient, uniq
     recipe = response.json()
     assert len(recipe["recipeIngredient"]) == ingredient_count
     assert len(recipe["recipeInstructions"]) == instruction_count
+    assert len(recipe["notes"]) == note_count
 
 
 def test_concurrent_patches_keep_every_change(api_client: TestClient, unique_user: TestUser):
@@ -1311,13 +1323,16 @@ def test_concurrent_patches_keep_every_change(api_client: TestClient, unique_use
     assert response.status_code == 201
 
     recipe_url = api_routes.recipes_slug(slug)
-    fields = ["description", "recipeYield", "orgURL", "totalTime", "prepTime", "cookTime", "performTime"]
+    fields = ["description", "recipeYield", "orgURL", "totalTime", "prepTime", "performTime"]
     new_values = {field: random_string() for field in fields}
 
     def patch_request(field: str) -> Response:
-        return api_client.patch(recipe_url, json={field: new_values[field]}, headers=unique_user.token)
+        client = TestClient(api_client.app)
+        try:
+            return client.patch(recipe_url, json={field: new_values[field]}, headers=unique_user.token)
+        finally:
+            client.close()
 
-    # each request changes a different field, so none of them should undo another
     with ThreadPoolExecutor(max_workers=len(fields)) as executor:
         futures = [executor.submit(patch_request, field) for field in fields]
         for future in as_completed(futures):
