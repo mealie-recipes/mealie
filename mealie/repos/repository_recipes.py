@@ -53,18 +53,21 @@ class RepositoryRecipes(RecipeSuggestionMixin, HouseholdRepositoryGeneric[Recipe
         self.user_id = user_id
         return self
 
-    def _get_last_made_col_alias(self) -> sa.ColumnElement:
-        """
-        Computed last_made which uses `HouseholdToRecipe.last_made` for the user's household (without a user,
-        for the household of the public cookbook being read), otherwise an arbitrarily low date
-        """
+    @property
+    def presence_aliases(self) -> dict[str, sa.ColumnElement]:
+        if "last_made" not in self.column_aliases:
+            return {}
+        return {"last_made": self._get_last_made_subquery()}
+
+    def _get_last_made_subquery(self) -> sa.ColumnElement:
+        """`HouseholdToRecipe.last_made` for the relevant household, NULL if never made"""
 
         household_id = (
             sa.select(User.household_id).where(User.id == self.user_id).scalar_subquery()
             if self.user_id
             else self._last_made_household_id
         )
-        last_made_subquery = (
+        return (
             sa.select(HouseholdToRecipe.last_made)
             .where(
                 HouseholdToRecipe.recipe_id == self.model.id,
@@ -73,7 +76,11 @@ class RepositoryRecipes(RecipeSuggestionMixin, HouseholdRepositoryGeneric[Recipe
             .correlate(self.model)
             .scalar_subquery()
         )
-        return sa.func.coalesce(last_made_subquery, datetime(year=1900, month=1, day=1, tzinfo=UTC))
+
+    def _get_last_made_col_alias(self) -> sa.ColumnElement:
+        """Computed last_made, using an arbitrarily low date if never made"""
+
+        return sa.func.coalesce(self._get_last_made_subquery(), datetime(year=1900, month=1, day=1, tzinfo=UTC))
 
     def _get_rating_col_alias(self) -> sa.ColumnElement:
         """Computed rating which uses the user's rating if it exists, otherwise falling back to the recipe's rating"""
