@@ -110,7 +110,7 @@ Use this only when mealie is run without a webserver or reverse proxy.
 
 | Variables                                             | Default | Description                                                                                                                         |
 | ----------------------------------------------------- | :-----: | ----------------------------------------------------------------------------------------------------------------------------------- |
-| LDAP_AUTH_ENABLED                                     |  False  | Authenticate via an external LDAP server in addidion to built-in Mealie auth                                                        |
+| LDAP_AUTH_ENABLED                                     |  False  | Authenticate via an external LDAP server in addition to built-in Mealie auth                                                        |
 | LDAP_SERVER_URL<super>[&dagger;][secrets]</super>     |  None   | LDAP server URL (e.g. ldap://ldap.example.com)                                                                                      |
 | LDAP_TLS_INSECURE                                     |  False  | Do not verify server certificate when using secure LDAP                                                                             |
 | LDAP_TLS_CACERTFILE                                   |  None   | File path to Certificate Authority used to verify server certificate (e.g. `/path/to/ca.crt`)                                       |
