@@ -61,10 +61,11 @@ def clean(recipe_data: RecipeDraft | dict, translator: Translator, url=None) -> 
     Returns:
         dict: cleaned recipe dictionary
     """
+    parsed_ingredients = None
     if not isinstance(recipe_data, dict):
-        # format the recipe like a scraped dictionary. Ingredients are flattened to their display
-        # text, but keep their section titles and the reference ids instruction steps link to,
-        # which are otherwise lost on the way through
+        parsed_ingredients = recipe_data.recipe_ingredient
+        # Normalize ingredient text without changing section titles or step references.
+        # Restore structured ingredients after cleanup to preserve their database links.
         recipe_data_dict = recipe_data.model_dump(by_alias=True)
         recipe_data_dict["recipeIngredient"] = [
             {"note": ing.display, "referenceId": ing.reference_id} | ({"title": ing.title} if ing.title else {})
@@ -97,7 +98,12 @@ def clean(recipe_data: RecipeDraft | dict, translator: Translator, url=None) -> 
     recipe_data["notes"] = clean_notes(recipe_data.get("notes"))
     recipe_data["rating"] = clean_int(recipe_data.get("rating"))
 
-    return RecipeDraft(**recipe_data)
+    recipe = RecipeDraft(**recipe_data)
+    if parsed_ingredients:
+        for index, ingredient in enumerate(parsed_ingredients):
+            if ingredient.food or ingredient.unit or ingredient.quantity:
+                recipe.recipe_ingredient[index] = ingredient
+    return recipe
 
 
 def clean_string(text: str | list | int | float) -> str:
