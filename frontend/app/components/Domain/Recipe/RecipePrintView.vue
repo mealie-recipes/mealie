@@ -133,7 +133,7 @@
               }) }}
             </h5>
             <SafeMarkdown
-              :source="step.text"
+              :source="renderStepText(step, recipe.recipeIngredient, scale)"
               class="recipe-step-body"
             />
             <!-- Step Ingredients -->
@@ -221,7 +221,7 @@ import RecipeTimeCard from "~/components/Domain/Recipe/RecipeTimeCard.vue";
 import { useStaticRoutes } from "~/composables/api";
 import type { RecipeOut, RecipeIngredient, RecipeStep } from "~/lib/api/types/recipe";
 import { ImagePosition, useUserPrintPreferences } from "~/composables/use-users/preferences";
-import { ingredientSubstitutionSummary, useFoodPlurality, useIngredientTextParser, useNutritionLabels } from "~/composables/recipes";
+import { ingredientSubstitutionSummary, useFoodPlurality, useIngredientTextParser, useNutritionLabels, useStepText } from "~/composables/recipes";
 import { usePageState } from "~/composables/recipe-page/shared-state";
 import { useScaledAmount } from "~/composables/recipes/use-scaled-amount";
 
@@ -407,6 +407,7 @@ const stepLinkedIngredients = computed(() => {
 });
 
 const { parseIngredientText } = useIngredientTextParser();
+const { renderStepText } = useStepText();
 
 function parseText(ingredient: RecipeIngredient) {
   return parseIngredientText(ingredient, props.scale);

@@ -521,6 +521,8 @@
     "ingredient": "Ingredient",
     "ingredients": "Ingredients",
     "insert-above": "Insert Above",
+    "insert-amount": "Insert Amount",
+    "insert-amount-hint": "The amount changes with the serving size. To use only part of it, write it like {example}.",
     "insert-below": "Insert Below",
     "instructions": "Instructions",
     "landscape-view-coming-soon": "Landscape View",
