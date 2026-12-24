@@ -11,7 +11,7 @@ Mealie supports 3rd party authentication via [OpenID Connect (OIDC)](https://ope
 
 - [Authentik](https://integrations.goauthentik.io/documentation/mealie/)
 - [Authelia](https://www.authelia.com/integration/openid-connect/mealie/)
-- [Keycloak](https://www.keycloak.org/docs/latest/securing_apps/#_oidc)
+- [Keycloak](https://www.keycloak.org/securing-apps/overview)
 - [Okta](https://www.okta.com/openid-connect/)
 
 ## Account Linking
