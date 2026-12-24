@@ -70,6 +70,10 @@ class RepositoryGeneric[Schema: MealieModel, Model: SqlAlchemyBase]:
     def column_aliases(self) -> dict[str, ColumnElement]:
         return {}
 
+    @property
+    def presence_aliases(self) -> dict[str, ColumnElement]:
+        return {}
+
     def _random_seed(self) -> str:
         return str(datetime.now(tz=UTC))
 
@@ -388,7 +392,12 @@ class RepositoryGeneric[Schema: MealieModel, Model: SqlAlchemyBase]:
         if pagination.query_filter:
             try:
                 query_filter_builder = QueryFilterBuilder(pagination.query_filter)
-                query = query_filter_builder.filter_query(query, model=self.model, column_aliases=self.column_aliases)
+                query = query_filter_builder.filter_query(
+                    query,
+                    model=self.model,
+                    column_aliases=self.column_aliases,
+                    presence_aliases=self.presence_aliases,
+                )
 
             except ValueError as e:
                 self.logger.error(e)

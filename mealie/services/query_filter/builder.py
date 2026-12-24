@@ -465,7 +465,11 @@ class QueryFilterBuilder:
         return cls._wrap_in_relationships(element, relationships)
 
     def filter_query[Model: SqlAlchemyBase](
-        self, query: sa.Select, model: type[Model], column_aliases: dict[str, sa.ColumnElement] | None = None
+        self,
+        query: sa.Select,
+        model: type[Model],
+        column_aliases: dict[str, sa.ColumnElement] | None = None,
+        presence_aliases: dict[str, sa.ColumnElement] | None = None,
     ) -> sa.Select:
         """
         Filters a query based on the parsed filter string.
@@ -512,6 +516,9 @@ class QueryFilterBuilder:
 
                 base_attribute_name = component.attribute_name.split(".")[-1]
                 if (column_alias := column_aliases.get(base_attribute_name)) is not None:
+                    # "has value" checks need the real value, without any fallback
+                    if component.relationship in (RelationalKeyword.IS, RelationalKeyword.IS_NOT):
+                        column_alias = (presence_aliases or {}).get(base_attribute_name, column_alias)
                     model_attr = column_alias
                     relationships = []
 
