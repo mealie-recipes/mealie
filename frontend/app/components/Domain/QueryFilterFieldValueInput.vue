@@ -17,11 +17,11 @@
   />
   <v-number-input
     v-else-if="field.type === 'number'"
-    :model-value="field.value as number || 0"
+    :model-value="field.name === 'nutrition.calories_kcal' ? (typeof field.value === 'number' ? field.value : null) : field.value as number || 0"
     :variant="variant"
     inset
     :min="0"
-    :max="5"
+    :max="field.name === 'nutrition.calories_kcal' ? 999999999.999999 : 5"
     :precision="null"
     @update:model-value="emit('update:value', $event)"
   />

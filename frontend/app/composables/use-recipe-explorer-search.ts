@@ -96,7 +96,7 @@ function createRecipeExplorerSearchState(): RecipeExplorerSearchState {
   const sortPreferences = useUserSortPreferences();
   const { buildAppliedQueryFilterString, buildQueryFilterString, fieldsFromJSON, getFieldFromFieldDef, isOrganizerType, parseQueryFilterString } = useQueryFilterBuilder();
 
-  const fieldDefs = useRecipeFilterFields();
+  const fieldDefs = useRecipeFilterFields({ includeCalories: true });
   const stores = useOrganizerStores(fieldDefs.map(fieldDef => fieldDef.type).filter(isOrganizerType));
 
   const queryDefaults = {
