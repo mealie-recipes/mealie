@@ -472,6 +472,19 @@ async def test_get_response_raises_on_content_filter_finish_reason(settings_stub
         await svc.get_response("system prompt", "hello", response_schema=_SampleSchema, provider=_make_provider())
 
 
+@pytest.mark.asyncio
+async def test_get_response_raises_on_provider_specific_content_filter_finish_reason(settings_stub):
+    # Gemini's OpenAI-compatible endpoint sends "content_filter: RECITATION"
+    svc = OpenAIService(_make_mock_repos())
+    completions = _FakeCompletions(
+        parse_result=_make_body('{"answer": "hi"}', finish_reason="content_filter: RECITATION")
+    )
+    svc.get_client = MagicMock(return_value=_FakeClient(completions))
+
+    with pytest.raises(Exception, match="content filter"):
+        await svc.get_response("system prompt", "hello", response_schema=_SampleSchema, provider=_make_provider())
+
+
 class _FakeTranscriptions:
     def __init__(self, error: Exception | None = None):
         self.error = error
