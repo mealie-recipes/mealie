@@ -1894,6 +1894,43 @@ def test_duplicate(api_client: TestClient, unique_user: TestUser):
         assert copy_info(original_ingredients[i]) == copy_info(edited_ingredients[i])
 
 
+def test_duplicate_relinks_step_ingredient_references(api_client: TestClient, unique_user: TestUser):
+    slug = api_client.post(api_routes.recipes, json={"name": random_string()}, headers=unique_user.token).json()
+    recipe = api_client.get(api_routes.recipes_slug(slug), headers=unique_user.token).json()
+
+    first_id, second_id = str(uuid4()), str(uuid4())
+    recipe["recipeIngredient"] = [
+        {"referenceId": first_id, "note": "flour"},
+        {"referenceId": second_id, "note": "water"},
+    ]
+    recipe["recipeInstructions"] = [
+        {"text": "Mix", "ingredientReferences": [{"referenceId": first_id}, {"referenceId": second_id}]},
+        {"text": "Rest", "ingredientReferences": [{"referenceId": second_id}]},
+    ]
+    response = api_client.put(api_routes.recipes_slug(slug), json=recipe, headers=unique_user.token)
+    assert response.status_code == 200
+
+    response = api_client.post(
+        api_routes.recipes_slug_duplicate(slug), json={"name": random_string()}, headers=unique_user.token
+    )
+    assert response.status_code == 201
+    duplicate = api_client.get(api_routes.recipes_slug(response.json()["slug"]), headers=unique_user.token).json()
+
+    new_ids = {i["note"]: i["referenceId"] for i in duplicate["recipeIngredient"]}
+    assert first_id not in new_ids.values() and second_id not in new_ids.values()
+    assert [[r["referenceId"] for r in step["ingredientReferences"]] for step in duplicate["recipeInstructions"]] == [
+        [new_ids["flour"], new_ids["water"]],
+        [new_ids["water"]],
+    ]
+
+    # The original recipe keeps its own links
+    original = api_client.get(api_routes.recipes_slug(slug), headers=unique_user.token).json()
+    assert [[r["referenceId"] for r in step["ingredientReferences"]] for step in original["recipeInstructions"]] == [
+        [first_id, second_id],
+        [second_id],
+    ]
+
+
 # This needs to happen after test_duplicate,
 # otherwise that one will run into problems with comparing the instruction/ingredient lists
 def test_update_with_empty_relationship(
