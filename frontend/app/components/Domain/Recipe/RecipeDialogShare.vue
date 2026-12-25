@@ -205,11 +205,13 @@ async function refreshTokens() {
   }
 }
 
+const { $appInfo } = useNuxtApp();
 const { share, isSupported: shareIsSupported } = useShare();
 const { copy, copied, isSupported } = useClipboard({ legacy: true });
 
 function getTokenLink(token: string) {
-  return `${window.location.origin}/g/${groupSlug.value}/shared/r/${token}`;
+  const origin = $appInfo?.shareHost || window.location.origin;
+  return `${origin}/g/${groupSlug.value}/shared/r/${token}`;
 }
 
 async function copyTokenLink(token: string) {

@@ -51,6 +51,7 @@ def get_app_info(session: Session = Depends(generate_session)):
         allowed_iframe_hosts=settings.allowed_iframe_hosts,
         branding_name=settings.branding.name,
         branding_logo_url="/api/app/about/branding-logo" if settings.branding.logo_file else None,
+        share_host=settings.SHARE_HOST,
     )
 
 
