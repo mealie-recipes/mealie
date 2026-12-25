@@ -491,6 +491,11 @@
     "an-error-occurred": "An error occurred"
   },
   "recipe": {
+    "photos": "Photos",
+    "add-photos-hint": "Add photos of the finished dish or the original recipe card. You can also drag them here.",
+    "view-photo": "View photo: {name}",
+    "photo-actions": "Photo actions: {name}",
+    "delete-photo-confirmation": "Delete this photo? Instructions that use it may show a blank image.",
     "download-pdf": "Download PDF",
     "preparing-pdf": "Preparing PDF...",
     "step-duration-minutes": "Duration (minutes)",
