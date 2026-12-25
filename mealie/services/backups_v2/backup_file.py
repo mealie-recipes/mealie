@@ -54,6 +54,22 @@ class BackupContents:
 
         return True
 
+    def validate_tables(self) -> bool:
+        """Checks that the database dump maps table names to lists of rows"""
+        tables = self.read_tables()
+
+        if not isinstance(tables, dict):
+            return False
+
+        for rows in tables.values():
+            if not isinstance(rows, list) or not all(isinstance(row, dict) for row in rows):
+                return False
+
+            if any(isinstance(value, dict | list) for row in rows for value in row.values()):
+                return False
+
+        return True
+
     def schema_version(self) -> str:
         tables = self.read_tables()
 
