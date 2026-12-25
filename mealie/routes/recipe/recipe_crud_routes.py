@@ -47,6 +47,7 @@ from mealie.schema.recipe.recipe_scraper import ScrapeRecipeAI, ScrapeRecipeTest
 from mealie.schema.recipe.recipe_suggestion import RecipeSuggestionQuery, RecipeSuggestionResponse
 from mealie.schema.recipe.request_helpers import (
     RecipeDuplicate,
+    RecipeIngredientBatchUpdate,
     UpdateImageResponse,
 )
 from mealie.schema.response import PaginationBase, PaginationQuery
@@ -763,6 +764,16 @@ class RecipeController(BaseRecipeController):
                     )
 
         return all_updated
+
+    @router.patch("/{slug}/ingredients", response_model=RecipeOut)
+    def update_ingredients(self, slug: str, data: RecipeIngredientBatchUpdate) -> RecipeOut:
+        """Edit existing ingredient lines without replacing recipe instructions."""
+        try:
+            return self.service.update_ingredients(slug, data)
+        except exceptions.PermissionDenied as ex:
+            raise forbidden(str(ex)) from ex
+        except exceptions.NoEntryFound as ex:
+            raise not_found(str(ex)) from ex
 
     @router.patch("/{slug}", response_model=RecipeOut)
     def patch_one(self, slug: str, data: RecipeDraft):

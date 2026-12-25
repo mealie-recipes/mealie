@@ -660,3 +660,15 @@ export interface RequestQuery {
   queryFilter?: string | null;
   paginationSeed?: string | null;
 }
+export interface RecipeIngredientBatchUpdate {
+  expectedUpdatedAt: string;
+  ingredients: [RecipeIngredientEdit, ...RecipeIngredientEdit[]];
+}
+export interface RecipeIngredientEdit {
+  referenceId: string;
+  foodId?: string | null;
+  unitId?: string | null;
+  quantity?: number | null;
+  originalText?: string | null;
+  note?: string | null;
+}
