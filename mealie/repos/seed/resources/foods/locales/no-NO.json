@@ -320,7 +320,7 @@
       },
       "tamarind": {
         "name": "tamarind",
-        "plural_name": "tamarinds"
+        "plural_name": "tamarinder"
       },
       "button mushroom": {
         "name": "sjampinjong",
@@ -1194,7 +1194,7 @@
       },
       "bagel": {
         "name": "bagel",
-        "plural_name": "bagels"
+        "plural_name": "bageler"
       },
       "croissant": {
         "name": "croissant",
@@ -1209,8 +1209,8 @@
         "plural_name": ""
       },
       "bao bun": {
-        "name": "bao bun",
-        "plural_name": "bao buns"
+        "name": "baobolle",
+        "plural_name": "baoboller"
       }
     }
   },
@@ -2205,7 +2205,7 @@
       },
       "pretzel": {
         "name": "pretzel",
-        "plural_name": "pretzels"
+        "plural_name": "pretzler"
       },
       "popcorn": {
         "name": "popkorn",
