@@ -141,6 +141,16 @@ class AppSettings(AppLoggingSettings):
     theme: Theme = Theme()
     branding: Branding = Branding()
 
+    CUSTOM_CSS_PATH: Path | None = None
+    """Path to an optional, operator-provided global stylesheet."""
+
+    @property
+    def custom_css_file(self) -> Path | None:
+        path = self.CUSTOM_CSS_PATH
+        if path is not None and path.suffix.lower() == ".css" and path.is_file() and os.access(path, os.R_OK):
+            return path
+        return None
+
     BASE_URL: str = "http://localhost:8080"
     """trailing slashes are trimmed (ex. `http://localhost:8080/` becomes ``http://localhost:8080`)"""
 

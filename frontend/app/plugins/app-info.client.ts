@@ -7,12 +7,17 @@ export default defineNuxtPlugin({
 
     useHead({
       title: data.brandingName,
-      link: data.brandingLogoUrl
-        ? [
-            { rel: "icon", href: data.brandingLogoUrl },
-            { rel: "shortcut icon", href: data.brandingLogoUrl },
-          ]
-        : [],
+      link: [
+        ...(data.brandingLogoUrl
+          ? [
+              { rel: "icon", href: data.brandingLogoUrl },
+              { rel: "shortcut icon", href: data.brandingLogoUrl },
+            ]
+          : []),
+        ...(data.customCssUrl
+          ? [{ key: "mealie-custom-css", rel: "stylesheet", href: data.customCssUrl, tagPriority: "low" as const }]
+          : []),
+      ],
     });
 
     return {
