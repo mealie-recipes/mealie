@@ -19,6 +19,8 @@ import type {
   RecipeTimelineEventIn,
   RecipeTimelineEventOut,
   RecipeTimelineEventUpdate,
+  NutritionCalculationOut,
+  NutritionCalculationRequest,
 } from "~/lib/api/types/recipe";
 import type { SSEDataEventDone, SSEDataEventMessage } from "~/lib/api/types/response";
 import type { ApiRequestInstance, PaginationData, RequestResponse } from "~/lib/api/types/non-generated";
@@ -48,6 +50,7 @@ const routes = {
   recipesParseIngredient: `${prefix}/parser/ingredient`,
   recipesParseIngredients: `${prefix}/parser/ingredients`,
   recipesTimelineEvent: `${prefix}/recipes/timeline/events`,
+  recipesNutritionCalculate: `${prefix}/recipes/nutrition/calculate`,
 
   recipesRecipeSlug: (recipe_slug: string) => `${prefix}/recipes/${recipe_slug}`,
   recipesRecipeSlugImage: (recipe_slug: string) => `${prefix}/recipes/${recipe_slug}/image`,
@@ -283,6 +286,13 @@ export class RecipeAPI extends BaseCRUDAPI<RecipeCreate, RecipeOut, RecipeDraft,
   async parseIngredient(parser: Parser, ingredient: string) {
     parser = parser || "nlp";
     return await this.requests.post<ParsedIngredient>(routes.recipesParseIngredient, { parser, ingredient });
+  }
+
+  async calculateNutrition(payload: NutritionCalculationRequest) {
+    return await this.requests.post<NutritionCalculationOut, NutritionCalculationRequest>(
+      routes.recipesNutritionCalculate,
+      payload,
+    );
   }
 
   async updateMany(payload: RecipeDraft[]) {

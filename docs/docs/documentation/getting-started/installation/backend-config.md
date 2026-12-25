@@ -181,6 +181,14 @@ Recipe import can also transcribe a video's audio with AI (e.g. to import a reci
 |-------------------------------------------------------------------------|:-----------:|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | YTDLP_COOKIEFILE | None | Cookiefile for yt-dlp to use when downloading a video, needed for content that requires sign-in |
 
+### Nutrition
+
+Mealie can get nutrition data for foods from [USDA FoodData Central](https://fdc.nal.usda.gov/) (FDC) and use it to calculate the nutrition of a recipe from its ingredients. To enable it, get a free [API key](https://fdc.nal.usda.gov/api-key-signup/) and set it below. Users can then link a food to an FDC food on the foods page.
+
+| Variables                                          | Default | Description                         |
+| -------------------------------------------------- | :-----: | ----------------------------------- |
+| FDC_API_KEY<super>[&dagger;][secrets]</super>      |  None   | Your USDA FoodData Central API key  |
+
 ### Recipe Scraper
 
 When you import a recipe from a URL, Mealie fetches the page (and its image) before parsing it. Many
