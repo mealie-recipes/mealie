@@ -190,6 +190,31 @@ class ShoppingListService:
         )
         return set(self.repos.session.execute(stmt).scalars().all())
 
+    def get_nested_recipe_scales(self, recipe_id: UUID4) -> dict[UUID4, float]:
+        """Get the scale that each recipe used as an ingredient of this one, at any depth, adds to a list"""
+        group_recipes_repo = get_repositories(
+            self.repos.session, group_id=self.repos.group_id, household_id=None
+        ).recipes
+        scales: dict[UUID4, float] = {}
+        seen: set[UUID4] = {recipe_id}
+        pending: list[tuple[UUID4, float]] = [(recipe_id, 1)]
+        while pending:
+            current_id, current_scale = pending.pop()
+            recipe = group_recipes_repo.get_one(current_id, "id")
+            if recipe is None:
+                continue
+            for ingredient in recipe.recipe_ingredient:
+                sub_recipe = ingredient.referenced_recipe
+                if sub_recipe is None or sub_recipe.id is None:
+                    continue
+                sub_scale = current_scale * (ingredient.quantity or 1)
+                scales[sub_recipe.id] = scales.get(sub_recipe.id, 0) + sub_scale
+                if sub_recipe.id in seen:
+                    continue
+                seen.add(sub_recipe.id)
+                pending.append((sub_recipe.id, sub_scale))
+        return scales
+
     def restore_recipe_references(self, shopping_list_id: UUID4, recipe_ids: set[UUID4]) -> None:
         """
         Create or increase the list-level references for these recipes, based on the unchecked items
@@ -625,6 +650,10 @@ class ShoppingListService:
         if shopping_list is None:
             raise UnexpectedNone("Shopping list not found, cannot remove recipe ingredients")
 
+        # the items of the recipes this recipe uses as ingredients carry a reference to the ingredient recipe,
+        # with the scale this recipe adds of it
+        nested_scales = self.get_nested_recipe_scales(recipe_id)
+
         update_items: list[ShoppingListItemUpdateBulk] = []
         delete_items: list[UUID4] = []
         for item in shopping_list.list_items:
@@ -637,8 +666,15 @@ class ShoppingListService:
 
             refs = cast(list[ShoppingListItemRecipeRefOut], item.recipe_references)
             for ref in refs:
-                if ref.recipe_id != recipe_id:
-                    continue
+                if ref.recipe_id == recipe_id:
+                    scale = 1.0
+                else:
+                    nested_scale = nested_scales.get(ref.recipe_id)
+                    if nested_scale is None:
+                        continue
+                    scale = nested_scale
+
+                decrement = recipe_decrement * scale
 
                 # if the scale is missing we assume it's 1 for backwards compatibility
                 # if the scale is 0 we leave it alone
@@ -646,16 +682,16 @@ class ShoppingListService:
                     ref.recipe_scale = 1
 
                 # Set Quantity
-                if ref.recipe_scale > recipe_decrement:
+                if ref.recipe_scale > decrement:
                     # remove only part of the reference
-                    item.quantity -= recipe_decrement * ref.recipe_quantity
+                    item.quantity -= decrement * ref.recipe_quantity
 
                 else:
                     # remove everything that's left on the reference
                     item.quantity -= ref.recipe_scale * ref.recipe_quantity
 
                 # Set Reference Scale
-                ref.recipe_scale -= recipe_decrement
+                ref.recipe_scale -= decrement
                 if ref.recipe_scale <= 0:
                     item.recipe_references.remove(ref)
 
