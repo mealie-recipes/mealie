@@ -45,7 +45,7 @@ dependencies = [
     "openai==3.74.1",
     "typing-extensions==4.16.0",
     "itsdangerous==2.2.0",
-    "yt-dlp==2026.12.12",
+    "yt-dlp[default,deno]==2026.12.12",
     "ingredient-parser-nlp==2.11.0",
     "pint==0.26.2",
     "httpx-curl-cffi==0.1.7",
