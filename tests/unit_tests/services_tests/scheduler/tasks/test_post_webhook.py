@@ -1,6 +1,7 @@
 from datetime import UTC, datetime, timedelta
 from uuid import UUID
 
+import pytest
 from pydantic import UUID4
 
 from mealie.schema.household.webhook import WebhookSave, WebhookType
@@ -12,6 +13,7 @@ from mealie.services.event_bus_service.event_types import (
     EventTypes,
     EventWebhookData,
 )
+from mealie.services.scheduler.tasks.post_webhooks import post_group_webhooks
 from tests.utils import random_string
 from tests.utils.factories import random_bool
 from tests.utils.fixture_schemas import TestUser
@@ -348,3 +350,49 @@ def test_get_meals_by_date_range_skips_week_entries(unique_user: TestUser):
 
     finally:
         meal_repo.delete(week_meal.id)
+
+
+def test_post_group_webhooks_all_groups(
+    monkeypatch: pytest.MonkeyPatch, unique_user: TestUser, h2_user: TestUser, g2_user: TestUser
+):
+    """
+    Test that every household of every group receives its own webhook exactly once.
+    """
+    posted: list[tuple[str, list[str]]] = []
+
+    def mock_post(url: str, json: dict, **_):
+        posted.append((url, [meal["title"] for meal in json["documentData"]["webhookBody"]]))
+
+    monkeypatch.setattr("mealie.pkgs.safehttp.post", mock_post)
+
+    now = datetime.now(UTC)
+    expected: list[tuple[str, list[str]]] = []
+    meals = []
+
+    try:
+        for user in [unique_user, h2_user, g2_user]:
+            webhook = user.repos.webhooks.create(
+                webhook_factory(group_id=user.group_id, household_id=user.household_id, scheduled_time=now)
+            )
+            meal = user.repos.meals.create(
+                {
+                    "date": now.date(),
+                    "entry_type": "dinner",
+                    "title": random_string(),
+                    "text": "",
+                    "group_id": user.group_id,
+                    "household_id": user.household_id,
+                    "user_id": user.user_id,
+                }
+            )
+            meals.append((user, meal))
+            expected.append((webhook.url, [meal.title]))
+
+        post_group_webhooks(start_dt=now - timedelta(minutes=5))
+
+        expected_urls = [url for url, _ in expected]
+        assert sorted(post for post in posted if post[0] in expected_urls) == sorted(expected)
+
+    finally:
+        for user, meal in meals:
+            user.repos.meals.delete(meal.id)
