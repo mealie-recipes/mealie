@@ -34,18 +34,18 @@
       <template #form>
         <div class="flex-grow-1">
           <div class="d-flex ga-2 py-2" :class="$vuetify.display.mdAndDown ? 'flex-column' : ''">
-            <v-number-input
-              v-model="model.quantity"
+            <v-text-field
+              v-model="quantityText"
+              type="text"
+              inputmode="text"
               variant="filled"
-              :precision="null"
-              :min="0"
-              hide-details
               inset
               density="compact"
               :style="$vuetify.display.mdAndDown ? '' : 'flex: 3 0 50px;'"
               :placeholder="$t('recipe.quantity')"
               :autofocus="autofocusQuantity"
-              @keypress="quantityFilter"
+              :error-messages="quantityError ? [quantityError] : []"
+              @update:model-value="quantityError = ''"
               @update:focused="onQuantityFocused"
             />
             <v-autocomplete
@@ -209,6 +209,7 @@
 import { useNuxtApp } from "#app";
 import { computed, nextTick, reactive, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
+import { parseQuantity } from "~/composables/recipes/parse-quantity";
 import { usePublicExploreApi, useUserApi } from "~/composables/api";
 import { useRecipeSearch } from "~/composables/recipes/use-recipe-search";
 import { useFoodData, useFoodStore, useUnitData, useUnitStore } from "~/composables/store";
@@ -271,6 +272,19 @@ defineEmits([
 
 const i18n = useI18n();
 const { $globals } = useNuxtApp();
+
+const quantityText = ref(model.value.quantity?.toString() ?? "");
+const quantityError = ref("");
+const quantityFocused = ref(false);
+
+watch(
+  () => model.value.quantity,
+  (quantity) => {
+    if (!quantityFocused.value) {
+      quantityText.value = quantity?.toString() ?? "";
+    }
+  },
+);
 
 const state = reactive({
   showTitle: false,
@@ -463,7 +477,13 @@ function handleFoodEnter() {
 const autofocusQuantity = ref(props.autofocus);
 
 function onQuantityFocused(focused: boolean) {
-  if (!focused || !autofocusQuantity.value) {
+  quantityFocused.value = focused;
+  if (!focused) {
+    commitQuantity();
+    return;
+  }
+
+  if (!autofocusQuantity.value) {
     return;
   }
   autofocusQuantity.value = false;
@@ -476,9 +496,15 @@ function onQuantityFocused(focused: boolean) {
   }
 }
 
-function quantityFilter(e: KeyboardEvent) {
-  if (e.key === "-" || e.key === "+" || e.key === "e") {
-    e.preventDefault();
+function commitQuantity() {
+  const quantity = parseQuantity(quantityText.value);
+  if (quantity === undefined) {
+    quantityError.value = i18n.t("recipe.invalid-quantity");
+    return;
   }
+
+  quantityError.value = "";
+  model.value.quantity = quantity;
+  quantityText.value = quantity?.toString() ?? "";
 }
 </script>
