@@ -8,6 +8,7 @@ from typing import Any
 
 from alembic import command
 from alembic.config import Config
+from alembic.script import ScriptDirectory
 from fastapi.encoders import jsonable_encoder
 from pydantic import BaseModel
 from sqlalchemy import Connection, ForeignKey, ForeignKeyConstraint, MetaData, Table, create_engine, insert, text
@@ -128,6 +129,8 @@ class AlchemyExporter(BaseService):
                     data[key] = self.DateTimeParser(date=value).date
                 if key in self.look_for_time:
                     data[key] = self.DateTimeParser(time=value).time
+            elif value is not None and key in self.look_for_datetime | self.look_for_date | self.look_for_time:
+                raise ValueError(f"Invalid value for {key}: {value}")
         return data
 
     def clean_rows(self, db_dump: dict[str, list[dict]], table: Table, rows: list[dict]) -> list[dict]:
@@ -199,34 +202,76 @@ class AlchemyExporter(BaseService):
 
         return jsonable_encoder(result)
 
-    def restore(self, db_dump: dict) -> None:
-        # setup alembic to run migrations up the version of the backup
-        alembic_data = db_dump["alembic_version"]
-        alembic_version = alembic_data[0]["version_num"]
-
+    @staticmethod
+    def _alembic_config() -> Config:
         alembic_cfg_path = os.getenv("ALEMBIC_CONFIG_FILE", default=str(ALEMBIC_DIR / "alembic.ini"))
 
         if not path.isfile(alembic_cfg_path):
             raise Exception("Provided alembic config path doesn't exist")
 
-        alembic_cfg = Config(alembic_cfg_path)
-        command.upgrade(alembic_cfg, alembic_version)
+        return Config(alembic_cfg_path)
+
+    def known_revisions(self) -> set[str]:
+        """Returns every migration this version of Mealie is able to restore a backup from"""
+        script_directory = ScriptDirectory.from_config(self._alembic_config())
+        return {script.revision for script in script_directory.walk_revisions()}
+
+    def validate_schema(self, db_dump: dict[str, list[dict]]) -> None:
+        """
+        Raises a ValueError if the rows don't fit the database's tables. The tables of other schema versions
+        aren't known until they're migrated, so this only checks dumps with the database's current version.
+        """
+        meta = MetaData()  # not self.meta, since the reflected tables are about to be dropped
+        with self.engine.connect() as connection:
+            meta.reflect(bind=connection)
+            if "alembic_version" not in meta.tables:
+                return
+
+            current_version = connection.execute(text("SELECT version_num FROM alembic_version")).scalar()
+
+        # A rejected dump ends the restore here, so don't leave a pooled connection behind
+        self.engine.dispose()
+
+        if db_dump["alembic_version"][0]["version_num"] != current_version:
+            return
+
+        for table_name, rows in db_dump.items():
+            if not rows:
+                continue
+
+            if table_name not in meta.tables:
+                raise ValueError(f"Unknown table {table_name}")
+
+            columns = meta.tables[table_name].columns
+            required = [column.name for column in columns if not column.nullable and column.server_default is None]
+            for row in rows:
+                if missing := [name for name in required if row.get(name) is None]:
+                    raise ValueError(f"Missing values in table {table_name}: {missing}")
+
+    def restore(self, db_dump: dict) -> None:
+        """
+        Restores all data from dictionary into the database. The dictionary must have already been
+        through `convert_types`, which can fail on bad data and so has to run before the database is dropped.
+        """
+        # setup alembic to run migrations up the version of the backup
+        alembic_data = db_dump["alembic_version"]
+        alembic_version = alembic_data[0]["version_num"]
+
+        command.upgrade(self._alembic_config(), alembic_version)
 
         del db_dump["alembic_version"]
-        """Restores all data from dictionary into the database"""
         with self.engine.begin() as connection:
             with ForeignKeyDisabler(connection, self.engine.dialect.name, logger=self.logger):
-                data = self.convert_types(db_dump)
-
                 self.meta.reflect(bind=self.engine)
-                for table_name, rows in data.items():
+                for table_name, rows in db_dump.items():
                     if not rows:
                         continue
                     table = self.meta.tables[table_name]
                     rows = self.clean_rows(db_dump, table, rows)
 
                     connection.execute(table.delete())
-                    connection.execute(insert(table), rows)
+                    if rows:  # inserting an empty list would insert a row of default values
+                        connection.execute(insert(table), rows)
                 if self.engine.dialect.name == "postgresql":
                     # Restore postgres sequence numbers
                     sequences = [

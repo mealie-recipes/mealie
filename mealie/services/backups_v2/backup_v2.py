@@ -16,7 +16,7 @@ class BackupSchemaMismatch(Exception): ...
 
 
 class BackupV2(BaseService):
-    EXCLUDE_DIRS = {"backups", ".temp"}
+    EXCLUDE_DIRS = {"backups", ".temp", "mealie-pgdata"}
     EXCLUDE_FILES = {"mealie.db"}
     EXCLUDE_FILES_REGEX = {re.compile(r"^mealie\.log(?:\.\d+)?$")}
     EXCLUDE_EXTENTIONS = {".zip"}
@@ -41,6 +41,18 @@ class BackupV2(BaseService):
     def _postgres(self) -> None:
         pass
 
+    @staticmethod
+    def _find_postgres_dirs(root: Path) -> set[Path]:
+        """
+        Finds Postgres data directories in `root`, which may be one itself. They can have any name,
+        so they're recognized by their contents.
+        """
+        return {
+            version_file.parent
+            for version_file in root.rglob("PG_VERSION")
+            if any(version_file.with_name(name).is_dir() for name in ("base", "global"))
+        }
+
     def backup(self) -> Path:
         # sourcery skip: merge-nested-ifs, reintroduce-else, remove-redundant-continue
         timestamp = datetime.datetime.now(datetime.UTC).strftime("%Y.%m.%d.%H.%M.%S")
@@ -57,6 +69,8 @@ class BackupV2(BaseService):
 
         database_json = self.db_exporter.dump()
 
+        postgres_dirs = self._find_postgres_dirs(self.directories.DATA_DIR) - {self.directories.DATA_DIR}
+
         with ZipFile(backup_file, "w") as zip_file:
             zip_file.writestr("database.json", json.dumps(database_json))
 
@@ -68,24 +82,57 @@ class BackupV2(BaseService):
                     continue
 
                 if data_file.is_file() and data_file.suffix not in self.EXCLUDE_EXTENTIONS:
-                    if data_file.parent.name in self.EXCLUDE_DIRS:
+                    relative_path = data_file.relative_to(self.directories.DATA_DIR)
+
+                    if not self.EXCLUDE_DIRS.isdisjoint(relative_path.parent.parts):
                         continue
 
-                    zip_file.write(data_file, f"data/{data_file.relative_to(self.directories.DATA_DIR)}")
+                    if not postgres_dirs.isdisjoint(data_file.parents):
+                        continue
+
+                    zip_file.write(data_file, f"data/{relative_path}")
 
         return backup_file
 
-    def _copy_data(self, data_path: Path) -> None:
+    def _find_dirs_to_restore(self, data_path: Path) -> list[Path]:
+        """
+        Finds the backup's data directories which can replace the ones in the data directory. Backups may contain
+        directories which should've been excluded, and restoring those would wipe the live ones.
+        """
+        dirs = []
         for f in data_path.iterdir():
-            if f.is_file():
-                if f.name not in self.RESTORE_FILES:
-                    continue
-
-                shutil.copyfile(f, self.directories.DATA_DIR / f.name)
+            if not f.is_dir() or f.name in self.EXCLUDE_DIRS:
                 continue
 
-            shutil.rmtree(self.directories.DATA_DIR / f.name)
-            shutil.copytree(f, self.directories.DATA_DIR / f.name)
+            destination = self.directories.DATA_DIR / f.name
+            if self._find_postgres_dirs(f) or self._find_postgres_dirs(destination):
+                self.logger.warning(f"not restoring '{f.name}' because it contains a Postgres data directory")
+                continue
+
+            if destination.exists() and not destination.is_dir():
+                raise ValueError(f"Invalid backup file. '{f.name}' is a directory in the backup, but a file on disk")
+
+            dirs.append(f)
+
+        return dirs
+
+    def _copy_data(self, data_path: Path, dirs: list[Path]) -> None:
+        for file_name in self.RESTORE_FILES:
+            if data_path.joinpath(file_name).is_file():
+                shutil.copyfile(data_path / file_name, self.directories.DATA_DIR / file_name)
+
+        for f in dirs:
+            destination = self.directories.DATA_DIR / f.name
+
+            # The destination may be a mount point, which can't be removed, so we replace its contents instead
+            if destination.is_dir():
+                for child in destination.iterdir():
+                    if child.is_dir() and not child.is_symlink():
+                        shutil.rmtree(child)
+                    else:
+                        child.unlink()
+
+            shutil.copytree(f, destination, dirs_exist_ok=True)
 
         # since we copied a new .secret, AppSettings has the wrong secret info
         self.logger.info("invalidating appsettings cache")
@@ -111,7 +158,18 @@ class BackupV2(BaseService):
                 )
                 raise ValueError("Invalid backup file")
 
-            database_json = contents.read_tables()
+            if not contents.validate_tables():
+                self.logger.error("Invalid backup file. database.json does not map table names to lists of rows")
+                raise ValueError("Invalid backup file")
+
+            schema_version = contents.schema_version()
+            if schema_version not in self.db_exporter.known_revisions():
+                self.logger.error(f"Invalid backup file. unknown database schema version '{schema_version}'")
+                raise BackupSchemaMismatch(f"Unknown database schema version '{schema_version}'")
+
+            database_json = self.db_exporter.convert_types(contents.read_tables())
+            self.db_exporter.validate_schema(database_json)
+            dirs_to_restore = self._find_dirs_to_restore(contents.data_directory)
 
             # ================================
             # Purge Database
@@ -128,6 +186,6 @@ class BackupV2(BaseService):
             self.logger.info("database tables imported successfully")
 
             self.logger.info("restoring data directory")
-            self._copy_data(contents.data_directory)
+            self._copy_data(contents.data_directory, dirs_to_restore)
             self.logger.info("data directory restored successfully")
         self.logger.info("backup restore complete")
