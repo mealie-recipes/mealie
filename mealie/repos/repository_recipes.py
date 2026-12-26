@@ -14,7 +14,9 @@ from sqlalchemy.exc import IntegrityError
 from mealie.db.models.household import Household, HouseholdToRecipe
 from mealie.db.models.recipe.category import Category
 from mealie.db.models.recipe.ingredient import RecipeIngredientModel, RecipeIngredientSubstitutionModel
+from mealie.db.models.recipe.nutrition import Nutrition
 from mealie.db.models.recipe.recipe import RecipeModel
+from mealie.db.models.recipe.settings import RecipeSettings
 from mealie.db.models.recipe.tag import Tag
 from mealie.db.models.recipe.tool import Tool
 from mealie.db.models.users.user_to_recipe import UserToRecipe
@@ -168,8 +170,11 @@ class RepositoryRecipes(RecipeSuggestionMixin, HouseholdRepositoryGeneric[Recipe
             self.session.rollback()
             raise
 
-        # remove the recipe
         try:
+            # The ORM loads only one row per scalar relationship. Delete all rows for this recipe in both tables.
+            self.session.execute(sa.delete(Nutrition).where(Nutrition.recipe_id == recipe_as_model.id))
+            self.session.execute(sa.delete(RecipeSettings).where(RecipeSettings.recipe_id == recipe_as_model.id))
+            self.session.expire(recipe, ["nutrition", "settings"])
             self.session.delete(recipe)
             self.session.commit()
         except Exception:

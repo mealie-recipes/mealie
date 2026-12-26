@@ -3,9 +3,11 @@ from unittest.mock import Mock
 from uuid import UUID, uuid4
 
 import pytest
+from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from mealie.db.models.recipe import Nutrition, RecipeModel, RecipeSettings
 from mealie.repos.all_repositories import get_repositories
 from mealie.repos.repository_factory import AllRepositories
 from mealie.repos.repository_generic import RepositoryGeneric
@@ -17,6 +19,32 @@ from mealie.schema.response import OrderDirection, PaginationQuery
 from mealie.schema.user.user import GroupBase, UserRatingSave
 from tests.utils.factories import random_email, random_string
 from tests.utils.fixture_schemas import TestUser
+
+
+@pytest.mark.parametrize("child_type", [Nutrition, RecipeSettings])
+@pytest.mark.filterwarnings("ignore:Multiple rows returned with uselist=False:sqlalchemy.exc.SAWarning")
+def test_delete_recipe_with_duplicate_child_rows(
+    unique_user: TestUser, child_type: type[Nutrition] | type[RecipeSettings]
+) -> None:
+    recipes = unique_user.repos.recipes
+    session = unique_user.repos.session
+    recipe, other = [
+        recipes.create(RecipeDraft(name=random_string(), group_id=unique_user.group_id, user_id=unique_user.user_id))
+        for _ in range(2)
+    ]
+    duplicate = child_type()
+    duplicate.recipe_id = recipe.id
+    session.add(duplicate)
+    session.commit()
+    rows = select(child_type.id).where(child_type.recipe_id == recipe.id)
+    assert len(session.scalars(rows).all()) == 2
+
+    deleted = recipes.delete_many([recipe.slug])
+
+    assert [item.id for item in deleted] == [recipe.id]
+    assert session.get(RecipeModel, recipe.id) is None
+    assert session.scalar(rows) is None
+    assert session.scalar(select(child_type.id).where(child_type.recipe_id == other.id)) is not None
 
 
 def test_create_recipe_stops_retrying_integrity_errors(unique_user: TestUser, monkeypatch: pytest.MonkeyPatch) -> None:
