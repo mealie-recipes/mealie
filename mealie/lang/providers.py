@@ -42,15 +42,12 @@ def _load_factory() -> i18n.ProviderFactory:
 
 def get_locale_provider(accept_language: str | None = Header(None)) -> Translator:
     factory = _load_factory()
-    accept_language = accept_language or "en-US"
     return factory.get(accept_language)
 
 
 def get_locale_config(accept_language: str | None = Header(None)) -> LocaleConfig:
-    if accept_language and accept_language in LOCALE_CONFIG:
-        return LOCALE_CONFIG[accept_language]
-    else:
-        return LOCALE_CONFIG["en-US"]
+    resolved = _load_factory().resolve_locale(accept_language)
+    return LOCALE_CONFIG.get(resolved, LOCALE_CONFIG["en-US"])
 
 
 @lru_cache
