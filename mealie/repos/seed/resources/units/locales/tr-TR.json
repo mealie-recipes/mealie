@@ -48,14 +48,14 @@
         "abbreviation": "ml"
     },
     "centiliter": {
-        "name": "centiliter",
-        "plural_name": "centiliters",
+        "name": "santilitre",
+        "plural_name": "santilitre",
         "description": "",
         "abbreviation": "cl"
     },
     "deciliter": {
-        "name": "deciliter",
-        "plural_name": "deciliters",
+        "name": "desilitre",
+        "plural_name": "desilitre",
         "description": "",
         "abbreviation": "dl"
     },
@@ -157,8 +157,8 @@
         "abbreviation": ""
     },
     "slice": {
-        "name": "slice",
-        "plural_name": "slices",
+        "name": "dilim",
+        "plural_name": "dilim",
         "description": "",
         "abbreviation": ""
     },
@@ -175,8 +175,8 @@
         "abbreviation": ""
     },
     "drop": {
-        "name": "drop",
-        "plural_name": "drops",
+        "name": "damla",
+        "plural_name": "damla",
         "description": "",
         "abbreviation": ""
     }

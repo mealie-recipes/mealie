@@ -143,8 +143,8 @@
         "plural_name": ""
       },
       "sun dried tomato": {
-        "name": "sonnengetrocknete Tomate",
-        "plural_name": "sonnengetrocknete Tomaten"
+        "name": "getrocknete Tomate",
+        "plural_name": "getrocknete Tomaten"
       },
       "radish": {
         "name": "Radieschen",
@@ -191,8 +191,8 @@
         "plural_name": ""
       },
       "turnip": {
-        "name": "Steckrübe",
-        "plural_name": "Steckrüben"
+        "name": "Speiserübe",
+        "plural_name": "Speiserüben"
       },
       "bok choy": {
         "name": "Pak Choi",
@@ -564,11 +564,11 @@
         "plural_name": ""
       },
       "egg noodle": {
-        "name": "Eiernudeln",
+        "name": "Eiernudel",
         "plural_name": "Eiernudeln"
       },
       "spiral pasta": {
-        "name": "Spiralnudel",
+        "name": "Spiralnudeln",
         "plural_name": ""
       },
       "lasagna noodle": {
@@ -653,7 +653,7 @@
     "name": "Fleisch",
     "foods": {
       "ground beef": {
-        "name": "Hackfleisch",
+        "name": "Rinderhack",
         "plural_name": ""
       },
       "beef steak": {
@@ -742,7 +742,7 @@
       },
       "whole chicken": {
         "name": "ganzes Hähnchen",
-        "plural_name": "ganzes Hähnchen"
+        "plural_name": "ganze Hähnchen"
       },
       "whole turkey": {
         "name": "ganze Pute",
@@ -753,7 +753,7 @@
         "plural_name": "Hähnchenschenkel"
       },
       "chicken wing": {
-        "name": "Chicken Wing (Hähnchenflügel)",
+        "name": "Hähnchenflügel",
         "plural_name": "Hähnchenflügel"
       },
       "turkey breast": {
@@ -1068,7 +1068,7 @@
         "plural_name": ""
       },
       "greek yogurt": {
-        "name": "Griechischer Joghurt",
+        "name": "griechischer Joghurt",
         "plural_name": ""
       },
       "cream": {
@@ -1583,7 +1583,7 @@
         "plural_name": ""
       },
       "apple cider vinegar": {
-        "name": "Apfelweinessig",
+        "name": "Apfelessig",
         "plural_name": ""
       },
       "balsamic vinegar": {
@@ -1994,8 +1994,8 @@
         "plural_name": ""
       },
       "chocolate chip": {
-        "name": "Schokoladen-Chip",
-        "plural_name": "Schokoladen-Chips"
+        "name": "Schokodrop",
+        "plural_name": "Schokodrops"
       },
       "whole-wheat flour": {
         "name": "Weizenvollkornmehl",
@@ -2010,7 +2010,7 @@
         "plural_name": ""
       },
       "shredded coconut": {
-        "name": "Kokosraspel",
+        "name": "Kokosraspeln",
         "plural_name": ""
       },
       "cornmeal": {
@@ -2054,7 +2054,7 @@
         "plural_name": ""
       },
       "food coloring": {
-        "name": "Lebensmittelfarbstoff",
+        "name": "Lebensmittelfarbe",
         "plural_name": ""
       },
       "peppermint extract": {
