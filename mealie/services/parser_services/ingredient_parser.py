@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field
 from fractions import Fraction
 from itertools import zip_longest
@@ -201,6 +202,39 @@ class NLPParser(ABCIngredientParser):
 
         return substitutions
 
+    def _extra_connectors(self, sentence: str, foods: list[str]) -> list[str]:
+        """
+        Return the connector ("and", "or", or "") before each food after the first.
+
+        The connector is read from the original sentence between the end of the previous food
+        name and the start of the next one. When a food name cannot be located in order (for
+        example when alternatives share a word like "fresh or dried rosemary"), fall back to
+        "or" so the existing alternative behavior is preserved.
+        """
+        fallback = ["or"] * max(len(foods) - 1, 0)
+        lowered = sentence.lower()
+        positions: list[tuple[int, int]] = []
+        cursor = 0
+
+        for food in foods:
+            if not food:
+                return fallback
+
+            start = lowered.find(food.lower(), cursor)
+            if start == -1:
+                return fallback
+
+            end = start + len(food)
+            positions.append((start, end))
+            cursor = end
+
+        connectors: list[str] = []
+        for (_, previous_end), (next_start, _) in zip(positions, positions[1:], strict=False):
+            matches = re.findall(r"\b(and|or)\b", sentence[previous_end:next_start], re.IGNORECASE)
+            connectors.append(matches[-1].lower() if matches else "")
+
+        return connectors
+
     def _convert_ingredient(self, ingredient: IngredientParserParsedIngredient) -> ParsedIngredient:
         from ingredient_parser.dataclasses import CompositeIngredientAmount
 
@@ -278,7 +312,26 @@ class NLPParser(ABCIngredientParser):
         extra_ingredients = recipe_ingredients[1:] if len(recipe_ingredients) > 1 else []
 
         if extra_ingredients:
-            primary_ingredient.substitutions = self._convert_extra_ingredients(extra_ingredients)
+            connectors = self._extra_connectors(ingredient.sentence, [part.food for part in ing_parts])
+            alternative_ingredients: list[RecipeIngredient] = []
+            noted_ingredients: list[RecipeIngredient] = []
+            alternatives_open = True
+
+            for connector, extra in zip(connectors, extra_ingredients, strict=True):
+                if connector == "or" and alternatives_open:
+                    alternative_ingredients.append(extra)
+                else:
+                    alternatives_open = False
+                    noted_ingredients.append(extra)
+
+            if noted_ingredients:
+                noted_parts = [self.t("recipe.and-amount", amount=extra.display) for extra in noted_ingredients]
+                primary_ingredient.note = ", ".join(
+                    [*noted_parts, primary_ingredient.note] if primary_ingredient.note else noted_parts
+                )
+
+            if alternative_ingredients:
+                primary_ingredient.substitutions = self._convert_extra_ingredients(alternative_ingredients)
 
         parsed_ingredient = ParsedIngredient(
             input=ingredient.sentence,
