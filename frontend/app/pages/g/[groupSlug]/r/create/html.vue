@@ -261,14 +261,23 @@ async function createFromHtmlOrJson(htmlOrJsonData: string | object | null, impo
   state.error = false;
   state.errorMessage = "";
   state.loading = true;
-  const { response, error } = await api.recipes.createOneByHtmlOrJson(
-    dataString,
-    importKeywordsAsTags,
-    importCategories,
-    url,
-    (message: string) => createStatus.value = message,
-  );
-  createStatus.value = null;
+  let response: AxiosResponse<string> | null = null;
+  let error: Error | null = null;
+  try {
+    ({ response, error } = await api.recipes.createOneByHtmlOrJson(
+      dataString,
+      importKeywordsAsTags,
+      importCategories,
+      url,
+      (message: string) => createStatus.value = message,
+    ));
+  }
+  catch (err) {
+    error = err instanceof Error ? err : new Error("Recipe creation failed");
+  }
+  finally {
+    createStatus.value = null;
+  }
   state.errorMessage = error?.message || "";
   handleResponse(response, importKeywordsAsTags);
 }
