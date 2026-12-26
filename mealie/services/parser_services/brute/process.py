@@ -194,10 +194,15 @@ def parse(ing_str, parser) -> BruteParsedIngredient:
         # try to parse as unit and ingredient (e.g. "a tblsp salt"), with unit in first three tokens
         # won't work for units that have spaces
         for index, token in enumerate(tokens[:3]):
-            if parser.data_matcher.find_unit_match(token):
-                unit = token
-                ingredient, note = parse_ingredient(tokens[index + 1 :])
-                break
+            remaining = tokens[index + 1 :]
+            if not remaining or not parser.data_matcher.find_unit_match(token):
+                continue
+            try:
+                ingredient, note = parse_ingredient(remaining)
+            except ValueError:
+                continue
+            unit = token
+            break
         if not unit:
             try:
                 # no unit -> parse everything as ingredient
