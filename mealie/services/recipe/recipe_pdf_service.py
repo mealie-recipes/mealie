@@ -449,21 +449,71 @@ class RecipePdfRenderer:
                 pdf.multi_cell(text_width, 5.4, step.summary, align=Align.L, new_x=XPos.LMARGIN, new_y=YPos.NEXT)
                 pdf.set_x(text_x)
             pdf.set_font(SANS, size=10)
-            pdf.multi_cell(
-                text_width,
-                5.4,
-                self._strip_step_number(step.text, number),
-                align=Align.L,
-                new_x=XPos.LMARGIN,
-                new_y=YPos.NEXT,
-            )
+            self._render_step_content(recipe, self._strip_step_number(step.text, number), text_width)
             pdf.ln(3.5)
 
     @staticmethod
     def _strip_step_number(text: str, number: int) -> str:
         # Scraped steps often carry their own "3." prefix, which would print next to our number.
         return re.sub(rf"^\s*{number}[.)]\s+", "", text, count=1)
+    _STEP_IMG_RE = re.compile(
+        r"""<img\b[^>]*?\bsrc=["']([^"']+)["'][^>]*?/?>|!\[[^\]]*\]\(([^)]+)\)""",
+        re.IGNORECASE,
+    )
 
+    def _render_step_content(self, recipe: RecipeOut, text: str, text_width: float) -> None:
+        pdf = self.pdf
+        asset_dir = (RecipeOut.directory_from_id(recipe.id) / "assets").resolve()
+        pos = 0
+
+        for match in self._STEP_IMG_RE.finditer(text):
+            before = text[pos : match.start()].strip()
+            if before:
+                pdf.set_x(pdf.l_margin + STEP_GUTTER_MM)
+                pdf.multi_cell(
+                    text_width,
+                    5.4,
+                    before,
+                    align=Align.L,
+                    markdown=True,
+                    new_x=XPos.LMARGIN,
+                    new_y=YPos.NEXT,
+                )
+
+            src = (match.group(1) or match.group(2) or "").strip()
+            filename = Path(src.split("?", 1)[0]).name
+            if filename and f"/recipes/{recipe.id}/assets/" in src:
+                img_path = (asset_dir / filename).resolve()
+                if img_path.parent == asset_dir and img_path.is_file():
+                    try:
+                        with Image.open(img_path) as img:
+                            w, h = img.size
+                            if w > 0 and h > 0:
+                                render_w = min(text_width, 80.0)
+                                render_h = render_w * (h / w)
+                                if pdf.will_page_break(render_h + 2):
+                                    pdf.add_page()
+                                buffer = BytesIO()
+                                img.convert("RGB").save(buffer, "JPEG", quality=IMAGE_JPEG_QUALITY)
+                                pdf.image(buffer, x=pdf.l_margin + STEP_GUTTER_MM, w=render_w, h=render_h)
+                                pdf.ln(2)
+                    except (OSError, UnidentifiedImageError):
+                        pass
+
+            pos = match.end()
+
+        remaining = text[pos:].strip()
+        if remaining or pos == 0:
+            pdf.set_x(pdf.l_margin + STEP_GUTTER_MM)
+            pdf.multi_cell(
+                text_width,
+                5.4,
+                remaining,
+                align=Align.L,
+                markdown=True,
+                new_x=XPos.LMARGIN,
+                new_y=YPos.NEXT,
+            )
     # ==============================================================================================
     # Shared pieces
 
