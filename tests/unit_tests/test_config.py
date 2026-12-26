@@ -139,6 +139,14 @@ psql_validation_cases = [
         ],
     ),
     (
+        "slash_in_password",
+        [
+            "POSTGRES_PASSWORD",
+            "My/Password",
+            "My%2FPassword",
+        ],
+    ),
+    (
         "no_encode_needed_password",
         [
             "POSTGRES_PASSWORD",
