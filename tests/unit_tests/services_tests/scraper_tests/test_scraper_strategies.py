@@ -3,9 +3,14 @@ from typing import Any
 
 import pytest
 from recipe_scrapers import scrape_html
+from recipe_scrapers._grouping_utils import IngredientGroup
 
 from mealie.lang.providers import get_locale_provider
-from mealie.services.scraper.scraper_strategies import RecipeScraperPackage, prefer_structured_instructions
+from mealie.services.scraper.scraper_strategies import (
+    RecipeScraperPackage,
+    ingredient_section_titles,
+    prefer_structured_instructions,
+)
 
 SECTIONED_RECIPE = {
     "@context": "https://schema.org/",
@@ -293,3 +298,62 @@ def test_schema_tools_are_kept(tool: Any, expected: list[str]) -> None:
     _, extras = strategy.clean_scraper(scraped_data, "https://example.com")
 
     assert extras._tools == expected
+
+
+def scrape_ingredients(card: str, ingredients: list[str]) -> list[tuple[str | None, str | None]]:
+    """Import a page whose recipe card markup accompanies its structured data."""
+    html = RecipeScraperPackage.ld_json_to_html(json.dumps({**FLAT_RECIPE, "recipeIngredient": ingredients}))
+    html = html.replace("<body></body>", f"<body>{card}</body>")
+    scraped_data = scrape_html(html, org_url="https://example.com", supported_only=False)
+
+    strategy = RecipeScraperPackage(
+        "https://example.com",
+        get_locale_provider(),
+        repos=None,  # type: ignore[arg-type]
+    )
+    recipe, _ = strategy.clean_scraper(scraped_data, "https://example.com")
+    return [(ingredient.title, ingredient.note) for ingredient in recipe.recipe_ingredient]
+
+
+def wprm_group(heading: str, ingredients: list[str]) -> str:
+    items = "".join(f'<li class="wprm-recipe-ingredient">{ingredient}</li>' for ingredient in ingredients)
+    title = f'<h4 class="wprm-recipe-group-name">{heading}</h4>' if heading else ""
+    return f'<div class="wprm-recipe-ingredient-group">{title}<ul>{items}</ul></div>'
+
+
+def test_ingredient_headings_are_kept_as_ingredient_titles():
+    card = wprm_group("For the Sauce", ["1 tbsp butter", "1 onion"]) + wprm_group("For the Beef", ["1 lb beef"])
+
+    assert scrape_ingredients(card, ["1 tbsp butter", "1 onion", "1 lb beef"]) == [
+        ("For the Sauce", "1 tbsp butter"),
+        (None, "1 onion"),
+        ("For the Beef", "1 lb beef"),
+    ]
+
+
+def test_ingredients_before_the_first_heading_have_no_title():
+    card = wprm_group("", ["1 lb beef"]) + wprm_group("To Serve", ["1 lime"])
+
+    assert scrape_ingredients(card, ["1 lb beef", "1 lime"]) == [(None, "1 lb beef"), ("To Serve", "1 lime")]
+
+
+@pytest.mark.parametrize(
+    "card",
+    [
+        pytest.param("", id="no recipe card"),
+        pytest.param(wprm_group("", ["1 onion", "1 lb beef"]), id="card without headings"),
+        pytest.param(wprm_group("For the Beef", ["1 lb beef"]), id="card misses an ingredient"),
+        pytest.param(wprm_group("For the Beef", ["1 lb beef", "1 onion"]), id="card has another order"),
+    ],
+)
+def test_ingredients_stay_flat_when_the_card_does_not_match(card: str):
+    assert scrape_ingredients(card, ["1 onion", "1 lb beef"]) == [(None, "1 onion"), (None, "1 lb beef")]
+
+
+def test_ingredient_section_titles_rejects_a_group_without_a_heading_after_a_section():
+    groups = [
+        IngredientGroup(purpose="For the Beef", ingredients=["1 lb beef"]),
+        IngredientGroup(purpose=None, ingredients=["1 onion"]),
+    ]
+
+    assert ingredient_section_titles(groups, ["1 lb beef", "1 onion"]) == []

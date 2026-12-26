@@ -9,6 +9,7 @@ from fastapi import HTTPException, status
 
 if TYPE_CHECKING:
     from recipe_scrapers import SchemaScraperFactory
+    from recipe_scrapers._grouping_utils import IngredientGroup
 
 from mealie.core import exceptions
 from mealie.core.dependencies.dependencies import get_temporary_path
@@ -99,6 +100,30 @@ def prefer_structured_instructions(structured: list[dict], flat: list[dict]) -> 
         for step in flat
         if step.get("text") and not _is_stringified_mapping(step["text"])
     )
+
+
+def ingredient_section_titles(groups: list[IngredientGroup], ingredients: list[str]) -> list[str | None]:
+    """Line the page's ingredient headings up with the flat ingredient list.
+
+    Returns one entry per ingredient: the heading on the first ingredient of each section, which
+    is how the frontend groups the ingredients that follow it, and None everywhere else.
+
+    recipe_scrapers reads the headings off the page and matches each ingredient by similarity, so
+    a group can repeat, drop or reorder ingredients. The result is empty unless the groups hold
+    exactly the flat list, in the same order. It is also empty when a group without a heading
+    follows one with a heading, because its ingredients would join the wrong section.
+    """
+    if [ingredient for group in groups for ingredient in group.ingredients] != ingredients:
+        return []
+
+    headings = [cleaner.clean_string(group.purpose or "") for group in groups]
+    if not any(headings) or not all(headings[1:]):
+        return []
+
+    titles: list[str | None] = []
+    for heading, group in zip(headings, groups, strict=True):
+        titles += [heading or None, *[None] * (len(group.ingredients) - 1)]
+    return titles
 
 
 class ABCScraperStrategy(ABC):
@@ -207,6 +232,28 @@ class RecipeScraperPackage(ABCScraperStrategy):
 
             return value
 
+        def get_ingredients() -> list[Any]:
+            ingredients = try_get_default(
+                scraped_data.ingredients,
+                "recipeIngredient",
+                [""],
+                cleaner.clean_ingredients,
+            )
+
+            try:
+                titles = ingredient_section_titles(scraped_data.ingredient_groups(), scraped_data.ingredients())
+            except Exception:
+                self.logger.debug("Unable to read ingredient sections, importing a flat ingredient list")
+                return ingredients
+
+            if len(titles) != len(ingredients):
+                return ingredients
+
+            return [
+                RecipeIngredient(title=title, note=ingredient)
+                for title, ingredient in zip(titles, ingredients, strict=True)
+            ]
+
         def get_instructions() -> list[RecipeStep]:
             flat = get_flat_instructions()
             instructions = pick_structured_instructions(flat) or flat
@@ -309,12 +356,7 @@ class RecipeScraperPackage(ABCScraperStrategy):
             description=try_get_default(scraped_data.description, "description", "", cleaner.clean_string),
             nutrition=try_get_default(scraped_data.nutrients, "nutrition", None, cleaner.clean_nutrition),
             recipe_yield=try_get_default(scraped_data.yields, "recipeYield", "1", cleaner.clean_string),
-            recipe_ingredient=try_get_default(
-                scraped_data.ingredients,
-                "recipeIngredient",
-                [""],
-                cleaner.clean_ingredients,
-            ),
+            recipe_ingredient=get_ingredients(),
             recipe_instructions=get_instructions(),
             total_time=total_time,
             total_time_seconds=total_time_seconds,
