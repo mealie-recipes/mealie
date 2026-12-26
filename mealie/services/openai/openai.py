@@ -13,7 +13,7 @@ from collections.abc import Sequence
 from functools import cached_property
 from pathlib import Path
 from textwrap import dedent
-from typing import TYPE_CHECKING, TypeVar
+from typing import TYPE_CHECKING, Literal, TypeVar
 
 if TYPE_CHECKING:
     from openai import AsyncOpenAI
@@ -484,6 +484,7 @@ class OpenAIService(BaseService):
         provider: AIProviderOut,
         *,
         use_system_message: bool = True,
+        reasoning_effort: Literal["low", "medium", "high"] | None = None,
     ) -> T | None:
         import openai
         from openai.types.chat import ChatCompletion
@@ -501,6 +502,7 @@ class OpenAIService(BaseService):
             messages=messages,
             model=provider.model,
             response_format=response_schema,
+            **({"reasoning_effort": reasoning_effort} if reasoning_effort else {}),
         ) as response:
             data = json.loads(await response.text())
 
@@ -530,8 +532,13 @@ class OpenAIService(BaseService):
         attachments: Sequence[OpenAIAttachment] | None = None,
         provider: AIProviderOut | None = None,
         use_system_message: bool = True,
+        reasoning_effort: Literal["low", "medium", "high"] | None = None,
     ) -> T | None:
-        """Send data to OpenAI and return the response message content"""
+        """
+        Send data to OpenAI and return the response message content
+
+        `reasoning_effort` is a hint. Not every model accepts it, so a rejected request is sent again without it.
+        """
         import openai
 
         try:
@@ -542,9 +549,23 @@ class OpenAIService(BaseService):
             for attachment in attachments or []:
                 user_messages.append(attachment.build_message())
 
-            return await self._get_raw_response(
-                prompt, user_messages, response_schema, provider, use_system_message=use_system_message
-            )
+            try:
+                return await self._get_raw_response(
+                    prompt,
+                    user_messages,
+                    response_schema,
+                    provider,
+                    use_system_message=use_system_message,
+                    reasoning_effort=reasoning_effort,
+                )
+            except openai.BadRequestError:
+                if not reasoning_effort:
+                    raise
+
+                self.logger.debug(f"{provider.model} rejected the request, sending it without reasoning effort")
+                return await self._get_raw_response(
+                    prompt, user_messages, response_schema, provider, use_system_message=use_system_message
+                )
         except openai.RateLimitError as e:
             raise exceptions.RateLimitError(str(e)) from e
         except Exception as e:

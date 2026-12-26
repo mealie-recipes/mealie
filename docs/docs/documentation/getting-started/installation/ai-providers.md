@@ -27,6 +27,14 @@ While Mealie has prompts for each AI task, you can customize them with your own 
 - When importing a recipe via URL, if the default recipe scraper is unable to read the recipe data from a webpage, the webpage contents will be parsed by AI (:octicons-tag-24: v1.9.0)
 - The **Import with AI** page creates a recipe out of just about anything: pasted text, HTML, or JSON, photos of a recipe, a link, or any combination of them (:octicons-tag-24: v3.23.0)
 
+## Match foods with AI
+
+When you parse ingredients, Mealie compares the spelling of each food to the foods you already have. It can't tell that "ground ginger" and "ginger powder" are the same thing.
+
+Turn on **Match Foods with AI** in your group's AI provider settings to have your default provider look at the foods that have no match. It works with every ingredient parser. Mealie only sends a request when a food has no match, and AI can only pick from your existing foods. If it isn't sure, the food stays unmatched and you choose what to do with it, as before.
+
+Words that only describe the food are added to the note: "large yellow onion" becomes "yellow onion" with the note "large". Words that make it a different product prevent a match, so "low sodium soy sauce" isn't matched to "soy sauce".
+
 ## Import with AI
 
 The **Import with AI** page, found under *Create ➞ Import with AI*, creates a recipe from any combination of:

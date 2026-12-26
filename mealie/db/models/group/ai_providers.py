@@ -175,6 +175,7 @@ class AIProviderSettings(SqlAlchemyBase, BaseMixins):
     )
 
     enrich_non_ai_imports: orm.Mapped[bool] = orm.mapped_column(sa.Boolean, default=False, server_default=sa.false())
+    match_foods_with_ai: orm.Mapped[bool] = orm.mapped_column(sa.Boolean, default=False, server_default=sa.false())
 
     @auto_init()
     def __init__(self, **_) -> None:

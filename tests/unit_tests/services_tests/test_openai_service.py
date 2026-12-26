@@ -403,6 +403,45 @@ async def test_get_response_sends_schema_as_response_format(settings_stub):
     ]
 
 
+def _bad_request() -> openai.BadRequestError:
+    request = httpx.Request("POST", "http://localhost")
+    return openai.BadRequestError("unsupported value", response=httpx.Response(400, request=request), body=None)
+
+
+@pytest.mark.asyncio
+async def test_get_response_sends_again_without_rejected_reasoning_effort(settings_stub):
+    svc = OpenAIService(_make_mock_repos())
+    completions = _FakeCompletions()
+
+    def parse(**kwargs):
+        completions.parse_calls.append(kwargs)
+        if "reasoning_effort" in kwargs:
+            return _FakeStream(None, _bad_request())
+        return _FakeStream(_make_body('{"answer": "hi"}'))
+
+    completions.parse = parse
+    svc.get_client = MagicMock(return_value=_FakeClient(completions))
+
+    result = await svc.get_response(
+        "system prompt", "hello", response_schema=_SampleSchema, provider=_make_provider(), reasoning_effort="low"
+    )
+
+    assert result is not None
+    assert result.answer == "hi"
+    assert [call.get("reasoning_effort") for call in completions.parse_calls] == ["low", None]
+
+
+@pytest.mark.asyncio
+async def test_get_response_bad_request_without_reasoning_effort_is_not_sent_again(settings_stub):
+    svc = OpenAIService(_make_mock_repos())
+    completions = _FakeCompletions(parse_exc=_bad_request())
+    svc.get_client = MagicMock(return_value=_FakeClient(completions))
+
+    with pytest.raises(Exception, match="BadRequestError"):
+        await svc.get_response("system prompt", "hello", response_schema=_SampleSchema, provider=_make_provider())
+    assert len(completions.parse_calls) == 1
+
+
 @pytest.mark.asyncio
 async def test_get_response_strips_markdown_fence_from_strict_response(settings_stub):
     svc = OpenAIService(_make_mock_repos())
