@@ -121,11 +121,34 @@ class RepositoryUnit(GroupRepositoryGeneric[IngredientUnitOut, IngredientUnitMod
         data = [self._add_standardized_unit(i) for i in data]
         return super().create_many(data)
 
+    def _merge_aliases(self, from_model: IngredientUnitModel, to_model: IngredientUnitModel) -> None:
+        """
+        Moves the aliases of the merged-away unit to the target, so the parser still matches them.
+
+        The merge deletes an alias that is equal to a name, an abbreviation, or an alias of the target.
+        """
+
+        known_names = {
+            to_model.name_normalized,
+            to_model.plural_name_normalized,
+            to_model.abbreviation_normalized,
+            to_model.plural_abbreviation_normalized,
+        }
+        known_names.update(alias.name_normalized for alias in to_model.aliases)
+
+        for alias in list(from_model.aliases):
+            if alias.name_normalized in known_names:
+                continue
+
+            known_names.add(alias.name_normalized)
+            to_model.aliases.append(alias)
+
     def merge(self, from_unit: UUID4, to_unit: UUID4) -> IngredientUnitOut | None:
         from_model = self._get_unit(from_unit)
         to_model = self._get_unit(to_unit)
 
         to_model.ingredients += from_model.ingredients
+        self._merge_aliases(from_model, to_model)
 
         # Shopping list items reference the unit directly rather than through the ingredients
         # relationship, so they have to be repointed explicitly. Without this the delete below

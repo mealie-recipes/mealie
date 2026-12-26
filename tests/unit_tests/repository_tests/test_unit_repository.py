@@ -2,6 +2,7 @@ from uuid import UUID
 
 import pytest
 import sqlalchemy as sa
+from sqlalchemy.exc import NoResultFound
 from sqlalchemy.orm import Session
 
 from mealie.repos.all_repositories import AllRepositories, get_repositories
@@ -232,3 +233,60 @@ def test_unit_listing_query_count_does_not_grow_with_units(unique_user: TestUser
     few = statements_to_list_all()
     add_units(12)
     assert statements_to_list_all() == few
+
+
+def test_unit_merger_moves_aliases(unique_user: TestUser):
+    database = unique_user.repos
+    target_name = random_string(10)
+    target_abbreviation = random_string(4)
+    new_alias = random_string(10)
+    shared_alias = random_string(10)
+
+    source = database.ingredient_units.create(
+        IngredientUnitSave(
+            name=random_string(10),
+            group_id=unique_user.group_id,
+            aliases=[
+                IngredientUnitAliasCreate(name=new_alias),
+                IngredientUnitAliasCreate(name=f" {shared_alias.upper()} "),
+                IngredientUnitAliasCreate(name=target_name.upper()),
+                IngredientUnitAliasCreate(name=target_abbreviation),
+            ],
+        )
+    )
+    target = database.ingredient_units.create(
+        IngredientUnitSave(
+            name=target_name,
+            abbreviation=target_abbreviation,
+            group_id=unique_user.group_id,
+            aliases=[IngredientUnitAliasCreate(name=shared_alias)],
+        )
+    )
+
+    merged = database.ingredient_units.merge(source.id, target.id)
+
+    assert merged
+    assert sorted(alias.name for alias in merged.aliases) == sorted([shared_alias, new_alias])
+    assert database.ingredient_units.get_one(source.id) is None
+
+
+def test_unit_merger_ignores_unit_from_another_group(unique_user: TestUser, unique_db: AllRepositories):
+    alias = random_string(10)
+    other_unit = unique_db.ingredient_units.create(
+        IngredientUnitSave(
+            name=random_string(10),
+            group_id=unique_db.group_id,
+            aliases=[IngredientUnitAliasCreate(name=alias)],
+        )
+    )
+    target = unique_user.repos.ingredient_units.create(
+        IngredientUnitSave(name=random_string(10), group_id=unique_user.group_id)
+    )
+
+    with pytest.raises(NoResultFound):
+        unique_user.repos.ingredient_units.merge(other_unit.id, target.id)
+
+    unchanged_target = unique_user.repos.ingredient_units.get_one(target.id)
+    unchanged_other_unit = unique_db.ingredient_units.get_one(other_unit.id)
+    assert unchanged_target and unchanged_target.aliases == []
+    assert unchanged_other_unit and [a.name for a in unchanged_other_unit.aliases] == [alias]
