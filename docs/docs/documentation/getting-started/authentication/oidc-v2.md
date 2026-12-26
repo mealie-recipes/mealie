@@ -20,6 +20,11 @@ Signing in with OAuth will automatically find your account in Mealie and link to
 
 If a user previously accessed Mealie via credentials and you want to no longer allow users to log in with `LDAP` or `Mealie` credentials, then you can set the user's *Authentication Method* to `OIDC`. Conversely, if a user's auth method is not `OIDC`, then they can still log in with whatever their auth method is as well as OIDC.
 
+On the first OIDC login, Mealie finds the account with the claim in `OIDC_USER_CLAIM` (`email` by default) and stores the `sub` claim of your IdP on it. Later logins use the `sub` claim first, so a user keeps their account when their email or username changes in the IdP. If `OIDC_USER_CLAIM` is `email`, Mealie also updates the email on the account.
+
+!!! note
+    Each user must log in once with their current email or username before you change it in the IdP. If it already changed, set the same value on the user in Mealie, and the next login links the account.
+
 ### Email Verification
 
 :octicons-tag-24: v3.21.0
