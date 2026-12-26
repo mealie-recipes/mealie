@@ -43,8 +43,11 @@ export interface UserRecipePreferences {
   useMobileCards: boolean;
 }
 
+export type ShoppingListNameFormat = "blank" | "day" | "iso";
+
 export interface UserShoppingListPreferences {
   viewAllLists: boolean;
+  newListName: ShoppingListNameFormat;
 }
 
 export interface UserTimelinePreferences {
@@ -171,6 +174,7 @@ export function useShoppingListPreferences(): Ref<UserShoppingListPreferences> {
     "shopping-list-preferences",
     {
       viewAllLists: false,
+      newListName: "blank" as ShoppingListNameFormat,
     },
     { mergeDefaults: true },
   );

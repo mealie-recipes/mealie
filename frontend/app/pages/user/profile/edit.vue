@@ -184,6 +184,16 @@
             validate-on="blur"
             persistent-hint
           />
+          <v-select
+            v-model="shoppingListPreferences.newListName"
+            class="mt-4"
+            :label="$t('user.new-shopping-list-name')"
+            :items="newListNameOptions"
+            :hint="$t('user.new-shopping-list-name-hint')"
+            density="comfortable"
+            variant="underlined"
+            persistent-hint
+          />
           <v-checkbox
             v-model="userCopy.showAnnouncements"
             hide-details
@@ -228,7 +238,8 @@ import { useUserApi } from "~/composables/api";
 import UserAvatar from "~/components/Domain/User/UserAvatar.vue";
 import UserPasswordStrength from "~/components/Domain/User/UserPasswordStrength.vue";
 import { validators } from "~/composables/use-validators";
-import { useUserActivityPreferences } from "~/composables/use-users/preferences";
+import { useNewShoppingListName } from "~/composables/shopping-list-page/use-new-shopping-list-name";
+import { useShoppingListPreferences, useUserActivityPreferences } from "~/composables/use-users/preferences";
 import useDefaultActivity from "~/composables/use-default-activity";
 import { ActivityKey } from "~/lib/api/types/activity";
 import type { UserBase } from "~/lib/api/types/user";
@@ -253,6 +264,14 @@ const selectedDefaultActivity = ref(getActivityLabel(i18n, activityPreferences.v
 watch(selectedDefaultActivity, () => {
   activityPreferences.value.defaultActivity = getActivityKey(i18n, selectedDefaultActivity.value) ?? ActivityKey.RECIPES;
 });
+
+const shoppingListPreferences = useShoppingListPreferences();
+const { formatName } = useNewShoppingListName();
+const newListNameOptions = computed(() => [
+  { value: "blank", title: i18n.t("user.new-shopping-list-name-blank") },
+  { value: "day", title: formatName("day") },
+  { value: "iso", title: formatName("iso") },
+]);
 
 const userCopy = ref({ ...user.value });
 watch(user, () => {

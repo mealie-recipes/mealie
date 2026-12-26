@@ -37,6 +37,7 @@
               variant="outlined"
               density="compact"
               hide-details
+              @focus="$event.target.select()"
               @keyup.enter="createAndOpenList"
             />
             <div class="d-flex justify-end mt-2 ga-2">
@@ -87,7 +88,7 @@
             color="primary"
             size="small"
             :prepend-icon="$globals.icons.create"
-            @click="newListForm.show = true"
+            @click="showNewListForm(shoppingLists)"
           >
             {{ $t("shopping-list.new-list") }}
           </v-btn>
@@ -291,7 +292,12 @@ const api = useUserApi();
 const preferences = useShoppingListPreferences();
 const { parseIngredientText } = useIngredientTextParser();
 const router = useRouter();
-const { form: newListForm, reset: resetNewListForm, create: createShoppingList } = useNewShoppingListForm();
+const {
+  form: newListForm,
+  show: showNewListForm,
+  reset: resetNewListForm,
+  create: createShoppingList,
+} = useNewShoppingListForm();
 const ready = ref(false);
 
 // Capture values at initialization to avoid reactive updates

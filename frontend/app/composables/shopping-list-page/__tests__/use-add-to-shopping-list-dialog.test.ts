@@ -5,6 +5,7 @@ import { makeShoppingList } from "~/tests/factories";
 
 const getAll = vi.fn();
 const createOne = vi.fn();
+const getNewListName = vi.fn();
 const alertError = vi.hoisted(() => vi.fn());
 
 vi.mock("~/composables/api", () => ({
@@ -16,6 +17,9 @@ vi.mock("~/composables/api", () => ({
 }));
 vi.mock("~/composables/use-toast", () => ({
   alert: { error: alertError },
+}));
+vi.mock("../use-new-shopping-list-name", () => ({
+  useNewShoppingListName: () => ({ getNewListName }),
 }));
 vi.mock("vue-i18n", async importOriginal => ({
   ...(await importOriginal<typeof import("vue-i18n")>()),
@@ -35,6 +39,7 @@ function createList(id: string, name = `List ${id}`): ShoppingListSummary {
 beforeEach(() => {
   getAll.mockReset();
   createOne.mockReset();
+  getNewListName.mockReset();
   alertError.mockReset();
 });
 
@@ -80,6 +85,17 @@ describe("useAddToShoppingListDialog", () => {
 });
 
 describe("useNewShoppingListForm", () => {
+  test("opens with a name that takes the existing lists into account", () => {
+    const lists = [createList("1")];
+    getNewListName.mockReturnValue("Sat, Dec 26");
+    const { form, show } = useNewShoppingListForm();
+
+    show(lists);
+
+    expect(getNewListName).toHaveBeenCalledExactlyOnceWith(lists);
+    expect(form).toEqual({ show: true, name: "Sat, Dec 26", loading: false });
+  });
+
   test("creates a list from the trimmed name and closes the form", async () => {
     const list = createList("1", "Groceries");
     createOne.mockResolvedValue({ data: list });
