@@ -189,7 +189,7 @@ async function onMoveCallback(evt: SortableEvent) {
   if (!fromDay || !toDay) return;
 
   const affectedDays = fromMealsByIndex === toMealsByIndex ? [toDay] : [fromDay, toDay];
-  const movedMeal = mealplansByDate[planKey(toDay)][evt.newIndex as number];
+  const movedMeal = evt.newIndex === undefined ? undefined : mealplansByDate[planKey(toDay)]?.[evt.newIndex];
   if (!movedMeal) return;
 
   // keep the local entry in sync with the destination before saving both lists
@@ -199,7 +199,7 @@ async function onMoveCallback(evt: SortableEvent) {
   const orderedDays = affectedDays.map(day => ({
     date: format(day.date, "yyyy-MM-dd"),
     endDate: day.endDate ? format(day.endDate, "yyyy-MM-dd") : null,
-    entryIds: mealplansByDate[planKey(day)].map(meal => meal.id),
+    entryIds: (mealplansByDate[planKey(day)] ?? []).map(meal => meal.id),
   }));
 
   await props.actions.reorder(orderedDays);

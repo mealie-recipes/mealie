@@ -47,7 +47,7 @@
       />
       <div>
         <div
-          v-for="(rule, idx) in allRules"
+          v-for="rule in allRules"
           :key="rule.id"
         >
           <v-card class="my-2 left-border">
@@ -81,15 +81,15 @@
               />
               <template v-else>
                 <GroupMealPlanRuleForm
-                  v-model:day="allRules[idx].day"
-                  v-model:entry-type="allRules[idx].entryType"
-                  v-model:query-filter-string="allRules[idx].queryFilterString"
-                  :query-filter="allRules[idx].queryFilter"
+                  v-model:day="rule.day"
+                  v-model:entry-type="rule.entryType"
+                  v-model:query-filter-string="rule.queryFilterString"
+                  :query-filter="rule.queryFilter"
                 />
                 <div class="d-flex justify-end">
                   <BaseButton
                     update
-                    :disabled="!allRules[idx].queryFilterString"
+                    :disabled="!rule.queryFilterString"
                     @click="updateRule(rule)"
                   />
                 </div>

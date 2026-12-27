@@ -201,7 +201,7 @@
 </template>
 
 <script setup lang="ts">
-import { format } from "date-fns";
+import { format, parseISO } from "date-fns";
 import MealPlanSeriesScopeDialog from "~/components/Domain/Mealplan/MealPlanSeriesScopeDialog.vue";
 import MealPlanRepeatEndFields from "~/components/Domain/Mealplan/MealPlanRepeatEndFields.vue";
 import RecipeScaleEditButton from "~/components/Domain/Recipe/RecipeScaleEditButton.vue";
@@ -320,14 +320,9 @@ const repeatIsValid = computed(() => {
 const submitDisabled = computed(() => (isRecipe.value ? !recipe.value : !title.value.trim())
   || (repeatChanged.value && !repeatIsValid.value));
 
-function parseEntryDate(date: string) {
-  const [year, month, day] = date.split("-").map(Number);
-  return new Date(year, month - 1, day);
-}
-
 function initialize() {
   entryMode.value = props.entry && !props.entry.recipeId ? "note" : "recipe";
-  selectedDate.value = props.entry ? parseEntryDate(props.entry.date) : props.date ?? new Date();
+  selectedDate.value = props.entry ? parseISO(props.entry.date) : props.date ?? new Date();
   isWeekEntry.value = props.entry ? !!props.entry.endDate : !!props.endDate;
   entryType.value = props.entry?.entryType ?? "dinner";
   recipe.value = props.entry?.recipe ?? null;

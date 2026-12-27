@@ -81,7 +81,7 @@ export function useMealPlanEntryDates() {
    * selects the week containing it.
    */
   const pickerModel = computed<Date | [Date, Date]>({
-    get: () => isWeekEntry.value ? [weekRange.value.start, weekRange.value.end] : selectedDate.value,
+    get: (): Date | [Date, Date] => isWeekEntry.value ? [weekRange.value.start, weekRange.value.end] : selectedDate.value,
     set: (value) => {
       const date = Array.isArray(value) ? value[0] : value;
       if (date) {
