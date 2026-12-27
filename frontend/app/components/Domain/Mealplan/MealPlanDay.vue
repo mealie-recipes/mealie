@@ -13,11 +13,26 @@
     @create="actions.createOne($event)"
     @update="actions.updateOne($event)"
   />
+  <MealPlanRepeatWeekDialog
+    v-if="repeatWeekOpen && endDate"
+    v-model="repeatWeekOpen"
+    :start-date="day"
+    :end-date="endDate"
+    :repeat-week="payload => actions.repeatWeek(payload)"
+  />
   <template v-if="inlineActions">
     <MealPlanDayHeader :day="day" :end-date="endDate" />
     <slot />
     <!-- Day Column Actions -->
-    <div class="d-flex justify-end">
+    <div class="d-flex flex-wrap align-center justify-end">
+      <v-btn
+        v-if="endDate"
+        variant="text"
+        :prepend-icon="$globals.icons.repeat"
+        @click="openRepeatWeek"
+      >
+        {{ $t('meal-plan.repeat-this-week') }}
+      </v-btn>
       <BaseButtonGroup
         v-bind="bindings"
         :buttons="[...commonButtons, ...inlineButtons]"
@@ -42,6 +57,7 @@
             },
             ...commonButtons,
             ...inlineButtons,
+            ...(endDate ? [{ text: $t('meal-plan.repeat-this-week'), icon: $globals.icons.repeat, event: 'repeat-week' }] : []),
           ],
         }]"
       />
@@ -52,6 +68,7 @@
 
 <script setup lang="ts">
 import { format } from "date-fns";
+import MealPlanRepeatWeekDialog from "./MealPlanRepeatWeekDialog.vue";
 import { useUserApi } from "~/composables/api";
 import { useAddToShoppingListDialog } from "~/composables/shopping-list-page/use-add-to-shopping-list-dialog";
 import type { ScaledRecipe } from "~/composables/use-group-mealplan";
@@ -73,7 +90,6 @@ const api = useUserApi();
 const props = withDefaults(defineProps<Props>(), {
   recipes: () => [],
   endDate: null,
-  meal: () => ({}),
 });
 
 const commonButtons = [
@@ -125,6 +141,7 @@ const randomButtons = [
     event: "randomDessert",
   },
 ];
+const repeatWeekOpen = ref(false);
 const inlineButtons = [
   {
     icon: $globals.icons.diceMultiple,
@@ -133,6 +150,10 @@ const inlineButtons = [
     children: randomButtons,
   },
 ];
+
+function openRepeatWeek() {
+  repeatWeekOpen.value = true;
+}
 
 async function randomMeal(date: Date, type: PlanEntryType) {
   const { data } = await api.mealplans.setRandom({
@@ -168,5 +189,6 @@ const bindings = {
   onRandomDrink: () => randomMeal(props.day, "drink"),
   onRandomDessert: () => randomMeal(props.day, "dessert"),
   onShoppingList: addAllToList,
+  onRepeatWeek: openRepeatWeek,
 };
 </script>
