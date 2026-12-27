@@ -25,7 +25,7 @@ from sqlalchemy.engine import Connection
 import mealie.services.recipe.recipe_service as recipe_service_module
 import mealie.services.scraper.recipe_scraper as recipe_scraper_module
 from mealie.db.db_setup import engine
-from mealie.db.models.recipe import RecipeModel
+from mealie.db.models.recipe import Nutrition, RecipeModel, RecipeSettings
 from mealie.pkgs.safehttp.fetch import FetchResult
 from mealie.pkgs.safehttp.transport import AsyncSafeTransport
 from mealie.schema.cookbook.cookbook import CookBookSave
@@ -2600,6 +2600,42 @@ def test_delete_recipe_same_name(api_client: TestClient, unique_user: utils.Test
     response = api_client.get(api_routes.recipes_slug(slug), headers=unique_user.token)
     response = api_client.get(api_routes.recipes_slug(slug), headers=unique_user.token)
     assert response.status_code == 404
+
+
+# SQLAlchemy warns when it finds more than one row for a one-to-one relationship
+@pytest.mark.filterwarnings("ignore:Multiple rows returned with uselist=False:sqlalchemy.exc.SAWarning")
+@pytest.mark.parametrize("model", [Nutrition, RecipeSettings])
+def test_delete_recipe_with_duplicate_one_to_one_rows(
+    api_client: TestClient, unique_user: TestUser, model: type[Nutrition] | type[RecipeSettings]
+):
+    """https://github.com/mealie-recipes/mealie/issues/6890"""
+    session = unique_user.repos.session
+
+    def count_rows(recipe_id: str) -> int | None:
+        return session.scalar(sa.select(sa.func.count()).select_from(model).where(model.recipe_id == recipe_id))
+
+    recipes = []
+    for _ in range(2):
+        response = api_client.post(api_routes.recipes, json={"name": random_string()}, headers=unique_user.token)
+        assert response.status_code == 201
+        response = api_client.get(api_routes.recipes_slug(response.json()), headers=unique_user.token)
+        recipes.append(response.json())
+    recipe, other_recipe = recipes
+
+    duplicate = model()
+    duplicate.recipe_id = recipe["id"]
+    session.add(duplicate)
+    session.commit()
+    assert count_rows(recipe["id"]) == 2
+    session.commit()
+
+    response = api_client.delete(api_routes.recipes_slug(recipe["slug"]), headers=unique_user.token)
+    assert response.status_code == 200
+
+    response = api_client.get(api_routes.recipes_slug(recipe["slug"]), headers=unique_user.token)
+    assert response.status_code == 404
+    assert count_rows(recipe["id"]) == 0
+    assert count_rows(other_recipe["id"]) == 1
 
 
 def test_get_recipe_by_slug_or_id(api_client: TestClient, unique_user: utils.TestUser):
