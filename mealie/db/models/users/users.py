@@ -18,7 +18,7 @@ from .user_to_recipe import UserToRecipe
 if TYPE_CHECKING:
     from ..group import Group
     from ..household import Household
-    from ..household.mealplan import GroupMealPlan
+    from ..household.mealplan import GroupMealPlan, GroupMealPlanSeries
     from ..household.shopping_list import ShoppingList
     from ..recipe import RecipeComment, RecipeModel, RecipeTimelineEvent
     from .password_reset import PasswordResetModel
@@ -103,6 +103,9 @@ class User(SqlAlchemyBase, BaseMixins):
         "RecipeModel", single_parent=True, foreign_keys=[owned_recipes_id]
     )
     mealplans: Mapped[list[GroupMealPlan]] = orm.relationship("GroupMealPlan", order_by="GroupMealPlan.date", **sp_args)
+    meal_plan_series: Mapped[list[GroupMealPlanSeries]] = orm.relationship(
+        "GroupMealPlanSeries", passive_deletes=True, **sp_args
+    )
     shopping_lists: Mapped[list[ShoppingList]] = orm.relationship("ShoppingList", **sp_args)
     rated_recipes: Mapped[list[RecipeModel]] = orm.relationship(
         "RecipeModel",
