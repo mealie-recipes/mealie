@@ -102,6 +102,25 @@ def prefer_structured_instructions(structured: list[dict], flat: list[dict]) -> 
     )
 
 
+def _step_images(instructions: list[dict], base_url: str) -> dict[int, tuple[str, str]]:
+    images = {}
+    for index, step in enumerate(instructions):
+        image = step.get("image")
+        if not image:
+            continue
+
+        try:
+            image_url = urljoin(base_url, image)
+            parsed = urlparse(image_url)
+        except ValueError:
+            continue
+
+        if parsed.scheme in ("http", "https") and parsed.netloc:
+            images[index] = (step["text"], image_url)
+
+    return images
+
+
 class ABCScraperStrategy(ABC):
     """
     Abstract class for all recipe parsers.
@@ -212,15 +231,7 @@ class RecipeScraperPackage(ABCScraperStrategy):
             flat = get_flat_instructions()
             instructions = pick_structured_instructions(flat) or flat
 
-            for index, step in enumerate(instructions):
-                if image := step.get("image"):
-                    try:
-                        image_url = urljoin(self.resource_url, image)
-                        parsed = urlparse(image_url)
-                    except ValueError:
-                        continue
-                    if parsed.scheme in ("http", "https") and parsed.netloc:
-                        extras.step_images[index] = (step["text"], image_url)
+            extras.step_images = _step_images(instructions, self.resource_url)
 
             self.logger.debug(f"Cleaned Instructions: (Type: {type(instructions)}) \n {instructions}")
 
