@@ -41,6 +41,24 @@ Successful requests return `204 No Content`. An empty request, repeated buckets,
 
 New meal entries are placed after the last entry of the same meal type. If there are none, Mealie uses the meal type order: breakfast, lunch, dinner, side, snack, drink, dessert. This also applies when changing an entry's date through the regular update endpoint. Existing entries keep their relative order.
 
+### Recurring Meals
+
+To start a series, include a `repeat` object in a `POST /api/households/mealplans` or `PUT /api/households/mealplans/{id}` request. Set `frequency` to `daily` or `weekly` and `interval` to a positive integer. Set `until` to an inclusive end date in `YYYY-MM-DD` format or omit it for no end date. If the meal has an `endDate`, use `weekly`.
+
+When you update a recurring meal, omit `repeat` to keep the repeat rule. Set `repeat` to `null` to end the series before this meal and keep this meal as a single entry. If you change the rule, the change applies to this meal and later meals.
+
+To update or delete one meal, omit `scope` or set it to `this`. To include later meals, set `scope` to `following`. For updates, put `scope` in the request body. For deletes, put it in the query string. The API returns `422` if you use `following` on a past meal in a series.
+
+Use these routes to manage series for your household:
+
+| Method | Path | Result |
+| --- | --- | --- |
+| `GET` | `/api/households/mealplans/series` | Lists active series. `generatedUntil` is the last date that Mealie covers. |
+| `POST` | `/api/households/mealplans/series/repeat-week` | Starts a series for each eligible meal in the week. Send `startDate`, `intervalWeeks`, and an optional `until`. The response has `repeated` and `skipped` counts. |
+| `POST` | `/api/households/mealplans/series/{id}/stop` | Removes meals in that series from today on. Returns `204 No Content`. |
+
+Mealie adds recurring meals up to eight weeks ahead. A request to list meal plan entries does not add meals.
+
 ### Extras
 #### Recipe Extras
 Recipes extras are a key feature of the Mealie API. They allow you to create custom json key/value pairs within a recipe to reference from 3rd part applications. You can use these keys to contain information to trigger automation or custom messages to relay to your desired device.
