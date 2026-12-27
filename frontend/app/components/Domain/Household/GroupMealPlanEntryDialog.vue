@@ -8,8 +8,9 @@
     color="primary"
     width="1000"
     can-submit
+    keep-open
     disable-submit-on-enter
-    @submit="submit"
+    @submit="requestSubmit"
   >
     <v-card-text>
       <v-row>
@@ -196,19 +197,21 @@
       </v-row>
     </v-card-text>
   </BaseDialog>
+  <MealPlanSeriesScopeDialog v-model="scopeOpen" mode="edit" @submit="submit" />
 </template>
 
 <script setup lang="ts">
 import { format } from "date-fns";
+import MealPlanSeriesScopeDialog from "~/components/Domain/Mealplan/MealPlanSeriesScopeDialog.vue";
 import MealPlanRepeatEndFields from "~/components/Domain/Mealplan/MealPlanRepeatEndFields.vue";
 import RecipeScaleEditButton from "~/components/Domain/Recipe/RecipeScaleEditButton.vue";
 import RecipeSelector from "~/components/Domain/Recipe/RecipeSelector.vue";
 import { useMealPlanEntryDates, usePlanTypeOptions } from "~/composables/use-group-mealplan";
-import { formatSeriesRule, MAX_REPEAT_INTERVAL, sameRepeatRule } from "~/composables/use-meal-plan-series";
+import { formatSeriesRule, MAX_REPEAT_INTERVAL, sameRepeatRule, shouldPromptForSeriesScope } from "~/composables/use-meal-plan-series";
 import { buildRuleQueryFilter, useMealplanRules } from "~/composables/use-mealplan-rules";
 import { useUserMealPlanPreferences } from "~/composables/use-users/preferences";
 import { validators } from "~/composables/use-validators";
-import type { PlanEntryCreate, PlanEntryType, PlanEntryOut, PlanEntryUpdate, PlanSeriesCreate, PlanSeriesFrequency } from "~/lib/api/types/meal-plan";
+import type { PlanEntryCreate, PlanEntryType, PlanEntryOut, PlanEntryUpdate, PlanSeriesCreate, PlanSeriesFrequency, PlanSeriesScope } from "~/lib/api/types/meal-plan";
 import type { RecipeSummary } from "~/lib/api/types/recipe";
 
 interface Props {
@@ -229,6 +232,7 @@ const emit = defineEmits<{
 }>();
 
 const dialog = defineModel<boolean>({ required: true });
+const scopeOpen = ref(false);
 
 const { rules } = useMealplanRules();
 const planTypeOptions = usePlanTypeOptions();
@@ -342,7 +346,16 @@ function initialize() {
   selector.value?.reset();
 }
 
-function submit() {
+function requestSubmit() {
+  if (shouldPromptForSeriesScope(props.entry, repeatChanged.value)) {
+    scopeOpen.value = true;
+  }
+  else {
+    submit("this");
+  }
+}
+
+function submit(scope: PlanSeriesScope) {
   const payload = {
     ...entryDatesPayload.value,
     ...(repeatChanged.value ? { repeat: repeatRule.value } : {}),
@@ -357,6 +370,7 @@ function submit() {
     emit("update", {
       ...payload,
       id: props.entry.id,
+      scope,
       groupId: props.entry.groupId,
       userId: props.entry.userId,
     });
@@ -364,6 +378,8 @@ function submit() {
   else {
     emit("create", payload);
   }
+  scopeOpen.value = false;
+  dialog.value = false;
 }
 
 watch(dialog, (isOpen) => {

@@ -1,12 +1,46 @@
-import { parseISO } from "date-fns";
+import { format, parseISO } from "date-fns";
 import { useUserApi } from "~/composables/api";
-import type { PlanSeriesCreate } from "~/lib/api/types/meal-plan";
+import type { PlanEntryOut, PlanSeriesCreate, PlanSeriesScope } from "~/lib/api/types/meal-plan";
 
 export const MEAL_PLAN_SERIES_KEY = "meal-plan-series";
 export const MAX_REPEAT_INTERVAL = 2_147_483_647;
 
 export function sameRepeatRule(a: PlanSeriesCreate | null | undefined, b: PlanSeriesCreate | null | undefined) {
   return a?.frequency === b?.frequency && a?.interval === b?.interval && (a?.until ?? null) === (b?.until ?? null);
+}
+
+export function shouldPromptForSeriesScope(
+  entry: Pick<PlanEntryOut, "date" | "seriesId"> | null,
+  repeatChanged = false,
+  today = format(new Date(), "yyyy-MM-dd"),
+) {
+  return !!entry?.seriesId && entry.date >= today && !repeatChanged;
+}
+
+export function useDeleteMealPlanEntry(remove: (id: number, scope: PlanSeriesScope) => Promise<void>) {
+  const pending = ref<number | null>(null);
+  const deleteScopeOpen = computed({
+    get: () => pending.value !== null,
+    set: (open) => {
+      if (!open) pending.value = null;
+    },
+  });
+
+  function deleteMeal(entry: Pick<PlanEntryOut, "date" | "id" | "seriesId">) {
+    if (shouldPromptForSeriesScope(entry)) {
+      pending.value = entry.id;
+    }
+    else {
+      void remove(entry.id, "this");
+    }
+  }
+
+  function confirmDelete(scope: PlanSeriesScope) {
+    if (pending.value !== null) void remove(pending.value, scope);
+    pending.value = null;
+  }
+
+  return { deleteScopeOpen, deleteMeal, confirmDelete };
 }
 
 export function useMealPlanSeries() {

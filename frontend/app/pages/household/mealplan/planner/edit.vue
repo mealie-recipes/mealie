@@ -7,6 +7,7 @@
       @create="actions.createOne($event)"
       @update="actions.updateOne($event)"
     />
+    <MealPlanSeriesScopeDialog v-model="deleteScopeOpen" mode="delete" @submit="confirmDelete" />
     <MealPlanLayout :mealplans="mealplans">
       <template #default="{ plan, index, day }">
         <MealPlanDay :day="day.date" :end-date="day.endDate" :recipes="day.recipes" :actions="actions" inline-actions>
@@ -110,7 +111,14 @@
                   >
                     <v-icon>{{ $globals.icons.diceMultiple }}</v-icon>
                   </v-btn>
-                  <v-btn :class="{ 'ml-auto': !mealplan.recipe || !mealplan.entryType }" size="small" variant="text" icon @click="actions.deleteOne(mealplan.id)">
+                  <v-btn
+                    :class="{ 'ml-auto': !mealplan.recipe || !mealplan.entryType }"
+                    size="small"
+                    variant="text"
+                    icon
+                    :aria-label="$t('meal-plan.remove-from-plan')"
+                    @click="deleteMeal(mealplan)"
+                  >
                     <v-icon>{{ $globals.icons.delete }}</v-icon>
                   </v-btn>
                 </div>
@@ -129,10 +137,12 @@ import type { SortableEvent } from "sortablejs";
 import { VueDraggable } from "vue-draggable-plus";
 import GroupMealPlanEntryDialog from "~/components/Domain/Household/GroupMealPlanEntryDialog.vue";
 import MealPlanSeriesChip from "~/components/Domain/Mealplan/MealPlanSeriesChip.vue";
+import MealPlanSeriesScopeDialog from "~/components/Domain/Mealplan/MealPlanSeriesScopeDialog.vue";
 import RecipeCardLineItem from "~/components/Domain/Recipe/RecipeCardLineItem.vue";
 import { useUserApi } from "~/composables/api";
 import type { MealsByDate, useMealplans } from "~/composables/use-group-mealplan";
 import { getEntryTypeText, usePlanTypeOptions } from "~/composables/use-group-mealplan";
+import { useDeleteMealPlanEntry } from "~/composables/use-meal-plan-series";
 import type { PlanEntryOut } from "~/lib/api/types/meal-plan";
 
 const props = defineProps<{
@@ -140,6 +150,7 @@ const props = defineProps<{
   actions: ReturnType<typeof useMealplans>["actions"];
 }>();
 
+const { deleteScopeOpen, deleteMeal, confirmDelete } = useDeleteMealPlanEntry((id, scope) => props.actions.deleteOne(id, scope));
 const api = useUserApi();
 const planTypeOptions = usePlanTypeOptions();
 
