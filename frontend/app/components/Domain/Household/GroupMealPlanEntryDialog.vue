@@ -121,7 +121,7 @@
             <div v-if="entry?.series">
               {{ $t('meal-plan.repeat-series-member') }}
             </div>
-            <div v-if="repeatReadOnly">
+            <div v-if="isPast">
               {{ $t('meal-plan.repeat-past-meal') }}
             </div>
             <div v-else-if="repeatRule && repeatIsValid">
@@ -201,13 +201,13 @@
 </template>
 
 <script setup lang="ts">
-import { format, parseISO } from "date-fns";
+import { parseISO } from "date-fns";
 import MealPlanSeriesScopeDialog from "~/components/Domain/Mealplan/MealPlanSeriesScopeDialog.vue";
 import MealPlanRepeatEndFields from "~/components/Domain/Mealplan/MealPlanRepeatEndFields.vue";
 import RecipeScaleEditButton from "~/components/Domain/Recipe/RecipeScaleEditButton.vue";
 import RecipeSelector from "~/components/Domain/Recipe/RecipeSelector.vue";
 import { useMealPlanEntryDates, usePlanTypeOptions } from "~/composables/use-group-mealplan";
-import { formatSeriesRule, MAX_REPEAT_INTERVAL, sameRepeatRule, shouldPromptForSeriesScope } from "~/composables/use-meal-plan-series";
+import { formatSeriesRule, isPastMeal, MAX_REPEAT_INTERVAL, sameRepeatRule, shouldPromptForSeriesScope, useMealPlanServerDate } from "~/composables/use-meal-plan-series";
 import { buildRuleQueryFilter, useMealplanRules } from "~/composables/use-mealplan-rules";
 import { useUserMealPlanPreferences } from "~/composables/use-users/preferences";
 import { validators } from "~/composables/use-validators";
@@ -233,6 +233,8 @@ const emit = defineEmits<{
 
 const dialog = defineModel<boolean>({ required: true });
 const scopeOpen = ref(false);
+const getServerDate = useMealPlanServerDate();
+const serverDate = ref<string | null>(null);
 
 const { rules } = useMealplanRules();
 const planTypeOptions = usePlanTypeOptions();
@@ -283,7 +285,9 @@ const repeatInterval = ref<number | string>(1);
 const repeatFrequency = ref<PlanSeriesFrequency>("weekly");
 const repeatEnds = ref(false);
 const repeatUntil = ref("");
-const repeatReadOnly = computed(() => (props.entry?.date ?? entryDatesPayload.value.date) < format(new Date(), "yyyy-MM-dd"));
+const isPast = computed(() => serverDate.value !== null
+  && isPastMeal(props.entry ?? entryDatesPayload.value, serverDate.value));
+const repeatReadOnly = computed(() => serverDate.value === null || isPast.value);
 const allowDays = computed(() => !isWeekEntry.value || (repeatReadOnly.value && props.entry?.series?.frequency === "daily"));
 const repeatOptions = computed(() => [
   { value: "none", title: t("meal-plan.does-not-repeat") },
@@ -341,8 +345,12 @@ function initialize() {
   selector.value?.reset();
 }
 
-function requestSubmit() {
-  if (shouldPromptForSeriesScope(props.entry, repeatChanged.value)) {
+async function requestSubmit() {
+  if (!serverDate.value) {
+    serverDate.value = await getServerDate();
+    return;
+  }
+  if (shouldPromptForSeriesScope(props.entry, serverDate.value, repeatChanged.value)) {
     scopeOpen.value = true;
   }
   else {
@@ -377,11 +385,16 @@ function submit(scope: PlanSeriesScope) {
   dialog.value = false;
 }
 
-watch(dialog, (isOpen) => {
-  if (isOpen) {
-    initialize();
-  }
-});
+watch(dialog, async (isOpen, _, onCleanup) => {
+  serverDate.value = null;
+  if (!isOpen) return;
+
+  initialize();
+  let active = true;
+  onCleanup(() => { active = false; });
+  const today = await getServerDate();
+  if (active) serverDate.value = today;
+}, { immediate: true });
 </script>
 
 <style scoped>

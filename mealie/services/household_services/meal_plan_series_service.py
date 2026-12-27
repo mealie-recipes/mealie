@@ -126,9 +126,10 @@ class MealPlanSeriesService(BaseService):
             return
 
         moved = data.date != entry.date or (data.end_date is None) != (entry.end_date is None)
-        start = data.date if moved or cutoff < today else cutoff
-        if start < today:
-            raise ValueError("Move a recurring meal to today or a later date.")
+        # Keep the original cadence unless this edit changes the date or switches between day and week.
+        start = data.date if moved else cutoff
+        if (data.end_date or data.date) < today:
+            raise ValueError("Move a recurring meal to today or a later date, or to a week that has not ended.")
         is_week_entry = data.end_date is not None
         repeat = data.repeat or PlanSeriesCreate(
             frequency=series.frequency, interval=series.interval, until=series.until
@@ -144,14 +145,9 @@ class MealPlanSeriesService(BaseService):
                         "Start the edit from an earlier meal or choose a different date."
                     )
         self.meals.delete_series_from(series.id, cutoff, today, keep_id=entry.id)
-        self.meals.change_entry(
-            entry.id,
-            {**values, "date": start, "end_date": start + WEEK_ENTRY_LENGTH if is_week_entry else None},
-        )
+        self.meals.change_entry(entry.id, values)
         self.meals.link_series(entry.id, series.id, start)
-        new_cycle = (
-            moved or start != cutoff or repeat.frequency != series.frequency or repeat.interval != series.interval
-        )
+        new_cycle = moved or repeat.frequency != series.frequency or repeat.interval != series.interval
         updated = self.series.change(
             series.id,
             **repeat.model_dump(),
@@ -162,7 +158,7 @@ class MealPlanSeriesService(BaseService):
             text=data.text,
             recipe_id=data.recipe_id,
             recipe_scale=data.recipe_scale,
-            generated_until=start,
+            generated_until=max(start, previous_day(today)),
         )
         self._extend(updated, today)
 
@@ -191,6 +187,10 @@ class MealPlanSeriesService(BaseService):
         with self.series.transaction():
             entries = self.meals.list_in_week(data.start_date, data.start_date + WEEK_ENTRY_LENGTH)
             new_entries = [entry for entry in entries if entry.series_id is None]
+            if data.until is not None and new_entries:
+                latest_date = max(entry.date for entry in new_entries)
+                if data.until < latest_date:
+                    raise ValueError(f"Set the end date to {latest_date.isoformat()} or later to repeat all meals.")
             for entry in new_entries:
                 self._create_from_entry(entry, repeat, today)
         return PlanWeekRepeatResult(repeated=len(new_entries), skipped=len(entries) - len(new_entries))
@@ -210,7 +210,7 @@ class MealPlanSeriesService(BaseService):
 
     @staticmethod
     def _require_current(entry: PlanEntryOut, today: date) -> None:
-        if entry.date < today:
+        if (entry.end_date or entry.date) < today:
             raise ValueError("Changes to this past meal cannot affect other meals.")
 
     def extend(self, series: PlanSeriesOut | None = None) -> None:

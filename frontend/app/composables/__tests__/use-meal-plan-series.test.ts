@@ -8,18 +8,25 @@ const t = i18n.global.t;
 
 describe("shouldPromptForSeriesScope", () => {
   const today = "2026-03-06";
-  const entry = { date: today, seriesId: "series-id" };
+  const entry = { date: today, endDate: null, seriesId: "series-id" };
 
   it("prompts for a series meal on or after today", () => {
-    expect(shouldPromptForSeriesScope(entry, false, today)).toBe(true);
-    expect(shouldPromptForSeriesScope({ ...entry, date: "2026-03-07" }, false, today)).toBe(true);
+    expect(shouldPromptForSeriesScope(entry, today)).toBe(true);
+    expect(shouldPromptForSeriesScope({ ...entry, date: "2026-03-07" }, today)).toBe(true);
+  });
+
+  it("prompts through the last day of a whole-week meal", () => {
+    const week = { ...entry, date: "2026-03-02", endDate: "2026-03-08" };
+    expect(shouldPromptForSeriesScope(week, today)).toBe(true);
+    expect(shouldPromptForSeriesScope(week, week.endDate)).toBe(true);
+    expect(shouldPromptForSeriesScope(week, "2026-03-09")).toBe(false);
   });
 
   it("skips the prompt for past meals, single meals, and changes to the repeat rule", () => {
-    expect(shouldPromptForSeriesScope({ ...entry, date: "2026-03-05" }, false, today)).toBe(false);
-    expect(shouldPromptForSeriesScope({ ...entry, seriesId: null }, false, today)).toBe(false);
-    expect(shouldPromptForSeriesScope(null, false, today)).toBe(false);
-    expect(shouldPromptForSeriesScope(entry, true, today)).toBe(false);
+    expect(shouldPromptForSeriesScope({ ...entry, date: "2026-03-05" }, today)).toBe(false);
+    expect(shouldPromptForSeriesScope({ ...entry, seriesId: null }, today)).toBe(false);
+    expect(shouldPromptForSeriesScope(null, today)).toBe(false);
+    expect(shouldPromptForSeriesScope(entry, today, true)).toBe(false);
   });
 });
 

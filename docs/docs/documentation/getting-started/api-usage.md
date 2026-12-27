@@ -47,15 +47,16 @@ To start a series, include a `repeat` object in a `POST /api/households/mealplan
 
 When you update a recurring meal, omit `repeat` to keep the repeat rule. Set `repeat` to `null` to end the series before this meal and keep this meal as a single entry. If you change the rule, the change applies to this meal and later meals.
 
-To update or delete one meal, omit `scope` or set it to `this`. To include later meals, set `scope` to `following`. For updates, put `scope` in the request body. For deletes, put it in the query string. The API returns `422` if you use `following` on a past meal in a series.
+To update or delete one meal, omit `scope` or set it to `this`. To include later meals, set `scope` to `following`. For updates, put `scope` in the request body. For deletes, put it in the query string. The API returns `422` if you use `following` on a past meal in a series. A whole-week meal is past only after its end date. If you omit a date change, an individually moved meal keeps its date and later meals keep their usual days.
 
 Use these routes to manage series for your household:
 
 | Method | Path | Result |
 | --- | --- | --- |
 | `GET` | `/api/households/mealplans/series` | Lists active series. `generatedUntil` is the last date that Mealie covers. |
-| `POST` | `/api/households/mealplans/series/repeat-week` | Starts a series for each eligible meal in the week. Send `startDate`, `intervalWeeks`, and an optional `until`. The response has `repeated` and `skipped` counts. |
-| `POST` | `/api/households/mealplans/series/{id}/stop` | Removes meals in that series from today on. Returns `204 No Content`. |
+| `GET` | `/api/households/mealplans/series/today` | Returns the server's local date as a `YYYY-MM-DD` string. Use this date to identify past meals. |
+| `POST` | `/api/households/mealplans/series/repeat-week` | Starts a series for each eligible meal in the week. Send `startDate`, `intervalWeeks`, and an optional `until`. If you set `until`, it cannot be before the last eligible meal. The response has `repeated` and `skipped` counts. |
+| `POST` | `/api/households/mealplans/series/{id}/stop` | Removes meals in that series that start today or later. Keeps a whole-week meal if its week already started. Returns `204 No Content`. |
 
 Mealie adds recurring meals up to eight weeks ahead. A request to list meal plan entries does not add meals.
 

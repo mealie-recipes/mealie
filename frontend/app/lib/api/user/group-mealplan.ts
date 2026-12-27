@@ -41,6 +41,10 @@ export class MealPlanAPI extends BaseCRUDAPI<PlanEntryCreate, PlanEntryOut, Plan
     return await this.requests.get<PlanSeriesOut[]>(routes.series);
   }
 
+  async getServerDate() {
+    return await this.requests.get<string>(`${routes.series}/today`);
+  }
+
   async repeatWeek(payload: PlanWeekRepeatCreate) {
     return await this.requests.post<PlanWeekRepeatResult>(`${routes.series}/repeat-week`, payload);
   }

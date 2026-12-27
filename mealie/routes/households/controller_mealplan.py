@@ -265,10 +265,8 @@ class GroupMealplanController(BaseCrudController):
         entry = self.mixins.get_one(item_id)
         try:
             result = self.series_service.update_from(entry, data, data.scope)
-        except MealPlanSeriesMoveConflict as error:
+        except (MealPlanSeriesMoveConflict, ValueError) as error:
             raise HTTPException(status_code=422, detail={"message": str(error)}) from error
-        except ValueError as error:
-            raise HTTPException(status_code=422, detail=str(error)) from error
         except MealPlanSeriesNotFound as error:
             raise not_found() from error
 
@@ -298,7 +296,7 @@ class GroupMealplanController(BaseCrudController):
         try:
             self.series_service.delete_from(result, scope)
         except ValueError as error:
-            raise HTTPException(status_code=422, detail=str(error)) from error
+            raise HTTPException(status_code=422, detail={"message": str(error)}) from error
         except MealPlanSeriesNotFound as error:
             raise not_found() from error
 

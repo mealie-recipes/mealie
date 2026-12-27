@@ -4,6 +4,7 @@ from unittest.mock import Mock
 import pytest
 from fastapi.testclient import TestClient
 
+from mealie.routes.households import controller_mealplan_series
 from mealie.routes.households.controller_mealplan import GroupMealplanController
 from mealie.routes.households.controller_mealplan_series import MealPlanSeriesController
 from mealie.services.event_bus_service.event_types import EventTypes
@@ -103,6 +104,49 @@ def test_following_cannot_move_back_over_an_earlier_meal(
     assert meals() == before
 
 
+def test_server_date_uses_server_calendar(
+    api_client: TestClient, unique_user: TestUser, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    today = date(2026, 3, 2)
+    monkeypatch.setattr(controller_mealplan_series, "local_today", lambda: today)
+    response = api_client.get(f"{api_routes.households_mealplans_series}/today", headers=unique_user.token)
+    assert response.status_code == 200, response.text
+    assert response.json() == today.isoformat()
+    assert response.headers["Cache-Control"] == "no-store"
+
+
+def test_repeat_week_rejects_end_date_before_last_eligible_meal(
+    api_client: TestClient, unique_user: TestUser, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    today = date(2026, 3, 2)
+    monkeypatch.setattr(meal_plan_series_service, "local_today", lambda: today)
+    headers = unique_user.token
+    dates = [today.isoformat(), (today + timedelta(days=5)).isoformat()]
+    urls = []
+    for day in dates:
+        response = api_client.post(
+            api_routes.households_mealplans, json={"date": day, "title": "Soup"}, headers=headers
+        )
+        assert response.status_code == 201, response.text
+        urls.append(api_routes.households_mealplans_item_id(response.json()["id"]))
+
+    url = api_routes.households_mealplans_series_repeat_week
+    payload = {"startDate": dates[0], "intervalWeeks": 1, "until": dates[0]}
+    response = api_client.post(url, json=payload, headers=headers)
+    assert response.status_code == 422, response.text
+    assert dates[1] in response.json()["detail"]["message"]
+    for item_url in urls:
+        assert api_client.get(item_url, headers=headers).json()["seriesId"] is None
+
+    response = api_client.post(url, json={**payload, "until": dates[1]}, headers=headers)
+    assert response.status_code == 200, response.text
+    assert response.json() == {"repeated": 2, "skipped": 0}
+    for item_url in urls:
+        series_id = api_client.get(item_url, headers=headers).json()["seriesId"]
+        stop_url = api_routes.households_mealplans_series_series_id_stop(series_id)
+        assert api_client.post(stop_url, headers=headers).status_code == 204
+
+
 def test_repeat_week_stop_and_scope_errors(
     api_client: TestClient, unique_user: TestUser, h2_user: TestUser, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -136,7 +180,7 @@ def test_repeat_week_stop_and_scope_errors(
     assert api_client.post(stop_url, headers=h2_user.token).status_code == 404
     assert api_client.get(api_routes.households_mealplans_series, headers=h2_user.token).json() == []
 
-    today += timedelta(days=1)
+    today += timedelta(weeks=1)
     assert api_client.delete(meal_url, params={"scope": "following"}, headers=headers).status_code == 422
     response = api_client.put(meal_url, json={**meal, "scope": "following", "title": "Pasta"}, headers=headers)
     assert response.status_code == 422

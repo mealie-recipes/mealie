@@ -3,7 +3,7 @@ from typing import Any
 from uuid import UUID
 
 from pydantic import UUID4, BaseModel
-from sqlalchemy import or_, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.exc import NoResultFound
 
 from mealie.core.exceptions import MealPlanEntriesChanged
@@ -166,13 +166,15 @@ class RepositoryMeals(HouseholdRepositoryGeneric[PlanEntryOut, GroupMealPlan]):
     ) -> None:
         if not self.household_id:
             raise ValueError("household_id not set")
-        query = (
-            select(GroupMealPlan)
-            .filter_by(**self._filter_builder())
-            .where(GroupMealPlan.series_id == series_id, GroupMealPlan.date >= today)
-        )
-        if from_date is not None:
-            query = query.where(GroupMealPlan.series_date >= from_date)
+        query = select(GroupMealPlan).filter_by(**self._filter_builder()).where(GroupMealPlan.series_id == series_id)
+        if from_date is None:
+            # Stop repeating keeps a whole-week meal if its week already started.
+            query = query.where(GroupMealPlan.date >= today)
+        else:
+            query = query.where(
+                GroupMealPlan.series_date >= from_date,
+                func.coalesce(GroupMealPlan.end_date, GroupMealPlan.date) >= today,
+            )
         if keep_id is not None:
             query = query.where(GroupMealPlan.id != keep_id)
         rows = self.session.scalars(query).all()

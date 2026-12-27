@@ -181,6 +181,79 @@ def test_move_weekly_series_earlier_into_a_gap(
         ]
 
 
+@pytest.mark.parametrize("original_date_passed", [False, True])
+def test_following_edit_keeps_a_moved_meal_and_the_original_cadence(
+    unique_user: TestUser, monkeypatch: pytest.MonkeyPatch, original_date_passed: bool
+) -> None:
+    today = START
+    monkeypatch.setattr(meal_plan_series_service, "local_today", lambda: today)
+    repos = unique_user.repos
+    service = MealPlanSeriesService(repos)
+    first = service.create_from_entry(
+        make_meal(unique_user, START, "Pasta"),
+        PlanSeriesCreate(frequency=PlanSeriesFrequency.weekly, interval=1, until=START + timedelta(weeks=3)),
+    )
+
+    def meals() -> list[PlanEntryOut]:
+        return sorted(
+            (meal for meal in repos.meals.get_all() if meal.series_id == first.series_id), key=lambda meal: meal.date
+        )
+
+    second = meals()[1]
+    wednesday = second.date + timedelta(days=2)
+    moved = service.update_from(second, update_data(second, date=wednesday), PlanSeriesScope.this)
+    if original_date_passed:
+        today = second.date + timedelta(days=1)
+    updated = service.update_from(moved, update_data(moved, title="Pizza"), PlanSeriesScope.following)
+
+    assert (updated.id, updated.date) == (second.id, wednesday)
+    assert repos.meals.get_series_date(updated.id) == second.date
+    assert [(meal.date, meal.title) for meal in meals()] == [
+        (START, "Pasta"),
+        (wednesday, "Pizza"),
+        (START + timedelta(weeks=2), "Pizza"),
+        (START + timedelta(weeks=3), "Pizza"),
+    ]
+
+
+@pytest.mark.parametrize("day_of_week", [1, 6])
+def test_current_week_allows_series_edits_and_delete(
+    unique_user: TestUser, monkeypatch: pytest.MonkeyPatch, day_of_week: int
+) -> None:
+    today = START
+    monkeypatch.setattr(meal_plan_series_service, "local_today", lambda: today)
+    repos = unique_user.repos
+    service = MealPlanSeriesService(repos)
+    first = service.create_from_entry(
+        make_meal(unique_user, START, "Pasta", week=True),
+        PlanSeriesCreate(frequency=PlanSeriesFrequency.weekly, interval=1, until=START + timedelta(weeks=3)),
+    )
+
+    today += timedelta(weeks=1, days=day_of_week)
+    current_week = START + timedelta(weeks=1)
+    entry = next(
+        meal for meal in repos.meals.get_all() if meal.series_id == first.series_id and meal.date == current_week
+    )
+    assert first.series is not None
+    updated = service.update_from(
+        entry,
+        update_data(entry, title="Pizza", repeat={"frequency": "weekly", "interval": 2, "until": first.series.until}),
+        PlanSeriesScope.following,
+    )
+    assert updated.date == current_week
+    assert updated.end_date == current_week + timedelta(days=6)
+    meals = sorted(
+        (meal for meal in repos.meals.get_all() if meal.series_id == first.series_id), key=lambda meal: meal.date
+    )
+    assert [(meal.date, meal.title) for meal in meals] == [
+        (START, "Pasta"),
+        (current_week, "Pizza"),
+        (START + timedelta(weeks=3), "Pizza"),
+    ]
+    service.delete_from(updated, PlanSeriesScope.following)
+    assert [meal.id for meal in repos.meals.get_all() if meal.series_id == first.series_id] == [first.id]
+
+
 def test_repeat_change_starts_a_new_cycle(unique_user: TestUser, monkeypatch: pytest.MonkeyPatch) -> None:
     today = START + timedelta(weeks=36)
     monkeypatch.setattr(meal_plan_series_service, "local_today", lambda: today)

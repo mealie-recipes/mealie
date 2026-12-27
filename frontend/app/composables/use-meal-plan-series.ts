@@ -1,5 +1,6 @@
-import { format, parseISO } from "date-fns";
+import { parseISO } from "date-fns";
 import { useUserApi } from "~/composables/api";
+import { alert } from "~/composables/use-toast";
 import type { PlanEntryOut, PlanSeriesCreate, PlanSeriesScope } from "~/lib/api/types/meal-plan";
 
 export const MEAL_PLAN_SERIES_KEY = "meal-plan-series";
@@ -9,15 +10,30 @@ export function sameRepeatRule(a: PlanSeriesCreate | null | undefined, b: PlanSe
   return a?.frequency === b?.frequency && a?.interval === b?.interval && (a?.until ?? null) === (b?.until ?? null);
 }
 
+export function isPastMeal(entry: Pick<PlanEntryOut, "date" | "endDate">, today: string) {
+  return (entry.endDate ?? entry.date) < today;
+}
+
 export function shouldPromptForSeriesScope(
-  entry: Pick<PlanEntryOut, "date" | "seriesId"> | null,
+  entry: Pick<PlanEntryOut, "date" | "endDate" | "seriesId"> | null,
+  today: string,
   repeatChanged = false,
-  today = format(new Date(), "yyyy-MM-dd"),
 ) {
-  return !!entry?.seriesId && entry.date >= today && !repeatChanged;
+  return !!entry?.seriesId && !isPastMeal(entry, today) && !repeatChanged;
+}
+
+export function useMealPlanServerDate() {
+  const api = useUserApi();
+  const { t } = useI18n();
+  return async () => {
+    const { data } = await api.mealplans.getServerDate();
+    if (!data) alert.error(t("meal-plan.server-date-unavailable"));
+    return data;
+  };
 }
 
 export function useDeleteMealPlanEntry(remove: (id: number, scope: PlanSeriesScope) => Promise<void>) {
+  const getServerDate = useMealPlanServerDate();
   const pending = ref<number | null>(null);
   const deleteScopeOpen = computed({
     get: () => pending.value !== null,
@@ -26,8 +42,14 @@ export function useDeleteMealPlanEntry(remove: (id: number, scope: PlanSeriesSco
     },
   });
 
-  function deleteMeal(entry: Pick<PlanEntryOut, "date" | "id" | "seriesId">) {
-    if (shouldPromptForSeriesScope(entry)) {
+  async function deleteMeal(entry: Pick<PlanEntryOut, "date" | "endDate" | "id" | "seriesId">) {
+    if (!entry.seriesId) {
+      await remove(entry.id, "this");
+      return;
+    }
+    const today = await getServerDate();
+    if (!today) return;
+    if (shouldPromptForSeriesScope(entry, today)) {
       pending.value = entry.id;
     }
     else {

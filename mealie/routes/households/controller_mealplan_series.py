@@ -1,7 +1,8 @@
+from datetime import date
 from functools import cached_property
 from uuid import UUID
 
-from fastapi import HTTPException
+from fastapi import HTTPException, Response
 
 from mealie.routes._base.base_controllers import BaseCrudController
 from mealie.routes._base.controller import controller
@@ -9,7 +10,11 @@ from mealie.routes._base.permissions import not_found
 from mealie.routes._base.routers import UserAPIRouter
 from mealie.schema.meal_plan import PlanSeriesOut, PlanWeekRepeatCreate, PlanWeekRepeatResult
 from mealie.services.event_bus_service.event_types import EventMealPlanSeriesData, EventOperation, EventTypes
-from mealie.services.household_services.meal_plan_series_service import MealPlanSeriesNotFound, MealPlanSeriesService
+from mealie.services.household_services.meal_plan_series_service import (
+    MealPlanSeriesNotFound,
+    MealPlanSeriesService,
+    local_today,
+)
 
 router = UserAPIRouter(prefix="/households/mealplans/series", tags=["Households: Meal Plan Series"])
 
@@ -24,12 +29,17 @@ class MealPlanSeriesController(BaseCrudController):
     def list_series(self) -> list[PlanSeriesOut]:
         return self.service.list_open()
 
+    @router.get("/today")
+    def get_server_date(self, response: Response) -> date:
+        response.headers["Cache-Control"] = "no-store"
+        return local_today()
+
     @router.post("/repeat-week")
     def repeat_week(self, data: PlanWeekRepeatCreate) -> PlanWeekRepeatResult:
         try:
             result = self.service.repeat_week(data)
         except ValueError as error:
-            raise HTTPException(status_code=422, detail=str(error)) from error
+            raise HTTPException(status_code=422, detail={"message": str(error)}) from error
         if result.repeated:
             self.publish_event(
                 event_type=EventTypes.mealplan_entry_updated,
