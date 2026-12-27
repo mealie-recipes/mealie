@@ -420,7 +420,7 @@
     "repeat-week-next": "Next: {weeks}",
     "repeat-week-skipped": "One meal already repeats and will stay the same. | {count} meals already repeat and will stay the same.",
     "repeat-week-submit": "Repeat Meals | Repeat 1 Meal | Repeat {count} Meals",
-    "repeat-horizon-note": "Recurring meals are added 8 weeks ahead. They will show up here later.",
+    "repeat-horizon-note": "More recurring meals will appear as these dates get closer.",
     "recurring-meals": "Recurring Meals",
     "no-recurring-meals": "No meals repeat right now.",
     "repeat-since": "Since {date}",
