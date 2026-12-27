@@ -5,7 +5,7 @@ from pathlib import PurePosixPath
 from shutil import copyfileobj
 from typing import Annotated, Any, BinaryIO
 from urllib.parse import unquote, urlparse
-from uuid import UUID, uuid4
+from uuid import UUID
 
 import orjson
 import sqlalchemy
@@ -71,6 +71,8 @@ from mealie.services.recipe.ai_recipe_service import AIProviderNotEnabledError, 
 from mealie.services.recipe.import_workflow.exceptions import NoRecipeDataError
 from mealie.services.recipe.mealie_export import InvalidMealieExportError, parse_mealie_export
 from mealie.services.recipe.recipe_data_service import (
+    ASSET_IMAGE_EXTENSIONS,
+    ASSET_MAX_DOWNLOAD_BYTES,
     InvalidDomainError,
     NotAnImageError,
     RecipeDataService,
@@ -87,16 +89,7 @@ from mealie.services.scraper.scraper_strategies import (
 from ._base import BaseRecipeController, JSONBytes
 
 ASSET_ALLOWED_EXTENSIONS = {
-    # image
-    "avif",
-    "bmp",
-    "gif",
-    "heic",
-    "heif",
-    "jpg",
-    "jpeg",
-    "png",
-    "webp",
+    *ASSET_IMAGE_EXTENSIONS,
     # video
     "m4v",
     "mov",
@@ -116,10 +109,6 @@ ASSET_ALLOWED_EXTENSIONS = {
     "csv",
     "json",
 }
-
-# A downloaded asset is stored as-is rather than re-encoded, so the download needs its own
-# ceiling. Matches the budget `openid_provider` uses for remotely-fetched profile images.
-ASSET_MAX_DOWNLOAD_BYTES = 5 * 1024 * 1024
 
 
 def asset_name_from_url(url: str) -> str:
@@ -952,38 +941,13 @@ class RecipeController(BaseRecipeController):
         if extension not in ASSET_ALLOWED_EXTENSIONS:
             raise HTTPException(status_code=400, detail=ErrorResponse.respond("Unsupported file extension"))
 
-        file_slug = slugify(name)
-        if not extension or not file_slug:
+        if not extension or not slugify(name):
             raise HTTPException(status_code=400, detail=ErrorResponse.respond("Missing required fields"))
-
-        file_name = f"{file_slug}.{extension}"
 
         recipe = self.service.get_one(slug)
         self._require_can_update(recipe.slug)
 
-        dest = recipe.asset_dir / file_name
-
-        # Client-supplied names aren't guaranteed to be unique (e.g. iOS camera captures are all
-        # named "image.jpg"), so avoid silently overwriting an existing asset with the same name.
-        if dest.is_file():
-            file_name = f"{file_slug}_{uuid4().hex[:8]}.{extension}"
-            dest = recipe.asset_dir / file_name
-
-        # Ensure path is relative to the recipe's asset directory
-        if dest.absolute().parent != recipe.asset_dir:
-            raise HTTPException(
-                status_code=400,
-                detail=ErrorResponse.respond(f"File name {file_name} or extension {extension} not valid"),
-            )
-
-        asset_in = RecipeAsset(name=name, icon=icon, file_name=file_name)
-
-        with dest.open("wb") as buffer:
-            write(buffer)
-
-        if not dest.is_file():
-            raise HTTPException(status.HTTP_500_INTERNAL_SERVER_ERROR)
-
+        asset_in = RecipeDataService.write_asset(recipe.asset_dir, name, icon, extension, write)
         recipe.assets.append(asset_in)
         self.service.update_one(slug, RecipeDraft.model_validate(recipe.model_dump()))
 

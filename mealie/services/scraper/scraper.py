@@ -1,5 +1,6 @@
 from collections.abc import Awaitable, Callable
 from enum import StrEnum
+from itertools import islice
 from re import search as regex_search
 from uuid import uuid4
 
@@ -16,6 +17,9 @@ from mealie.services.scraper.scraped_extras import ScrapedExtras
 
 from .cleaner import NO_IMAGE
 from .recipe_scraper import RecipeScraper
+
+# Bound the number of extra requests a single imported page can trigger.
+MAX_STEP_IMAGES = 30
 
 
 class ParserErrors(StrEnum):
@@ -63,14 +67,36 @@ async def create_from_html(
     if not new_recipe:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, {"details": ParserErrors.BAD_RECIPE_DATA.value})
 
-    new_recipe = await finalize_scraped_recipe(new_recipe, translator, on_progress=on_progress)
+    new_recipe = await finalize_scraped_recipe(new_recipe, translator, on_progress=on_progress, extras=extras)
     return new_recipe, extras
+
+
+async def _import_step_images(recipe: RecipeDraft, extras: ScrapedExtras, service: RecipeDataService) -> None:
+    """Attach downloaded assets after cleaning, which strips HTML from step text."""
+    for index, (text, image_url) in islice(extras.step_images.items(), MAX_STEP_IMAGES):
+        if index >= len(recipe.recipe_instructions):
+            continue
+        step = recipe.recipe_instructions[index]
+        if text != step.text:
+            continue
+
+        try:
+            asset = await service.scrape_step_image(image_url, index + 1)
+        except Exception:
+            service.logger.exception(f"Could not import image for step {index + 1}")
+            continue
+
+        if asset:
+            recipe.assets.append(asset)
+            src = f"/api/media/recipes/{recipe.id}/assets/{asset.file_name}"
+            step.text += f'<img src="{src}" height="100%" width="100%"/>'
 
 
 async def finalize_scraped_recipe(
     recipe: RecipeDraft,
     translator: Translator,
     on_progress: Callable[[str], Awaitable[None]] | None = None,
+    extras: ScrapedExtras | None = None,
 ) -> RecipeDraft:
     """Assigns an id to a freshly scraped recipe, downloads its image, and guarantees it has a name and slug.
 
@@ -111,5 +137,8 @@ async def finalize_scraped_recipe(
     if recipe.name is None or recipe.name == "":
         recipe.name = f"No Recipe Name Found - {uuid4()!s}"
         recipe.slug = create_recipe_slug(recipe.name)
+
+    if extras and extras.step_images:
+        await _import_step_images(recipe, extras, recipe_data_service)
 
     return recipe

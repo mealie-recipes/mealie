@@ -3,7 +3,7 @@ from pathlib import Path
 import pytest
 
 from mealie.lang.providers import get_locale_provider
-from mealie.schema.recipe.recipe import RecipeDraft
+from mealie.schema.recipe.recipe import RecipeDraft, RecipeStep
 from mealie.services.recipe.recipe_data_service import RecipeDataService
 from mealie.services.scraper import scraper
 from mealie.services.scraper.recipe_scraper import RecipeScraper
@@ -75,3 +75,25 @@ async def test_finalize_only_stamps_a_cache_key_when_an_image_landed(
     )
 
     assert bool(recipe.image) is expect_key
+
+
+@pytest.mark.asyncio
+async def test_step_images_skip_rewritten_steps_and_limit_downloads(monkeypatch):
+    extras = ScrapedExtras()
+    extras.step_images = {
+        index: (text, f"https://example.com/{index}.jpg") for index, text in enumerate(["Mix.", "Bake.", "Serve."])
+    }
+    recipe = RecipeDraft(name="Cake", recipe_instructions=[RecipeStep(text=t) for t in ("Combine.", "Bake.", "Serve.")])
+    downloads = []
+
+    async def download(self, image_url, number):
+        downloads.append((image_url, number))
+        return None
+
+    monkeypatch.setattr(scraper, "MAX_STEP_IMAGES", 2)
+    monkeypatch.setattr(RecipeDataService, "scrape_step_image", download)
+    await scraper.finalize_scraped_recipe(recipe, get_locale_provider(), extras=extras)
+
+    assert downloads == [("https://example.com/1.jpg", 2)]
+    assert recipe.assets == []
+    assert [step.text for step in recipe.recipe_instructions] == ["Combine.", "Bake.", "Serve."]

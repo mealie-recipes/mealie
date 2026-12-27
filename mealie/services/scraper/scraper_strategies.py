@@ -4,6 +4,7 @@ import asyncio
 from abc import ABC, abstractmethod
 from collections.abc import Awaitable, Callable
 from typing import TYPE_CHECKING, Any
+from urllib.parse import urljoin, urlparse
 
 from fastapi import HTTPException, status
 
@@ -56,8 +57,8 @@ def _is_stringified_mapping(text: str) -> bool:
     return text.strip().startswith(("{'", '{"'))
 
 
-def _only_adds_line_breaks(structured: list[dict], flat: list[dict]) -> bool:
-    """True when the structured parse is the flat parse, step for step, plus line breaks.
+def _only_adds_step_details(structured: list[dict], flat: list[dict]) -> bool:
+    """True when the structured parse is the flat parse, step for step, plus line breaks or images.
 
     recipe_scrapers collapses all whitespace inside a step, so a step that a site writes as
     several paragraphs arrives as one run-on line. The structured data still has the breaks.
@@ -66,7 +67,7 @@ def _only_adds_line_breaks(structured: list[dict], flat: list[dict]) -> bool:
     flat_texts = [step["text"] for step in flat if step.get("text")]
 
     return (
-        any("\n" in text for text in structured_texts)
+        any("\n" in step.get("text", "") or step.get("image") for step in structured)
         and len(structured_texts) == len(flat_texts)
         and all(_comparable(a) == _comparable(b) for a, b in zip(structured_texts, flat_texts, strict=True))
     )
@@ -75,7 +76,7 @@ def _only_adds_line_breaks(structured: list[dict], flat: list[dict]) -> bool:
 def prefer_structured_instructions(structured: list[dict], flat: list[dict]) -> bool:
     """Decide whether the structured parse should replace the scraper's flattened text.
 
-    It does when it holds the same steps and only adds line breaks. Otherwise two things
+    It does when it holds the same steps and only adds line breaks or images. Otherwise two things
     have to hold. The structured parse must gain a heading, otherwise there is
     nothing the flat text could not already express. And it must account for every piece of
     text the flat parse produced, as either a step or a heading: a site specific scraper
@@ -83,7 +84,7 @@ def prefer_structured_instructions(structured: list[dict], flat: list[dict]) -> 
     can differ from, or beat, what the page publishes as JSON-LD. That keeps the structured
     data a refinement of the same content, never a replacement of better content.
     """
-    if _only_adds_line_breaks(structured, flat):
+    if _only_adds_step_details(structured, flat):
         return True
 
     headings = [step["title"] for step in structured if step.get("title")]
@@ -210,6 +211,16 @@ class RecipeScraperPackage(ABCScraperStrategy):
         def get_instructions() -> list[RecipeStep]:
             flat = get_flat_instructions()
             instructions = pick_structured_instructions(flat) or flat
+
+            for index, step in enumerate(instructions):
+                if image := step.get("image"):
+                    try:
+                        image_url = urljoin(self.resource_url, image)
+                        parsed = urlparse(image_url)
+                    except ValueError:
+                        continue
+                    if parsed.scheme in ("http", "https") and parsed.netloc:
+                        extras.step_images[index] = (step["text"], image_url)
 
             self.logger.debug(f"Cleaned Instructions: (Type: {type(instructions)}) \n {instructions}")
 

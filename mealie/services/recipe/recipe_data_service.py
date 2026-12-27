@@ -1,15 +1,36 @@
 import asyncio
 import shutil
 import tempfile
+from collections.abc import Callable
 from logging import Logger
 from pathlib import Path
+from typing import Any, BinaryIO
+from uuid import uuid4
 
 from pydantic import UUID4
+from slugify import slugify
 
 from mealie.pkgs import img, safehttp
 from mealie.schema.recipe.recipe import RecipeOut
+from mealie.schema.recipe.recipe_asset import RecipeAsset
 from mealie.schema.recipe.recipe_image_types import RecipeImageTypes
 from mealie.services._base_service import BaseService
+
+ASSET_IMAGE_EXTENSIONS = {
+    "avif",
+    "bmp",
+    "gif",
+    "heic",
+    "heif",
+    "jpg",
+    "jpeg",
+    "png",
+    "webp",
+}
+
+# A downloaded asset is stored as-is rather than re-encoded, so the download needs its own
+# ceiling. Matches the budget `openid_provider` uses for remotely-fetched profile images.
+ASSET_MAX_DOWNLOAD_BYTES = 5 * 1024 * 1024
 
 
 async def gather_with_concurrency(n, *coros, ignore_exceptions=False):
@@ -155,6 +176,47 @@ class RecipeDataService(BaseService):
         # For the image types we care about the subtype is the extension ("image/png" -> "png").
         # Types where it isn't (e.g. "image/svg+xml") fall out of the caller's allowed set.
         return r.content, content_type.removeprefix("image/")
+
+    @staticmethod
+    def write_asset(
+        directory: Path, name: str, icon: str, extension: str, write: Callable[[BinaryIO], Any]
+    ) -> RecipeAsset:
+        """Store an asset without overwriting an earlier upload with the same name."""
+        slug = slugify(name)
+        if not slug or not extension.isalnum():
+            raise ValueError("Invalid asset name or extension")
+
+        path = directory / f"{slug}.{extension}"
+        if path.parent != directory:
+            raise ValueError("Invalid asset path")
+
+        try:
+            buffer = path.open("xb")
+        except FileExistsError:
+            path = directory / f"{slug}_{uuid4().hex[:8]}.{extension}"
+            buffer = path.open("xb")
+
+        try:
+            with buffer:
+                write(buffer)
+        except Exception:
+            path.unlink(missing_ok=True)
+            raise
+
+        return RecipeAsset(name=name, icon=icon, file_name=path.name)
+
+    async def scrape_step_image(self, image_url: str, number: int) -> RecipeAsset | None:
+        downloaded = await self.fetch_image(image_url, max_bytes=ASSET_MAX_DOWNLOAD_BYTES)
+        if downloaded is None:
+            return None
+
+        content, extension = downloaded
+        if extension not in ASSET_IMAGE_EXTENSIONS or not content:
+            return None
+
+        return self.write_asset(
+            self.dir_assets, f"step-{number}", "mdi-file-image", extension, lambda buffer: buffer.write(content)
+        )
 
     async def scrape_image(self, image_url: str | dict[str, str] | list[str]) -> Path | None:
         """Downloads the image at `image_url` into the recipe's image directory.

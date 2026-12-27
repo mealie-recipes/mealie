@@ -1,3 +1,5 @@
+import json
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -172,3 +174,52 @@ def test_create_asset_from_url_requires_authentication(
     )
 
     assert response.status_code == 401
+
+
+def test_import_step_images(api_client: TestClient, unique_user: TestUser, monkeypatch):
+    """Keep photos on their own steps when an earlier download fails or a step lacks a photo."""
+    calls = []
+
+    async def fetch(self, image_url, max_bytes=None):
+        calls.append((image_url, max_bytes))
+        if image_url.endswith("missing.jpg"):
+            raise NotAnImageError("missing")
+        if image_url.endswith("unsafe.svg"):
+            return b"<svg/>", "svg+xml"
+        return IMAGE_BYTES, "png"
+
+    monkeypatch.setattr(RecipeDataService, "fetch_image", fetch)
+    recipe_data = {
+        "@context": "https://schema.org",
+        "@type": "Recipe",
+        "name": "Step image test",
+        "recipeIngredient": ["1 onion"],
+        "recipeInstructions": [
+            {"@type": "HowToStep", "text": "Peel.", "image": "https://example.test/missing.jpg"},
+            {"@type": "HowToStep", "text": "Chop."},
+            {"@type": "HowToStep", "text": "Fry.", "image": "https://example.test/unsafe.svg"},
+            {
+                "@type": "HowToStep",
+                "text": "Serve.",
+                "image": [{"@type": "ImageObject", "contentUrl": "https://example.test/photo"}],
+            },
+        ],
+    }
+    response = api_client.post(
+        api_routes.recipes_create_html_or_json,
+        json={"data": json.dumps(recipe_data)},
+        headers=unique_user.token,
+    )
+    assert response.status_code == 201
+    recipe = api_client.get(api_routes.recipes_slug(response.json()), headers=unique_user.token).json()
+    assert len(recipe["assets"]) == 1
+    assert recipe["assets"][0]["fileName"] == "step-4.png"
+    assert calls[-1] == ("https://example.test/photo", ASSET_MAX_DOWNLOAD_BYTES)
+    src = f"/api/media/recipes/{recipe['id']}/assets/step-4.png"
+    assert [step["text"] for step in recipe["recipeInstructions"]] == [
+        "Peel.",
+        "Chop.",
+        "Fry.",
+        f'Serve.<img src="{src}" height="100%" width="100%"/>',
+    ]
+    assert api_client.get(src, headers=unique_user.token).content == IMAGE_BYTES
