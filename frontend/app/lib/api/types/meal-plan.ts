@@ -6,6 +6,8 @@
 */
 
 export type PlanEntryType = "breakfast" | "lunch" | "dinner" | "side" | "snack" | "drink" | "dessert";
+export type PlanSeriesFrequency = "daily" | "weekly";
+export type PlanSeriesScope = "this" | "following";
 export type PlanRulesDay = "monday" | "tuesday" | "wednesday" | "thursday" | "friday" | "saturday" | "sunday" | "unset";
 export type PlanRulesType = "breakfast" | "lunch" | "dinner" | "side" | "snack" | "drink" | "dessert" | "unset";
 export type LogicalOperator = "AND" | "OR";
@@ -24,6 +26,12 @@ export interface PlanEntryCreate {
   text?: string;
   recipeId?: string | null;
   recipeScale?: number;
+  repeat?: PlanSeriesCreate | null;
+}
+export interface PlanSeriesCreate {
+  frequency: PlanSeriesFrequency;
+  interval: number;
+  until?: string | null;
 }
 export interface PlanEntryOut {
   date: string;
@@ -33,13 +41,20 @@ export interface PlanEntryOut {
   text: string;
   recipeId: string | null;
   recipeScale: number;
-  id: number;
   groupId: string;
   userId: string;
+  id: number;
   householdId: string;
+  seriesId: string | null;
+  series: PlanSeriesSummary | null;
   position: number;
   recipe: RecipeSummary | null;
   updatedAt: string | null;
+}
+export interface PlanSeriesSummary {
+  frequency: PlanSeriesFrequency;
+  interval: number;
+  until: string | null;
 }
 export interface RecipeSummary {
   id: string;
@@ -115,9 +130,11 @@ export interface PlanEntryUpdate {
   text?: string;
   recipeId?: string | null;
   recipeScale?: number;
+  repeat?: PlanSeriesCreate | null;
   id: number;
   groupId: string;
   userId: string;
+  scope?: PlanSeriesScope;
 }
 export interface PlanRulesCreate {
   day?: PlanRulesDay;
@@ -151,6 +168,49 @@ export interface PlanRulesSave {
   queryFilterString?: string;
   groupId: string;
   householdId: string;
+}
+export interface PlanSeriesOut {
+  frequency: PlanSeriesFrequency;
+  interval: number;
+  until: string | null;
+  groupId: string;
+  householdId: string;
+  userId: string;
+  startDate: string;
+  isWeekEntry: boolean;
+  entryType: PlanEntryType;
+  title: string;
+  text: string;
+  recipeId: string | null;
+  recipeScale: number;
+  generatedUntil: string;
+  id: string;
+  recipe: RecipeSummary | null;
+}
+export interface PlanSeriesSave {
+  frequency: PlanSeriesFrequency;
+  interval: number;
+  until?: string | null;
+  groupId: string;
+  householdId: string;
+  userId: string;
+  startDate: string;
+  isWeekEntry: boolean;
+  entryType: PlanEntryType;
+  title?: string;
+  text?: string;
+  recipeId?: string | null;
+  recipeScale?: number;
+  generatedUntil: string;
+}
+export interface PlanWeekRepeatCreate {
+  startDate: string;
+  intervalWeeks: number;
+  until?: string | null;
+}
+export interface PlanWeekRepeatResult {
+  repeated: number;
+  skipped: number;
 }
 export interface RandomPlanEntryCreate {
   date: string;

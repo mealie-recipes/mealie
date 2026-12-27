@@ -1,10 +1,9 @@
 import datetime
 from datetime import date, timedelta
-from enum import StrEnum
-from typing import Annotated
+from typing import Annotated, Self
 from uuid import UUID
 
-from pydantic import ConfigDict, Field, field_validator
+from pydantic import ConfigDict, Field, field_validator, model_validator
 from pydantic_core.core_schema import ValidationInfo
 from sqlalchemy.orm import selectinload
 from sqlalchemy.orm.interfaces import LoaderOption
@@ -16,16 +15,8 @@ from mealie.schema._mealie.mealie_model import MealieOutModel, UpdatedAtField
 from mealie.schema.recipe.recipe import RecipeSummary
 from mealie.schema.response.pagination import PaginationBase
 
-
-class PlanEntryType(StrEnum):
-    breakfast = "breakfast"
-    lunch = "lunch"
-    dinner = "dinner"
-    side = "side"
-    snack = "snack"
-    drink = "drink"
-    dessert = "dessert"
-
+from .meal_plan_series import PlanEntryType as PlanEntryType
+from .meal_plan_series import PlanSeriesCreate, PlanSeriesScope, PlanSeriesSummary
 
 WEEK_ENTRY_LENGTH = timedelta(days=6)
 """How far `end_date` is from `date` on an entry planned for a week instead of a specific day"""
@@ -56,7 +47,7 @@ class PlanEntryReorderUpdate(MealieModel):
     _validate_end_date = field_validator("end_date")(validate_end_date)
 
 
-class PlanEntryCreate(MealieModel):
+class _PlanEntryFields(MealieModel):
     date: date
     end_date: datetime.date | None = None
     entry_type: PlanEntryType = PlanEntryType.breakfast
@@ -76,20 +67,34 @@ class PlanEntryCreate(MealieModel):
     _validate_end_date = field_validator("end_date")(validate_end_date)
 
 
+class PlanEntryCreate(_PlanEntryFields):
+    repeat: PlanSeriesCreate | None = None
+
+    @model_validator(mode="after")
+    def validate_repeat(self) -> Self:
+        if self.repeat is not None:
+            self.repeat.validate_start(self.date, self.end_date is not None)
+        return self
+
+
 class PlanEntryUpdate(PlanEntryCreate):
     id: int
     group_id: UUID
     user_id: UUID
+    scope: PlanSeriesScope = PlanSeriesScope.this
 
 
-class PlanEntrySave(PlanEntryCreate):
+class PlanEntrySave(_PlanEntryFields):
     group_id: UUID
     user_id: UUID
     model_config = ConfigDict(from_attributes=True)
 
 
-class PlanEntryOut(PlanEntryUpdate, MealieOutModel):
+class PlanEntryOut(PlanEntrySave, MealieOutModel):
+    id: int
     household_id: UUID
+    series_id: UUID | None = None
+    series: PlanSeriesSummary | None = None
     position: int = 0
     recipe: RecipeSummary | None = None
     updated_at: datetime.datetime | None = UpdatedAtField(None)
@@ -100,6 +105,7 @@ class PlanEntryOut(PlanEntryUpdate, MealieOutModel):
         return [
             selectinload(GroupMealPlan.recipe).options(*RecipeSummary.loader_options()),
             selectinload(GroupMealPlan.user).load_only(User.household_id),
+            selectinload(GroupMealPlan.series),
         ]
 
 

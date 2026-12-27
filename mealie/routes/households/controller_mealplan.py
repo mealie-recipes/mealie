@@ -144,8 +144,8 @@ class GroupMealplanController(BaseCrudController):
     @router.post("", response_model=PlanEntryOut, status_code=201)
     def create_one(self, data: PlanEntryCreate):
         self._require_group_recipe(data.recipe_id)
-        data = mapper.cast(data, PlanEntrySave, group_id=self.group_id, user_id=self.user.id)
-        result = self.mixins.create_one(data)
+        save = mapper.cast(data, PlanEntrySave, group_id=self.group_id, user_id=self.user.id)
+        result = self.mixins.create_one(save)
 
         self.publish_event(
             event_type=EventTypes.mealplan_entry_created,
