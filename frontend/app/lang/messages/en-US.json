@@ -426,7 +426,7 @@
     "repeat-until": "Ends {date}",
     "repeat-no-end": "No end",
     "stop-repeating": "Stop Repeating",
-    "stop-repeating-title": "Stop repeating {name}?",
+    "stop-repeating-title": "Stop Repeating {name}?",
     "stop-repeating-warning": "Mealie will remove meals from today on. Past meals stay in the plan.",
     "calendar-feed": "Subscribe to Calendar",
     "calendar-feed-description": "Subscribe to your household's meal plan from Google Calendar, Apple Calendar, Home Assistant or any other app that supports iCal links. Anyone with the link can see your meal plan.",
