@@ -443,6 +443,11 @@ def households_mealplans_item_id(item_id):
     return f"{prefix}/households/mealplans/{item_id}"
 
 
+def households_mealplans_item_id_randomize(item_id):
+    """`/api/households/mealplans/{item_id}/randomize`"""
+    return f"{prefix}/households/mealplans/{item_id}/randomize"
+
+
 def households_mealplans_rules_item_id(item_id):
     """`/api/households/mealplans/rules/{item_id}`"""
     return f"{prefix}/households/mealplans/rules/{item_id}"

@@ -28,8 +28,12 @@ export class MealPlanAPI extends BaseCRUDAPI<PlanEntryCreate, PlanEntryOut, Plan
   override baseRoute = routes.mealplan;
   override itemRoute = routes.mealplanId;
 
-  async setRandom(payload: RandomPlanEntryCreate, replaceId?: number) {
-    return await this.requests.post<PlanEntryOut>(routes.random, payload, { params: { replace_id: replaceId } });
+  async setRandom(payload: RandomPlanEntryCreate) {
+    return await this.requests.post<PlanEntryOut>(routes.random, payload);
+  }
+
+  async randomize(id: number) {
+    return await this.requests.post<PlanEntryOut>(`${this.itemRoute(id)}/randomize`, undefined);
   }
 
   override async deleteOne(id: string | number, scopeOrConfig?: PlanSeriesScope | AxiosRequestConfig) {

@@ -204,6 +204,69 @@ def test_repeat_week_stop_and_scope_errors(
     assert api_client.get(meal_url, headers=headers).json()["title"] == "Soup"
 
 
+def test_randomize_changes_only_the_saved_meal(
+    api_client: TestClient, unique_user: TestUser, h2_user: TestUser, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    today = date(2026, 4, 6)
+    end_date = today + timedelta(days=6)
+    monkeypatch.setattr(meal_plan_series_service, "local_today", lambda: today)
+    headers = unique_user.token
+    recipes = []
+    for name in ("Original meal for randomize", "Replacement meal for randomize"):
+        response = api_client.post(api_routes.recipes, json={"name": name}, headers=headers)
+        assert response.status_code == 201, response.text
+        recipe = unique_user.repos.recipes.get_one(response.json())
+        assert recipe is not None
+        recipes.append(recipe)
+    original, replacement = recipes
+    response = api_client.post(
+        api_routes.households_mealplans,
+        json={
+            "date": today.isoformat(),
+            "endDate": end_date.isoformat(),
+            "entryType": "dinner",
+            "recipeId": str(original.id),
+            "recipeScale": 2,
+            "repeat": {"frequency": "weekly", "interval": 1, "until": (today + timedelta(weeks=1)).isoformat()},
+        },
+        headers=headers,
+    )
+    assert response.status_code == 201, response.text
+    entry = response.json()
+    pick_recipe = Mock(return_value=replacement)
+    publish = Mock()
+    monkeypatch.setattr(GroupMealplanController, "_pick_random_recipe", pick_recipe)
+    monkeypatch.setattr(GroupMealplanController, "publish_event", publish)
+    url = api_routes.households_mealplans_item_id_randomize(entry["id"])
+
+    assert api_client.post(url, headers=h2_user.token).status_code == 404
+    pick_recipe.assert_not_called()
+    response = api_client.post(url, headers=headers)
+    assert response.status_code == 200, response.text
+    updated = response.json()
+    pick_recipe.assert_called_once_with(today, "dinner", end_date)
+    for field in ("id", "seriesId", "date", "endDate", "entryType", "position"):
+        assert updated[field] == entry[field]
+    assert updated["recipeId"] == str(replacement.id)
+    assert updated["recipeScale"] == 1
+    publish.assert_called_once()
+    assert publish.call_args.kwargs["event_type"] == EventTypes.mealplan_entry_updated
+
+    listing = api_client.get(
+        api_routes.households_mealplans,
+        params={"start_date": today.isoformat(), "end_date": entry["series"]["until"], "include_week_entries": True},
+        headers=headers,
+    )
+    assert listing.status_code == 200, listing.text
+    meals = [meal for meal in listing.json()["items"] if meal["seriesId"] == entry["seriesId"]]
+    assert [(meal["recipeId"], meal["recipeScale"]) for meal in meals] == [
+        (str(replacement.id), 1),
+        (str(original.id), 2),
+    ]
+    stop_url = api_routes.households_mealplans_series_series_id_stop(entry["seriesId"])
+    assert api_client.post(stop_url, headers=headers).status_code == 204
+
+
 def test_delete_recipe_removes_series(api_client: TestClient, unique_user: TestUser) -> None:
     headers = unique_user.token
     slug = api_client.post(api_routes.recipes, json={"name": "Recurring soup recipe"}, headers=headers).json()
@@ -221,14 +284,5 @@ def test_delete_recipe_removes_series(api_client: TestClient, unique_user: TestU
     assert meal.status_code == 201, meal.text
     entry = meal.json()
     assert entry["seriesId"]
-    random = api_client.post(
-        api_routes.households_mealplans_random,
-        params={"replace_id": entry["id"]},
-        json={"date": entry["date"], "entryType": entry["entryType"]},
-        headers=headers,
-    )
-    assert random.status_code == 200, random.text
-    assert random.json()["id"] == entry["id"]
-    assert random.json()["seriesId"] == entry["seriesId"]
     assert api_client.delete(recipe_url, headers=headers).is_success
     assert api_client.get(api_routes.households_mealplans_series, headers=headers).json() == []

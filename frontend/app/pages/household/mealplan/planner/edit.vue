@@ -107,7 +107,7 @@
                     variant="text"
                     icon
                     :title="$t('meal-plan.randomize-recipe')"
-                    @click="randomizeMeal(mealplan)"
+                    @click="randomizeMeal(mealplan.id)"
                   >
                     <v-icon>{{ $globals.icons.diceMultiple }}</v-icon>
                   </v-btn>
@@ -222,16 +222,8 @@ function editMeal(mealplan: PlanEntryOut) {
   dialog.open = true;
 }
 
-async function randomizeMeal(mealplan: PlanEntryOut) {
-  if (!mealplan.entryType) {
-    return;
-  }
-
-  const { data: updated } = await api.mealplans.setRandom({
-    date: mealplan.date,
-    endDate: mealplan.endDate,
-    entryType: mealplan.entryType,
-  }, mealplan.id);
+async function randomizeMeal(id: number) {
+  const { data: updated } = await api.mealplans.randomize(id);
 
   if (updated) {
     await props.actions.refreshAll();

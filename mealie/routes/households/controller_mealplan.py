@@ -87,15 +87,8 @@ class GroupMealplanController(BaseCrudController):
             self.registered_exceptions,
         )
 
-    def _get_random_recipes_from_mealplan(
-        self, plan_date: date, entry_type: PlanEntryType, limit: int = 1, end_date: date | None = None
-    ) -> list[RecipeOut]:
-        """
-        Gets rules for a mealplan and returns a list of random recipes based on the rules.
-        May return zero recipes if no recipes match the filter criteria.
-
-        Recipes from all households are included unless the rules specify a household filter.
-        """
+    def _pick_random_recipe(self, plan_date: date, entry_type: PlanEntryType, end_date: date | None) -> RecipeOut:
+        """Pick a recipe from the group that matches the meal plan rules."""
 
         # date range entries (e.g. a week) aren't on a specific weekday, so only rules for all days apply to them
         day = PlanRulesDay.unset if end_date else PlanRulesDay.from_date(plan_date)
@@ -108,13 +101,15 @@ class GroupMealplanController(BaseCrudController):
         recipes_data = cross_household_recipes.page_all(
             pagination=PaginationQuery(
                 page=1,
-                per_page=limit,
+                per_page=1,
                 query_filter=qf_string,
                 order_by="random",
                 pagination_seed=self.repo._random_seed(),
             )
         )
-        return recipes_data.items
+        if not recipes_data.items:
+            raise not_found(self.t("mealplan.no-recipes-match-your-rules"))
+        return recipes_data.items[0]
 
     @router.get("", response_model=PlanEntryPagination)
     def get_all(
@@ -182,7 +177,7 @@ class GroupMealplanController(BaseCrudController):
         return self.repo.get_today(tz=local_tz)
 
     @router.post("/random", response_model=PlanEntryOut)
-    def create_random_meal(self, data: RandomPlanEntryCreate, replace_id: int | None = None):
+    def create_random_meal(self, data: RandomPlanEntryCreate) -> PlanEntryOut:
         """
         `create_random_meal` is a route that provides the randomized functionality for meal planners.
         It operates by following the rules set out in the household's meal plan settings. If no settings
@@ -191,16 +186,7 @@ class GroupMealplanController(BaseCrudController):
         Refer to the meal plan settings routes for more information on how rules can be applied
         to the random meal selector.
         """
-        random_recipes = self._get_random_recipes_from_mealplan(data.date, data.entry_type, end_date=data.end_date)
-        if not random_recipes:
-            raise not_found(self.t("mealplan.no-recipes-match-your-rules"))
-
-        recipe = random_recipes[0]
-        if replace_id is not None:
-            entry = self.mixins.get_one(replace_id)
-            result = self.repo.update(entry.id, {"recipe_id": recipe.id, "recipe_scale": 1.0})
-            self._publish_update(result)
-            return result
+        recipe = self._pick_random_recipe(data.date, data.entry_type, data.end_date)
         result = self.mixins.create_one(
             PlanEntrySave(
                 date=data.date,
@@ -228,6 +214,14 @@ class GroupMealplanController(BaseCrudController):
             message=self._notification_message(EventOperation.create, result),
         )
 
+        return result
+
+    @router.post("/{item_id}/randomize", response_model=PlanEntryOut)
+    def randomize_meal(self, item_id: int) -> PlanEntryOut:
+        entry = self.mixins.get_one(item_id)
+        recipe = self._pick_random_recipe(entry.date, entry.entry_type, entry.end_date)
+        result = self.repo.update(entry.id, {"recipe_id": recipe.id, "recipe_scale": 1.0})
+        self._publish_update(result)
         return result
 
     @router.put("/reorder", status_code=204)

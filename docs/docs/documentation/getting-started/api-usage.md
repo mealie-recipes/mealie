@@ -41,6 +41,14 @@ Successful requests return `204 No Content`. An empty request, repeated buckets,
 
 New meal entries are placed after the last entry of the same meal type. If there are none, Mealie uses the meal type order: breakfast, lunch, dinner, side, snack, drink, dessert. This also applies when changing an entry's date through the regular update endpoint. Existing entries keep their relative order.
 
+### Random Meals
+
+Use `POST /api/households/mealplans/random` to add a meal with a random recipe. Send `date`, an optional `endDate`, and `entryType` to select the meal plan rules.
+
+Use `POST /api/households/mealplans/{id}/randomize` to replace the recipe in an existing meal. Send no request body. Mealie uses the saved meal's dates and type to select the rules. It changes only that meal and resets its recipe scale to `1`. It keeps the meal's position and leaves the rest of its series unchanged.
+
+Both routes return `404` if no recipe matches the rules.
+
 ### Recurring Meals
 
 To start a series, include a `repeat` object in a `POST /api/households/mealplans` or `PUT /api/households/mealplans/{id}` request. Set `frequency` to `daily` or `weekly` and `interval` to a positive integer. Set `until` to an inclusive end date in `YYYY-MM-DD` format or omit it for no end date. If the meal has an `endDate`, use `weekly`.
