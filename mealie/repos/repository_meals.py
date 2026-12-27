@@ -94,6 +94,13 @@ class RepositoryMeals(HouseholdRepositoryGeneric[PlanEntryOut, GroupMealPlan]):
         )
         return super().create(data)
 
+    def link_series(self, meal_id: int, series_id: UUID, series_date: date) -> None:
+        meal = self._query_one(meal_id)
+        meal.series_id = series_id
+        meal.series_date = series_date
+        self.session.flush()
+        self.session.expire(meal, ["series"])
+
     def create_many_for_series(self, series_id: UUID, rows: list[dict[str, Any]]) -> None:
         if not self.household_id:
             raise ValueError("household_id not set")
