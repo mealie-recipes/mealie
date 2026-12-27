@@ -15,7 +15,11 @@ from mealie.schema.meal_plan import (
     PlanWeekRepeatCreate,
 )
 from mealie.services.household_services import meal_plan_series_service
-from mealie.services.household_services.meal_plan_series_service import MealPlanSeriesService, occurrence_dates
+from mealie.services.household_services.meal_plan_series_service import (
+    MealPlanSeriesMoveConflict,
+    MealPlanSeriesService,
+    occurrence_dates,
+)
 from tests.utils.fixture_schemas import TestUser
 
 START = date(2026, 1, 5)
@@ -136,6 +140,45 @@ def test_following_replaces_exceptions_but_keeps_past(unique_user: TestUser, mon
     assert detached.series is None
     assert detached.series_id is None
     assert [meal.id for meal in meals()] == [first.id]
+
+
+@pytest.mark.parametrize("move_first", [False, True])
+def test_move_weekly_series_earlier_into_a_gap(
+    unique_user: TestUser, monkeypatch: pytest.MonkeyPatch, move_first: bool
+) -> None:
+    monkeypatch.setattr(meal_plan_series_service, "local_today", lambda: START)
+    repos = unique_user.repos
+    service = MealPlanSeriesService(repos)
+    first = service.create_from_entry(
+        make_meal(unique_user, START, "Pasta"),
+        PlanSeriesCreate(frequency=PlanSeriesFrequency.weekly, interval=1, until=START + timedelta(weeks=3)),
+    )
+
+    def meals() -> list[PlanEntryOut]:
+        return sorted(
+            (meal for meal in repos.meals.get_all() if meal.series_id == first.series_id), key=lambda meal: meal.date
+        )
+
+    second = meals()[1]
+    new_start = START + timedelta(days=5)
+    if move_first:
+        # The earlier occurrence keeps its scheduled date, but was dragged onto the new cycle's second date.
+        service.update_from(first, update_data(first, date=new_start + timedelta(weeks=1)), PlanSeriesScope.this)
+        before = meals()
+        with pytest.raises(MealPlanSeriesMoveConflict, match="Start the edit from an earlier meal"):
+            service.update_from(second, update_data(second, date=new_start, title="Pizza"), PlanSeriesScope.following)
+        assert meals() == before
+    else:
+        moved = service.update_from(
+            second, update_data(second, date=new_start, title="Pizza"), PlanSeriesScope.following
+        )
+        after = meals()
+        assert after[0].id == first.id
+        assert after[1].id == moved.id == second.id
+        assert [(meal.date, meal.title) for meal in after] == [
+            (START, "Pasta"),
+            *((new_start + timedelta(weeks=i), "Pizza") for i in range(3)),
+        ]
 
 
 def test_repeat_change_starts_a_new_cycle(unique_user: TestUser, monkeypatch: pytest.MonkeyPatch) -> None:

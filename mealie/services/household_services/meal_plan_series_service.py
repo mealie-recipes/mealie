@@ -34,6 +34,10 @@ class MealPlanSeriesNotFound(Exception):
     pass
 
 
+class MealPlanSeriesMoveConflict(Exception):
+    pass
+
+
 def occurrence_dates(series: PlanSeriesSave, start: date, end: date) -> list[date]:
     start = max(start, series.start_date)
     if series.until is not None:
@@ -130,6 +134,15 @@ class MealPlanSeriesService(BaseService):
             frequency=series.frequency, interval=series.interval, until=series.until
         )
         repeat.validate_start(start, is_week_entry)
+        if start < cutoff:
+            restart = series.model_copy(update={**repeat.model_dump(), "start_date": start})
+            for scheduled, actual in self.meals.earlier_series_dates(series.id, cutoff, start):
+                # Earlier occurrences keep both their scheduled slot and any single-meal move.
+                if scheduled >= start or occurrence_dates(restart, actual, actual):
+                    raise MealPlanSeriesMoveConflict(
+                        "This move conflicts with an earlier meal in the series. "
+                        "Start the edit from an earlier meal or choose a different date."
+                    )
         self.meals.delete_series_from(series.id, cutoff, today, keep_id=entry.id)
         self.meals.change_entry(
             entry.id,

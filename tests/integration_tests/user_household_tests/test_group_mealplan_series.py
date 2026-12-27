@@ -64,6 +64,45 @@ def test_create_series_and_read_past_horizon(
     assert publish.call_args.kwargs["event_type"] == EventTypes.mealplan_entry_deleted
 
 
+def test_following_cannot_move_back_over_an_earlier_meal(
+    api_client: TestClient, unique_user: TestUser, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    today = date(2026, 2, 2)
+    monkeypatch.setattr(meal_plan_series_service, "local_today", lambda: today)
+    headers = unique_user.token
+    response = api_client.post(
+        api_routes.households_mealplans,
+        json={
+            "date": today.isoformat(),
+            "title": "Pasta",
+            "repeat": {"frequency": "daily", "interval": 1, "until": (today + timedelta(days=3)).isoformat()},
+        },
+        headers=headers,
+    )
+    assert response.status_code == 201, response.text
+    series_id = response.json()["seriesId"]
+
+    def meals() -> list[dict]:
+        response = api_client.get(
+            api_routes.households_mealplans,
+            params={"start_date": today.isoformat(), "end_date": (today + timedelta(days=3)).isoformat()},
+            headers=headers,
+        )
+        assert response.status_code == 200, response.text
+        return [meal for meal in response.json()["items"] if meal["seriesId"] == series_id]
+
+    before = meals()
+    _, second, third, _ = before
+    response = api_client.put(
+        api_routes.households_mealplans_item_id(third["id"]),
+        json={**third, "date": second["date"], "scope": "following", "title": "Pizza"},
+        headers=headers,
+    )
+    assert response.status_code == 422, response.text
+    assert "Start the edit from an earlier meal" in response.json()["detail"]["message"]
+    assert meals() == before
+
+
 def test_repeat_week_stop_and_scope_errors(
     api_client: TestClient, unique_user: TestUser, h2_user: TestUser, monkeypatch: pytest.MonkeyPatch
 ) -> None:

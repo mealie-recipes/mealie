@@ -113,6 +113,18 @@ class RepositoryMeals(HouseholdRepositoryGeneric[PlanEntryOut, GroupMealPlan]):
         meal = self._query_one(meal_id)
         return meal.series_date or meal.date
 
+    def earlier_series_dates(self, series_id: UUID, cutoff: date, start: date) -> list[tuple[date, date]]:
+        query = (
+            select(GroupMealPlan.series_date, GroupMealPlan.date)
+            .filter_by(**self._filter_builder())
+            .where(
+                GroupMealPlan.series_id == series_id,
+                GroupMealPlan.series_date < cutoff,
+                or_(GroupMealPlan.series_date >= start, GroupMealPlan.date >= start),
+            )
+        )
+        return [(scheduled, actual) for scheduled, actual in self.session.execute(query) if scheduled is not None]
+
     def list_in_week(self, start: date, end: date) -> list[PlanEntryOut]:
         query = self._query().filter_by(**self._filter_builder()).where(GroupMealPlan.date.between(start, end))
         return [self.schema.model_validate(row) for row in self.session.scalars(query.order_by(GroupMealPlan.id))]

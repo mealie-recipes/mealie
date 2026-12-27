@@ -28,7 +28,11 @@ from mealie.services.event_bus_service.event_types import (
     EventOperation,
     EventTypes,
 )
-from mealie.services.household_services.meal_plan_series_service import MealPlanSeriesNotFound, MealPlanSeriesService
+from mealie.services.household_services.meal_plan_series_service import (
+    MealPlanSeriesMoveConflict,
+    MealPlanSeriesNotFound,
+    MealPlanSeriesService,
+)
 from mealie.services.query_filter.builder import QueryFilterBuilder
 
 router = APIRouter(prefix="/households/mealplans", tags=["Households: Meal Plans"])
@@ -261,6 +265,8 @@ class GroupMealplanController(BaseCrudController):
         entry = self.mixins.get_one(item_id)
         try:
             result = self.series_service.update_from(entry, data, data.scope)
+        except MealPlanSeriesMoveConflict as error:
+            raise HTTPException(status_code=422, detail={"message": str(error)}) from error
         except ValueError as error:
             raise HTTPException(status_code=422, detail=str(error)) from error
         except MealPlanSeriesNotFound as error:
