@@ -182,7 +182,7 @@ class GroupMealplanController(BaseCrudController):
         return self.repo.get_today(tz=local_tz)
 
     @router.post("/random", response_model=PlanEntryOut)
-    def create_random_meal(self, data: RandomPlanEntryCreate):
+    def create_random_meal(self, data: RandomPlanEntryCreate, replace_id: int | None = None):
         """
         `create_random_meal` is a route that provides the randomized functionality for meal planners.
         It operates by following the rules set out in the household's meal plan settings. If no settings
@@ -196,6 +196,11 @@ class GroupMealplanController(BaseCrudController):
             raise not_found(self.t("mealplan.no-recipes-match-your-rules"))
 
         recipe = random_recipes[0]
+        if replace_id is not None:
+            entry = self.mixins.get_one(replace_id)
+            result = self.repo.update(entry.id, {"recipe_id": recipe.id, "recipe_scale": 1.0})
+            self._publish_update(result)
+            return result
         result = self.mixins.create_one(
             PlanEntrySave(
                 date=data.date,
@@ -261,6 +266,10 @@ class GroupMealplanController(BaseCrudController):
         except MealPlanSeriesNotFound as error:
             raise not_found() from error
 
+        self._publish_update(result)
+        return result
+
+    def _publish_update(self, result: PlanEntryOut) -> None:
         self.publish_event(
             event_type=EventTypes.mealplan_entry_updated,
             document_data=EventMealplanData(
@@ -276,8 +285,6 @@ class GroupMealplanController(BaseCrudController):
             household_id=result.household_id,
             message=self._notification_message(EventOperation.update, result),
         )
-
-        return result
 
     @router.delete("/{item_id}", response_model=PlanEntryOut)
     def delete_one(self, item_id: int, scope: PlanSeriesScope = PlanSeriesScope.this):

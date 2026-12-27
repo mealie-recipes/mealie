@@ -1,0 +1,32 @@
+import { parseISO } from "date-fns";
+import { useUserApi } from "~/composables/api";
+import type { PlanSeriesCreate } from "~/lib/api/types/meal-plan";
+
+export const MEAL_PLAN_SERIES_KEY = "meal-plan-series";
+
+export function useMealPlanSeries() {
+  const api = useUserApi();
+  return useAsyncData(MEAL_PLAN_SERIES_KEY, async () => {
+    const { data } = await api.mealplans.getSeries();
+    return data ?? [];
+  }, { default: () => [] });
+}
+
+type Translate = (key: string, values: Record<string, string | number>) => string;
+
+export function formatSeriesRule(
+  series: PlanSeriesCreate,
+  t: Translate,
+  schedule?: { date: string; locale: string; isWeekEntry?: boolean },
+): string {
+  const count = series.interval;
+  if (series.frequency === "daily") {
+    return t("meal-plan.repeat-every-days", { count });
+  }
+  if (!schedule) {
+    return t("meal-plan.repeat-every-weeks", { count });
+  }
+  const weekday = new Intl.DateTimeFormat(schedule.locale, { weekday: "long" }).format(parseISO(schedule.date));
+  const key = schedule.isWeekEntry ? "meal-plan.repeat-week-starts-on" : "meal-plan.repeat-on-weekday";
+  return t(key, { count, weekday });
+}

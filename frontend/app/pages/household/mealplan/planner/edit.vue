@@ -214,16 +214,14 @@ async function randomizeMeal(mealplan: PlanEntryOut) {
     return;
   }
 
-  // Create the new random entry first, so a failure here doesn't lose the current entry
-  const { data: created } = await api.mealplans.setRandom({
+  const { data: updated } = await api.mealplans.setRandom({
     date: mealplan.date,
     endDate: mealplan.endDate,
     entryType: mealplan.entryType,
-  });
+  }, mealplan.id);
 
-  if (created) {
-    await api.mealplans.deleteOne(mealplan.id);
-    props.actions.refreshAll();
+  if (updated) {
+    await props.actions.refreshAll();
   }
 }
 </script>

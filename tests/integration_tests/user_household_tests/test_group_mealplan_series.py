@@ -115,6 +115,16 @@ def test_delete_recipe_removes_series(api_client: TestClient, unique_user: TestU
         headers=headers,
     )
     assert meal.status_code == 201, meal.text
-    assert meal.json()["seriesId"]
+    entry = meal.json()
+    assert entry["seriesId"]
+    random = api_client.post(
+        api_routes.households_mealplans_random,
+        params={"replace_id": entry["id"]},
+        json={"date": entry["date"], "entryType": entry["entryType"]},
+        headers=headers,
+    )
+    assert random.status_code == 200, random.text
+    assert random.json()["id"] == entry["id"]
+    assert random.json()["seriesId"] == entry["seriesId"]
     assert api_client.delete(recipe_url, headers=headers).is_success
     assert api_client.get(api_routes.households_mealplans_series, headers=headers).json() == []

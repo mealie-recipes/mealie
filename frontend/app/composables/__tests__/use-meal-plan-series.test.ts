@@ -1,0 +1,25 @@
+import { describe, expect, it } from "vitest";
+import { createI18n } from "vue-i18n";
+import { formatSeriesRule } from "../use-meal-plan-series";
+import enUS from "~/lang/messages/en-US.json";
+
+const i18n = createI18n({ legacy: false, locale: "en-US", messages: { "en-US": enUS } });
+const t = i18n.global.t;
+
+describe("formatSeriesRule", () => {
+  it("formats a daily rule without a weekday", () => {
+    expect(formatSeriesRule({ frequency: "daily", interval: 3 }, t)).toBe("Every 3 days");
+  });
+
+  it("formats a weekly rule with or without a weekday", () => {
+    const rule = { frequency: "weekly", interval: 1 } as const;
+    expect(formatSeriesRule(rule, t)).toBe("Every week");
+    expect(formatSeriesRule(rule, t, { date: "2026-03-06", locale: "en-US" })).toBe("Every week on Friday");
+  });
+
+  it("describes the start of a whole week", () => {
+    const date = { date: "2026-03-02", locale: "en-US", isWeekEntry: true };
+    expect(formatSeriesRule({ frequency: "weekly", interval: 4 }, t, date))
+      .toBe("Every 4 weeks, for the week that starts on Monday");
+  });
+});

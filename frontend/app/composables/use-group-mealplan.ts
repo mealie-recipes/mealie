@@ -1,5 +1,6 @@
 import { addDays, format, startOfWeek } from "date-fns";
 import type { Day } from "date-fns";
+import { MEAL_PLAN_SERIES_KEY } from "./use-meal-plan-series";
 import { useHouseholdSelf } from "./use-households";
 import { useAsyncKey } from "./use-utils";
 import { alert } from "./use-toast";
@@ -12,6 +13,8 @@ import type {
   RecipeSummary,
   PlanEntryReorderUpdate,
   PlanEntryUpdate,
+  PlanSeriesScope,
+  PlanWeekRepeatCreate,
 } from "~/lib/api/types/meal-plan";
 
 type PlanOption = {
@@ -187,7 +190,8 @@ export const useMealplans = function (range: Ref<DateRange>) {
 
       const { data } = await api.mealplans.createOne(payload);
       if (data) {
-        this.refreshAll();
+        await this.refreshAll();
+        if (payload.repeat) await refreshNuxtData(MEAL_PLAN_SERIES_KEY);
       }
 
       loading.value = false;
@@ -200,7 +204,10 @@ export const useMealplans = function (range: Ref<DateRange>) {
       loading.value = true;
       const { data } = await api.mealplans.updateOne(updateData.id, updateData);
       if (data) {
-        this.refreshAll();
+        await this.refreshAll();
+        if (updateData.repeat !== undefined || updateData.scope === "following") {
+          await refreshNuxtData(MEAL_PLAN_SERIES_KEY);
+        }
       }
       loading.value = false;
     },
@@ -219,18 +226,32 @@ export const useMealplans = function (range: Ref<DateRange>) {
       }
     },
 
-    async deleteOne(id: string | number) {
+    async deleteOne(id: string | number, scope: PlanSeriesScope = "this") {
       loading.value = true;
-      const { data } = await api.mealplans.deleteOne(id);
+      const { data } = await api.mealplans.deleteOne(id, scope);
       if (data) {
-        this.refreshAll();
+        await this.refreshAll();
+        if (scope === "following") await refreshNuxtData(MEAL_PLAN_SERIES_KEY);
       }
       loading.value = false;
     },
 
+    async repeatWeek(payload: PlanWeekRepeatCreate) {
+      const { data, error } = await api.mealplans.repeatWeek(payload);
+      if (data) {
+        await Promise.all([this.refreshAll(), refreshNuxtData(MEAL_PLAN_SERIES_KEY)]);
+      }
+      return { data, error };
+    },
+
+    async stopSeries(id: string) {
+      const { error } = await api.mealplans.stopSeries(id);
+      if (!error) await Promise.all([this.refreshAll(), refreshNuxtData(MEAL_PLAN_SERIES_KEY)]);
+      return !error;
+    },
+
     async setType(payload: PlanEntryUpdate, type: PlanEntryType) {
-      payload.entryType = type;
-      await this.updateOne(payload);
+      await this.updateOne({ ...payload, entryType: type, scope: "this" });
     },
   };
 
