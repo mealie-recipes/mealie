@@ -6,6 +6,7 @@ from dateutil.tz import tzlocal
 from mealie.repos.repository_factory import AllRepositories
 from mealie.schema.meal_plan import (
     PlanEntryOut,
+    PlanEntrySave,
     PlanEntryUpdate,
     PlanSeriesCreate,
     PlanSeriesFrequency,
@@ -48,6 +49,14 @@ class MealPlanSeriesService(BaseService):
         super().__init__()
         self.meals = repos.meals
         self.series = repos.meal_plan_series
+
+    def create_entry(self, data: PlanEntrySave, repeat: PlanSeriesCreate) -> PlanEntryOut:
+        with self.series.transaction():
+            entry = self.meals.add_entry(data)
+            self._create_from_entry(entry, repeat, local_today())
+        updated = self.meals.get_one(entry.id)
+        assert updated is not None
+        return updated
 
     def create_from_entry(self, entry: PlanEntryOut, repeat: PlanSeriesCreate) -> PlanEntryOut:
         with self.series.transaction():
@@ -153,6 +162,9 @@ class MealPlanSeriesService(BaseService):
         with self.series.transaction():
             series = self._lock_series(entry.series_id)
             self._end_series(series, self.meals.get_series_date(entry.id), today)
+
+    def list_open(self) -> list[PlanSeriesOut]:
+        return self.series.list_open(local_today())
 
     def stop(self, series_id: UUID) -> None:
         today = local_today()

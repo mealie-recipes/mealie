@@ -101,6 +101,14 @@ class RepositoryMeals(HouseholdRepositoryGeneric[PlanEntryOut, GroupMealPlan]):
         )
         return super().create(data)
 
+    def add_entry(self, data: BaseModel) -> PlanEntryOut:
+        values = data.model_dump()
+        position = self._insert_position(values["date"], values.get("end_date"), values["entry_type"])
+        meal = GroupMealPlan(session=self.session, **values, position=position)
+        self.session.add(meal)
+        self.session.flush()
+        return self.schema.model_validate(meal)
+
     def get_series_date(self, meal_id: int) -> date:
         meal = self._query_one(meal_id)
         return meal.series_date or meal.date

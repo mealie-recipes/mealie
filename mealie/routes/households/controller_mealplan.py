@@ -13,7 +13,7 @@ from mealie.routes._base.base_controllers import BaseCrudController
 from mealie.routes._base.mixins import HttpRepo
 from mealie.routes._base.permissions import not_found
 from mealie.schema import mapper
-from mealie.schema.meal_plan import PlanEntryCreate, PlanEntryOut, PlanEntrySave, PlanEntryUpdate
+from mealie.schema.meal_plan import PlanEntryCreate, PlanEntryOut, PlanEntrySave, PlanEntryUpdate, PlanSeriesScope
 from mealie.schema.meal_plan.new_meal import (
     PlanEntryPagination,
     PlanEntryReorderUpdate,
@@ -28,6 +28,7 @@ from mealie.services.event_bus_service.event_types import (
     EventOperation,
     EventTypes,
 )
+from mealie.services.household_services.meal_plan_series_service import MealPlanSeriesNotFound, MealPlanSeriesService
 from mealie.services.query_filter.builder import QueryFilterBuilder
 
 router = APIRouter(prefix="/households/mealplans", tags=["Households: Meal Plans"])
@@ -45,6 +46,10 @@ class GroupMealplanController(BaseCrudController):
     @cached_property
     def repo(self) -> RepositoryMeals:
         return self.repos.meals
+
+    @cached_property
+    def series_service(self) -> MealPlanSeriesService:
+        return MealPlanSeriesService(self.repos)
 
     @cached_property
     def group_recipes(self):
@@ -145,7 +150,13 @@ class GroupMealplanController(BaseCrudController):
     def create_one(self, data: PlanEntryCreate):
         self._require_group_recipe(data.recipe_id)
         save = mapper.cast(data, PlanEntrySave, group_id=self.group_id, user_id=self.user.id)
-        result = self.mixins.create_one(save)
+        if data.repeat is None:
+            result = self.mixins.create_one(save)
+        else:
+            try:
+                result = self.series_service.create_entry(save, data.repeat)
+            except ValueError as error:
+                raise HTTPException(status_code=422, detail=str(error)) from error
 
         self.publish_event(
             event_type=EventTypes.mealplan_entry_created,
@@ -242,7 +253,13 @@ class GroupMealplanController(BaseCrudController):
     @router.put("/{item_id}", response_model=PlanEntryOut)
     def update_one(self, item_id: int, data: PlanEntryUpdate):
         self._require_group_recipe(data.recipe_id)
-        result = self.mixins.update_one(data, item_id)
+        entry = self.mixins.get_one(item_id)
+        try:
+            result = self.series_service.update_from(entry, data, data.scope)
+        except ValueError as error:
+            raise HTTPException(status_code=422, detail=str(error)) from error
+        except MealPlanSeriesNotFound as error:
+            raise not_found() from error
 
         self.publish_event(
             event_type=EventTypes.mealplan_entry_updated,
@@ -263,8 +280,14 @@ class GroupMealplanController(BaseCrudController):
         return result
 
     @router.delete("/{item_id}", response_model=PlanEntryOut)
-    def delete_one(self, item_id: int):
-        result = self.mixins.delete_one(item_id)
+    def delete_one(self, item_id: int, scope: PlanSeriesScope = PlanSeriesScope.this):
+        result = self.mixins.get_one(item_id)
+        try:
+            self.series_service.delete_from(result, scope)
+        except ValueError as error:
+            raise HTTPException(status_code=422, detail=str(error)) from error
+        except MealPlanSeriesNotFound as error:
+            raise not_found() from error
 
         self.publish_event(
             event_type=EventTypes.mealplan_entry_deleted,
