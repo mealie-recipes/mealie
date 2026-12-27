@@ -80,7 +80,7 @@ class RecipeModel(SqlAlchemyBase, BaseMixins):
     )
 
     meal_plan_series: Mapped[list[GroupMealPlanSeries]] = orm.relationship(
-        "GroupMealPlanSeries", back_populates="recipe", cascade="all, delete-orphan", passive_deletes=True
+        "GroupMealPlanSeries", back_populates="recipe", cascade="all, delete-orphan"
     )
 
     # General Recipe Properties

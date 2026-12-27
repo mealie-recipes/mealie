@@ -1,11 +1,13 @@
 from datetime import UTC, date, datetime
 from typing import Any
+from uuid import UUID
 
 from pydantic import UUID4, BaseModel
 from sqlalchemy import or_, select
+from sqlalchemy.exc import NoResultFound
 
 from mealie.core.exceptions import MealPlanEntriesChanged
-from mealie.db.models.household import GroupMealPlan
+from mealie.db.models.household import GroupMealPlan, GroupMealPlanSeries
 from mealie.schema.meal_plan.new_meal import PlanEntryOut, PlanEntryReorderUpdate, PlanEntryType
 
 from .repository_generic import HouseholdRepositoryGeneric
@@ -91,6 +93,46 @@ class RepositoryMeals(HouseholdRepositoryGeneric[PlanEntryOut, GroupMealPlan]):
             data["date"], data.get("end_date"), data.get("entry_type", PlanEntryType.breakfast)
         )
         return super().create(data)
+
+    def create_many_for_series(self, series_id: UUID, rows: list[dict[str, Any]]) -> None:
+        if not self.household_id:
+            raise ValueError("household_id not set")
+        series = self.session.scalar(select(GroupMealPlanSeries).filter_by(id=series_id, **self._filter_builder()))
+        if series is None:
+            raise NoResultFound
+        for row in rows:
+            position = self._insert_position(row["date"], row.get("end_date"), row["entry_type"])
+            self.session.add(
+                GroupMealPlan(
+                    session=self.session,
+                    **row,
+                    position=position,
+                    group_id=series.group_id,
+                    user_id=series.user_id,
+                    series_id=series.id,
+                )
+            )
+            self.session.flush()
+
+    def delete_series_from(self, series_id: UUID, from_date: date, today: date) -> None:
+        if not self.household_id:
+            raise ValueError("household_id not set")
+        rows = self.session.scalars(
+            select(GroupMealPlan)
+            .filter_by(**self._filter_builder())
+            .where(
+                GroupMealPlan.series_id == series_id,
+                GroupMealPlan.series_date >= from_date,
+                GroupMealPlan.date >= today,
+            )
+        ).all()
+        buckets = {(row.date, row.end_date is not None) for row in rows}
+        for row in rows:
+            self.session.delete(row)
+        self.session.flush()
+        for date_value, is_week in sorted(buckets):
+            self._renumber_positions_in_source_list(date_value, is_week)
+        self.session.flush()
 
     def reorder(self, days: list[PlanEntryReorderUpdate]) -> None:
         if not self.household_id:

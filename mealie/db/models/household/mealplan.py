@@ -89,6 +89,7 @@ class GroupMealPlanSeries(SqlAlchemyBase, BaseMixins):
     recipe: Mapped[RecipeModel | None] = orm.relationship("RecipeModel", back_populates="meal_plan_series")
     recipe_scale: Mapped[float] = mapped_column(Float, default=1.0)
     generated_until: Mapped[datetime.date] = mapped_column(Date)
+    entries: Mapped[list[GroupMealPlan]] = orm.relationship("GroupMealPlan", back_populates="series")
 
     @auto_init()
     def __init__(self, **_) -> None:
@@ -122,7 +123,7 @@ class GroupMealPlan(SqlAlchemyBase, BaseMixins):
         index=True,
     )
     series_date: FilterableColumn[datetime.date | None] = mapped_column(Date)
-    series: Mapped[GroupMealPlanSeries | None] = orm.relationship("GroupMealPlanSeries")
+    series: Mapped[GroupMealPlanSeries | None] = orm.relationship("GroupMealPlanSeries", back_populates="entries")
 
     @auto_init()
     def __init__(self, **_) -> None:
