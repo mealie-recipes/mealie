@@ -1,5 +1,6 @@
 import statistics
 import uuid
+from datetime import timedelta
 from pathlib import Path
 from typing import Any
 
@@ -21,9 +22,12 @@ from mealie.db.models.recipe.recipe import RecipeModel
 from mealie.db.models.recipe.tool import Tool
 from mealie.db.models.users.user_to_recipe import UserToRecipe
 from mealie.db.models.users.users import User
+from mealie.schema.meal_plan import PlanEntrySave, PlanSeriesCreate, PlanSeriesFrequency
 from mealie.services.backups_v2.alchemy_exporter import AlchemyExporter
 from mealie.services.backups_v2.backup_file import BackupFile
 from mealie.services.backups_v2.backup_v2 import BackupV2
+from mealie.services.household_services.meal_plan_series_service import MealPlanSeriesService, local_today
+from tests.utils.fixture_schemas import TestUser
 
 
 def dict_sorter(d: dict) -> Any:
@@ -67,6 +71,33 @@ def test_database_restore():
 
     for s1, s2 in zip(snapshop_1, snapshop_2, strict=False):
         assert snapshop_1[s1].sort(key=dict_sorter) == snapshop_2[s2].sort(key=dict_sorter)
+
+
+def test_series_backup_round_trip(unique_user: TestUser) -> None:
+    today = local_today()
+    service = MealPlanSeriesService(unique_user.repos)
+    meal = service.create_entry(
+        PlanEntrySave(date=today, group_id=uuid.UUID(unique_user.group_id), user_id=unique_user.user_id, title="Rice"),
+        PlanSeriesCreate(frequency=PlanSeriesFrequency.daily, interval=2, until=today + timedelta(days=5)),
+    )
+    assert meal.series_id is not None
+    backup = BackupV2()
+    try:
+        path = backup.backup()
+        backup.restore(path)
+        rows = backup.db_exporter.dump()
+    finally:
+        backup.db_exporter.engine.dispose()
+
+    series = next(row for row in rows["group_meal_plan_series"] if uuid.UUID(row["id"]) == meal.series_id)
+    assert series["start_date"] == today.isoformat()
+    assert series["until"] == series["generated_until"] == (today + timedelta(days=5)).isoformat()
+    dates = sorted(
+        row["series_date"]
+        for row in rows["group_meal_plans"]
+        if row["series_id"] and uuid.UUID(row["series_id"]) == meal.series_id
+    )
+    assert dates == [(today + timedelta(days=i)).isoformat() for i in (0, 2, 4)]
 
 
 def _5ab195a474eb_add_normalized_search_properties(session: Session):
