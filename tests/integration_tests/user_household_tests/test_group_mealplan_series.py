@@ -5,6 +5,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from mealie.routes.households.controller_mealplan import GroupMealplanController
+from mealie.routes.households.controller_mealplan_series import MealPlanSeriesController
 from mealie.services.event_bus_service.event_types import EventTypes
 from mealie.services.household_services import meal_plan_series_service
 from tests.utils import api_routes
@@ -68,6 +69,8 @@ def test_repeat_week_stop_and_scope_errors(
 ) -> None:
     today = date(2026, 3, 2)
     monkeypatch.setattr(meal_plan_series_service, "local_today", lambda: today)
+    publish = Mock()
+    monkeypatch.setattr(MealPlanSeriesController, "publish_event", publish)
     headers = unique_user.token
     meal_data = {"date": today.isoformat(), "endDate": (today + timedelta(days=6)).isoformat(), "title": "Soup"}
     response = api_client.post(
@@ -85,6 +88,9 @@ def test_repeat_week_stop_and_scope_errors(
     url = api_routes.households_mealplans_series_repeat_week
     assert api_client.post(url, json=payload, headers=headers).json() == {"repeated": 1, "skipped": 0}
     assert api_client.post(url, json=payload, headers=headers).json() == {"repeated": 0, "skipped": 1}
+    publish.assert_called_once()
+    assert publish.call_args.kwargs["document_data"].repeated == 1
+    publish.reset_mock()
     meal_url = api_routes.households_mealplans_item_id(meal["id"])
     meal = api_client.get(meal_url, headers=headers).json()
     stop_url = api_routes.households_mealplans_series_series_id_stop(meal["seriesId"])
@@ -96,6 +102,8 @@ def test_repeat_week_stop_and_scope_errors(
     response = api_client.put(meal_url, json={**meal, "scope": "following", "title": "Pasta"}, headers=headers)
     assert response.status_code == 422
     assert api_client.post(stop_url, headers=headers).status_code == 204
+    publish.assert_called_once()
+    assert str(publish.call_args.kwargs["document_data"].series_id) == meal["seriesId"]
     assert api_client.get(api_routes.households_mealplans_series, headers=headers).json() == []
     assert api_client.get(meal_url, headers=headers).json()["title"] == "Soup"
 

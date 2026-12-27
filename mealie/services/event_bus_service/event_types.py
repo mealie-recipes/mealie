@@ -74,6 +74,7 @@ class EventDocumentType(Enum):
     category = "category"
     cookbook = "cookbook"
     mealplan = "mealplan"
+    mealplan_series = "mealplan_series"
     shopping_list = "shopping_list"
     shopping_list_item = "shopping_list_item"
     recipe = "recipe"
@@ -105,6 +106,14 @@ class EventMealplanData(EventDocumentDataBase):
     recipe_id: UUID4 | None = None
     recipe_name: str | None = None
     recipe_slug: str | None = None
+
+
+class EventMealPlanSeriesData(EventDocumentDataBase):
+    document_type: EventDocumentType = EventDocumentType.mealplan_series
+    series_id: UUID4 | None = None
+    start_date: date | None = None
+    repeated: int | None = None
+    skipped: int | None = None
 
 
 class EventUserSignupData(EventDocumentDataBase):
