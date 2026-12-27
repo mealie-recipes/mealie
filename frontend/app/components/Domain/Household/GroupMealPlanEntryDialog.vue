@@ -82,6 +82,51 @@
             :recipe-servings="recipeServings"
             edit-scale
           />
+
+          <v-select
+            v-model="repeatPreset"
+            class="mt-4"
+            :items="repeatOptions"
+            :label="$t('meal-plan.repeat')"
+            :disabled="repeatReadOnly"
+            hide-details
+          />
+          <div v-if="repeatPreset === 'custom'" class="d-flex ga-2 mt-2">
+            <v-text-field
+              v-model="repeatInterval"
+              type="number"
+              min="1"
+              :max="MAX_REPEAT_INTERVAL"
+              :label="$t('meal-plan.repeat-interval')"
+              :disabled="repeatReadOnly"
+              hide-details
+            />
+            <v-select
+              v-model="repeatFrequency"
+              :items="repeatUnits"
+              :label="$t('meal-plan.repeat-unit')"
+              :disabled="repeatReadOnly"
+              hide-details
+            />
+          </div>
+          <MealPlanRepeatEndFields
+            v-if="repeatRule"
+            v-model:ends="repeatEnds"
+            v-model:until="repeatUntil"
+            :min-date="entryDatesPayload.date"
+            :disabled="repeatReadOnly"
+          />
+          <div v-if="entry?.series || repeatRule || repeatReadOnly" class="text-body-2 text-medium-emphasis mt-2">
+            <div v-if="entry?.series">
+              {{ $t('meal-plan.repeat-series-member') }}
+            </div>
+            <div v-if="repeatReadOnly">
+              {{ $t('meal-plan.repeat-past-meal') }}
+            </div>
+            <div v-else-if="repeatRule && repeatIsValid">
+              {{ formatSeriesRule(repeatRule, t, { date: entryDatesPayload.date, locale, isWeekEntry }) }}
+            </div>
+          </div>
         </v-col>
 
         <!-- both modes fill the same pane, so the dialog doesn't resize when switching between them -->
@@ -154,13 +199,16 @@
 </template>
 
 <script setup lang="ts">
+import { format } from "date-fns";
+import MealPlanRepeatEndFields from "~/components/Domain/Mealplan/MealPlanRepeatEndFields.vue";
 import RecipeScaleEditButton from "~/components/Domain/Recipe/RecipeScaleEditButton.vue";
 import RecipeSelector from "~/components/Domain/Recipe/RecipeSelector.vue";
 import { useMealPlanEntryDates, usePlanTypeOptions } from "~/composables/use-group-mealplan";
+import { formatSeriesRule, MAX_REPEAT_INTERVAL, sameRepeatRule } from "~/composables/use-meal-plan-series";
 import { buildRuleQueryFilter, useMealplanRules } from "~/composables/use-mealplan-rules";
 import { useUserMealPlanPreferences } from "~/composables/use-users/preferences";
 import { validators } from "~/composables/use-validators";
-import type { PlanEntryCreate, PlanEntryType, PlanEntryOut, PlanEntryUpdate } from "~/lib/api/types/meal-plan";
+import type { PlanEntryCreate, PlanEntryType, PlanEntryOut, PlanEntryUpdate, PlanSeriesCreate, PlanSeriesFrequency } from "~/lib/api/types/meal-plan";
 import type { RecipeSummary } from "~/lib/api/types/recipe";
 
 interface Props {
@@ -184,6 +232,7 @@ const dialog = defineModel<boolean>({ required: true });
 
 const { rules } = useMealplanRules();
 const planTypeOptions = usePlanTypeOptions();
+const { locale, t } = useI18n();
 
 const selector = ref<InstanceType<typeof RecipeSelector> | null>(null);
 
@@ -217,7 +266,55 @@ watch(() => recipe.value?.id, () => {
   recipeScale.value = 1;
 }, { flush: "sync" });
 
-const submitDisabled = computed(() => isRecipe.value ? !recipe.value : !title.value.trim());
+const presets = {
+  daily: { frequency: "daily", interval: 1 },
+  weekly: { frequency: "weekly", interval: 1 },
+  fortnightly: { frequency: "weekly", interval: 2 },
+  fourWeeks: { frequency: "weekly", interval: 4 },
+} satisfies Record<string, PlanSeriesCreate>;
+type RepeatPreset = "none" | "custom" | keyof typeof presets;
+
+const repeatPreset = ref<RepeatPreset>("none");
+const repeatInterval = ref<number | string>(1);
+const repeatFrequency = ref<PlanSeriesFrequency>("weekly");
+const repeatEnds = ref(false);
+const repeatUntil = ref("");
+const repeatReadOnly = computed(() => (props.entry?.date ?? entryDatesPayload.value.date) < format(new Date(), "yyyy-MM-dd"));
+const allowDays = computed(() => !isWeekEntry.value || (repeatReadOnly.value && props.entry?.series?.frequency === "daily"));
+const repeatOptions = computed(() => [
+  { value: "none", title: t("meal-plan.does-not-repeat") },
+  ...Object.entries(presets)
+    .filter(([, rule]) => allowDays.value || rule.frequency !== "daily")
+    .map(([value, rule]) => ({ value, title: formatSeriesRule(rule, t) })),
+  { value: "custom", title: t("meal-plan.repeat-custom") },
+]);
+const repeatUnits = computed(() => [
+  ...(allowDays.value ? [{ value: "daily", title: t("meal-plan.days") }] : []),
+  { value: "weekly", title: t("meal-plan.weeks") },
+]);
+
+watch(allowDays, (allowed) => {
+  if (!allowed) {
+    if (repeatPreset.value === "daily") repeatPreset.value = "weekly";
+    if (repeatFrequency.value === "daily") repeatFrequency.value = "weekly";
+  }
+});
+
+const repeatRule = computed<PlanSeriesCreate | null>(() => {
+  if (repeatPreset.value === "none") return null;
+  const rule = repeatPreset.value === "custom"
+    ? { frequency: repeatFrequency.value, interval: Number(repeatInterval.value) }
+    : presets[repeatPreset.value];
+  return { ...rule, until: repeatEnds.value ? repeatUntil.value : null };
+});
+const repeatChanged = computed(() => !repeatReadOnly.value && !sameRepeatRule(repeatRule.value, props.entry?.series));
+const repeatIsValid = computed(() => {
+  const rule = repeatRule.value;
+  return !rule || (Number.isInteger(rule.interval) && rule.interval >= 1 && rule.interval <= MAX_REPEAT_INTERVAL
+    && (!repeatEnds.value || repeatUntil.value >= entryDatesPayload.value.date));
+});
+const submitDisabled = computed(() => (isRecipe.value ? !recipe.value : !title.value.trim())
+  || (repeatChanged.value && !repeatIsValid.value));
 
 function parseEntryDate(date: string) {
   const [year, month, day] = date.split("-").map(Number);
@@ -234,12 +331,21 @@ function initialize() {
   title.value = props.entry?.title ?? "";
   text.value = props.entry?.text ?? "";
   ignoreRules.value = false;
+  const repeat = props.entry?.series;
+  repeatFrequency.value = repeat?.frequency ?? "weekly";
+  repeatInterval.value = repeat?.interval ?? 1;
+  repeatEnds.value = !!repeat?.until;
+  repeatUntil.value = repeat?.until ?? "";
+  const preset = (Object.keys(presets) as (keyof typeof presets)[]).find(key => repeat?.frequency === presets[key].frequency
+    && repeat.interval === presets[key].interval);
+  repeatPreset.value = repeat ? preset ?? "custom" : "none";
   selector.value?.reset();
 }
 
 function submit() {
   const payload = {
     ...entryDatesPayload.value,
+    ...(repeatChanged.value ? { repeat: repeatRule.value } : {}),
     entryType: entryType.value,
     title: isRecipe.value ? "" : title.value,
     text: isRecipe.value ? "" : text.value,

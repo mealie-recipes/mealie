@@ -3,6 +3,11 @@ import { useUserApi } from "~/composables/api";
 import type { PlanSeriesCreate } from "~/lib/api/types/meal-plan";
 
 export const MEAL_PLAN_SERIES_KEY = "meal-plan-series";
+export const MAX_REPEAT_INTERVAL = 2_147_483_647;
+
+export function sameRepeatRule(a: PlanSeriesCreate | null | undefined, b: PlanSeriesCreate | null | undefined) {
+  return a?.frequency === b?.frequency && a?.interval === b?.interval && (a?.until ?? null) === (b?.until ?? null);
+}
 
 export function useMealPlanSeries() {
   const api = useUserApi();

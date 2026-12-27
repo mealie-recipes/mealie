@@ -1,10 +1,20 @@
 import { describe, expect, it } from "vitest";
 import { createI18n } from "vue-i18n";
-import { formatSeriesRule } from "../use-meal-plan-series";
+import { formatSeriesRule, sameRepeatRule } from "../use-meal-plan-series";
 import enUS from "~/lang/messages/en-US.json";
 
 const i18n = createI18n({ legacy: false, locale: "en-US", messages: { "en-US": enUS } });
 const t = i18n.global.t;
+
+describe("sameRepeatRule", () => {
+  it("matches missing and empty rules", () => {
+    expect(sameRepeatRule(undefined, null)).toBe(true);
+    const rule = { frequency: "weekly", interval: 2 } as const;
+    expect(sameRepeatRule(rule, { ...rule, until: null })).toBe(true);
+    expect(sameRepeatRule(rule, { ...rule, interval: 3 })).toBe(false);
+    expect(sameRepeatRule(rule, { ...rule, until: "2026-05-04" })).toBe(false);
+  });
+});
 
 describe("formatSeriesRule", () => {
   it("formats a daily rule without a weekday", () => {

@@ -11,6 +11,8 @@ from mealie.db.models.household import GroupMealPlanSeries
 from mealie.schema._mealie import MealieModel, MealieOutModel
 from mealie.schema.recipe.recipe import RecipeSummary
 
+MAX_REPEAT_INTERVAL = 2_147_483_647
+
 
 class PlanEntryType(StrEnum):
     breakfast = "breakfast"
@@ -34,7 +36,7 @@ class PlanSeriesScope(StrEnum):
 
 class PlanSeriesCreate(MealieModel):
     frequency: PlanSeriesFrequency
-    interval: Annotated[int, Field(ge=1)]
+    interval: Annotated[int, Field(ge=1, le=MAX_REPEAT_INTERVAL)]
     until: date | None = None
 
     def validate_start(self, start: date, is_week_entry: bool) -> None:
@@ -74,7 +76,7 @@ class PlanSeriesOut(PlanSeriesSave, MealieOutModel):
 
 class PlanWeekRepeatCreate(MealieModel):
     start_date: date
-    interval_weeks: Annotated[int, Field(ge=1)]
+    interval_weeks: Annotated[int, Field(ge=1, le=MAX_REPEAT_INTERVAL)]
     until: date | None = None
 
     @model_validator(mode="after")
