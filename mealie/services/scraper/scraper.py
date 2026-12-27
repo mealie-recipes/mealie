@@ -1,3 +1,4 @@
+import asyncio
 from collections.abc import Awaitable, Callable
 from enum import StrEnum
 from itertools import islice
@@ -12,6 +13,7 @@ from mealie.pkgs import cache
 from mealie.repos.repository_factory import AllRepositories
 from mealie.schema.recipe import RecipeDraft
 from mealie.schema.recipe.recipe import create_recipe_slug
+from mealie.schema.recipe.recipe_asset import RecipeAsset
 from mealie.services.recipe.recipe_data_service import RecipeDataService
 from mealie.services.scraper.scraped_extras import ScrapedExtras
 
@@ -20,6 +22,9 @@ from .recipe_scraper import RecipeScraper
 
 # Bound the number of extra requests a single imported page can trigger.
 MAX_STEP_IMAGES = 30
+
+# Bound the total time in seconds that step images can add to an import.
+STEP_IMAGES_TIMEOUT = 60
 
 
 class ParserErrors(StrEnum):
@@ -73,23 +78,33 @@ async def create_from_html(
 
 async def _import_step_images(recipe: RecipeDraft, extras: ScrapedExtras, service: RecipeDataService) -> None:
     """Attach downloaded assets after cleaning, which strips HTML from step text."""
-    for index, (text, image_url) in islice(extras.step_images.items(), MAX_STEP_IMAGES):
-        if index >= len(recipe.recipe_instructions):
-            continue
-        step = recipe.recipe_instructions[index]
-        if text != step.text:
-            continue
+    # Steps can share a photo, so each URL is downloaded once. A failed URL maps to None.
+    assets: dict[str, RecipeAsset | None] = {}
 
-        try:
-            asset = await service.scrape_step_image(image_url, index + 1)
-        except Exception:
-            service.logger.exception(f"Could not import image for step {index + 1}")
-            continue
+    try:
+        async with asyncio.timeout(STEP_IMAGES_TIMEOUT):
+            for index, (text, image_url) in islice(extras.step_images.items(), MAX_STEP_IMAGES):
+                if index >= len(recipe.recipe_instructions):
+                    continue
+                step = recipe.recipe_instructions[index]
+                if text != step.text:
+                    continue
 
-        if asset:
-            recipe.assets.append(asset)
-            src = f"/api/media/recipes/{recipe.id}/assets/{asset.file_name}"
-            step.text += f'<img src="{src}" height="100%" width="100%"/>'
+                if image_url not in assets:
+                    assets[image_url] = None
+                    try:
+                        assets[image_url] = await service.scrape_step_image(image_url, index + 1)
+                    except Exception:
+                        service.logger.exception(f"Could not import image for step {index + 1}")
+
+                    if new_asset := assets[image_url]:
+                        recipe.assets.append(new_asset)
+
+                if asset := assets[image_url]:
+                    src = f"/api/media/recipes/{recipe.id}/assets/{asset.file_name}"
+                    step.text += f'<img src="{src}" height="100%" width="100%"/>'
+    except TimeoutError:
+        service.logger.warning(f"Stopped importing step images after {STEP_IMAGES_TIMEOUT} seconds")
 
 
 async def finalize_scraped_recipe(
