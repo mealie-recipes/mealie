@@ -160,6 +160,13 @@
       />
     </div>
     <v-divider class="my-4" />
+    <v-alert
+      v-if="showRepeatHorizon"
+      type="info"
+      variant="tonal"
+      class="mb-4"
+      :text="$t('meal-plan.repeat-horizon-note')"
+    />
     <div>
       <NuxtPage
         :mealplans="plans"
@@ -178,6 +185,7 @@ import RecipeDialogAddToShoppingList from "~/components/Domain/Recipe/RecipeDial
 import { useAddToShoppingListDialog } from "~/composables/shopping-list-page/use-add-to-shopping-list-dialog";
 import type { MealsByDate } from "~/composables/use-group-mealplan";
 import { getScaledRecipes, getWeekRange, useMealplans } from "~/composables/use-group-mealplan";
+import { useMealPlanSeries } from "~/composables/use-meal-plan-series";
 import { useHouseholdSelf } from "~/composables/use-households";
 import { useUserMealPlanPreferences } from "~/composables/use-users/preferences";
 
@@ -334,6 +342,11 @@ watch(visibleRange, (newRange) => {
 }, { immediate: true });
 
 const { mealplans, actions } = useMealplans(visibleRange);
+const { data: series } = useMealPlanSeries();
+const showRepeatHorizon = computed(() => {
+  const end = format(visibleRange.value.end, "yyyy-MM-dd");
+  return series.value.some(item => end > item.generatedUntil && (!item.until || item.until > item.generatedUntil));
+});
 
 function filterMealByDate(date: Date) {
   if (!mealplans.value) return [];
