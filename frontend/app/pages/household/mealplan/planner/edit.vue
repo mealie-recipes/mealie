@@ -57,7 +57,7 @@
                   </v-list-item-subtitle>
                 </v-list-item>
                 <v-divider class="mx-2" />
-                <div class="py-2 px-2 d-flex" style="align-items: center">
+                <div class="py-2 px-2 d-flex flex-wrap align-center ga-1">
                   <v-btn size="small" icon variant="text" :class="{ handle: !$vuetify.display.smAndUp }">
                     <v-icon>
                       {{ $globals.icons.arrowUpDown }}
@@ -89,6 +89,7 @@
                       </v-list-item>
                     </v-list>
                   </v-menu>
+                  <MealPlanSeriesChip v-if="mealplan.series" :series="mealplan.series" />
                   <v-chip
                     v-if="mealplan.recipe && (mealplan.recipeScale ?? 1) !== 1"
                     class="ml-2"
@@ -127,6 +128,7 @@ import { format } from "date-fns";
 import type { SortableEvent } from "sortablejs";
 import { VueDraggable } from "vue-draggable-plus";
 import GroupMealPlanEntryDialog from "~/components/Domain/Household/GroupMealPlanEntryDialog.vue";
+import MealPlanSeriesChip from "~/components/Domain/Mealplan/MealPlanSeriesChip.vue";
 import RecipeCardLineItem from "~/components/Domain/Recipe/RecipeCardLineItem.vue";
 import { useUserApi } from "~/composables/api";
 import type { MealsByDate, useMealplans } from "~/composables/use-group-mealplan";

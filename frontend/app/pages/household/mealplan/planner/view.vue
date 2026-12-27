@@ -66,7 +66,8 @@
                             />
                           </template>
                         </RecipeCardMobile>
-                        <div v-if="mealplan.recipe || mealplan.endDate" class="d-flex flex-wrap align-center ga-2 pt-1">
+                        <div v-if="mealplan.recipe || mealplan.endDate || mealplan.series" class="d-flex flex-wrap align-center ga-2 pt-1">
+                          <MealPlanSeriesChip v-if="mealplan.series" :series="mealplan.series" />
                           <v-btn
                             v-if="mealplan.endDate"
                             color="primary"
@@ -95,6 +96,7 @@
 import { format } from "date-fns";
 import MealPlanNoteMenu from "~/components/Domain/Mealplan/MealPlanNoteMenu.vue";
 import MealPlanScaleControl from "~/components/Domain/Mealplan/MealPlanScaleControl.vue";
+import MealPlanSeriesChip from "~/components/Domain/Mealplan/MealPlanSeriesChip.vue";
 import RecipeCardMobile from "~/components/Domain/Recipe/RecipeCardMobile.vue";
 import type { MealsByDate } from "~/composables/use-group-mealplan";
 import type { PlanEntryOut } from "~/lib/api/types/meal-plan";
