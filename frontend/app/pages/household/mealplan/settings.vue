@@ -99,12 +99,61 @@
         </div>
       </div>
     </section>
+
+    <section>
+      <BaseCardSectionTitle class="mt-10" :title="$t('meal-plan.recurring-meals')" />
+      <v-progress-linear v-if="seriesStatus === 'pending'" indeterminate />
+      <v-alert
+        v-else-if="seriesStatus === 'error'"
+        type="error"
+        variant="tonal"
+        :text="$t('events.something-went-wrong')"
+      />
+      <p v-else-if="!series?.length" class="text-medium-emphasis">
+        {{ $t('meal-plan.no-recurring-meals') }}
+      </p>
+      <v-card v-for="rule in series" :key="rule.id" class="my-2 left-border">
+        <v-card-text class="d-flex align-center flex-wrap justify-space-between ga-2">
+          <div>
+            <div class="text-subtitle-1 font-weight-medium">
+              {{ seriesName(rule) }}
+            </div>
+            <div class="text-body-2 text-medium-emphasis">
+              {{ $t(`meal-plan.${rule.entryType}`) }} ·
+              {{ formatSeriesRule(rule, i18n.t, { date: rule.startDate, locale: $i18n.locale, isWeekEntry: rule.isWeekEntry }) }} ·
+              {{ $t('meal-plan.repeat-since', { date: $d(parseISO(rule.startDate), 'short') }) }} ·
+              {{ rule.until ? $t('meal-plan.repeat-until', { date: $d(parseISO(rule.until), 'short') }) : $t('meal-plan.repeat-no-end') }}
+            </div>
+          </div>
+          <v-btn variant="text" color="error" @click="pendingStop = rule">
+            {{ $t('meal-plan.stop-repeating') }}
+          </v-btn>
+        </v-card-text>
+      </v-card>
+    </section>
+
+    <BaseDialog
+      v-model="stopOpen"
+      :title="$t('meal-plan.stop-repeating-title', { name: pendingStop ? seriesName(pendingStop) : '' })"
+      :submit-text="$t('meal-plan.stop-repeating')"
+      :loading="stopping"
+      color="error"
+      can-submit
+      keep-open
+      disable-submit-on-enter
+      @submit="stopRepeating"
+    >
+      <v-card-text>{{ $t('meal-plan.stop-repeating-warning') }}</v-card-text>
+    </BaseDialog>
   </v-container>
 </template>
 
 <script setup lang="ts">
+import { parseISO } from "date-fns";
+import { formatSeriesRule, useMealPlanSeries } from "~/composables/use-meal-plan-series";
+import { alert } from "~/composables/use-toast";
 import { useUserApi } from "~/composables/api";
-import type { PlanRulesCreate, PlanRulesOut } from "~/lib/api/types/meal-plan";
+import type { PlanRulesCreate, PlanRulesOut, PlanSeriesOut } from "~/lib/api/types/meal-plan";
 import GroupMealPlanRuleForm from "~/components/Domain/Household/GroupMealPlanRuleForm.vue";
 import { useAsyncKey } from "~/composables/use-utils";
 
@@ -118,6 +167,37 @@ const i18n = useI18n();
 useSeoMeta({
   title: i18n.t("meal-plan.meal-plan-settings"),
 });
+
+const { data: series, status: seriesStatus, refresh: refreshSeries } = useMealPlanSeries();
+const pendingStop = ref<PlanSeriesOut | null>(null);
+const stopping = ref(false);
+const stopOpen = computed({
+  get: () => pendingStop.value !== null,
+  set: (open) => {
+    if (!open) pendingStop.value = null;
+  },
+});
+
+function seriesName(rule: PlanSeriesOut) {
+  return rule.recipe?.name ?? rule.title;
+}
+
+async function stopRepeating() {
+  if (!pendingStop.value || stopping.value) return;
+  stopping.value = true;
+  try {
+    const { error } = await api.mealplans.stopSeries(pendingStop.value.id);
+    if (error) {
+      alert.error(i18n.t("events.something-went-wrong"));
+      return;
+    }
+    pendingStop.value = null;
+    await refreshSeries();
+  }
+  finally {
+    stopping.value = false;
+  }
+}
 
 // ======================================================
 // Manage All

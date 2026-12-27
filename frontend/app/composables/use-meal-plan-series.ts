@@ -47,7 +47,8 @@ export function useMealPlanSeries() {
   const api = useUserApi();
   return useAsyncData(MEAL_PLAN_SERIES_KEY, async () => {
     const { data } = await api.mealplans.getSeries();
-    return data ?? [];
+    if (!data) throw new Error("Could not load meal series.");
+    return data;
   }, { default: () => [] });
 }
 
