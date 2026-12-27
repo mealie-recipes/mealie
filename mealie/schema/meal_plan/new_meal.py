@@ -15,7 +15,7 @@ from mealie.schema._mealie.mealie_model import MealieOutModel, UpdatedAtField
 from mealie.schema.recipe.recipe import RecipeSummary
 from mealie.schema.response.pagination import PaginationBase
 
-from .meal_plan_series import PlanEntryType as PlanEntryType
+from .entry_type import PlanEntryType
 from .meal_plan_series import PlanSeriesCreate, PlanSeriesScope, PlanSeriesSummary
 
 WEEK_ENTRY_LENGTH = timedelta(days=6)

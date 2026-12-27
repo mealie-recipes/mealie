@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 from mealie.db.db_setup import session_context
 from mealie.repos.all_repositories import get_repositories
 from mealie.schema.household.household import HouseholdRecipeUpdate
-from mealie.schema.meal_plan.new_meal import PlanEntryType
+from mealie.schema.meal_plan import PlanEntryType
 from mealie.schema.recipe.recipe import RecipeSummary
 from mealie.schema.recipe.recipe_timeline_events import RecipeTimelineEventCreate, TimelineEventType
 from mealie.schema.response.pagination import PaginationQuery

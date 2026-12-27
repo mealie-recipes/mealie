@@ -113,9 +113,9 @@ class RepositoryUnit(GroupRepositoryGeneric[IngredientUnitOut, IngredientUnitMod
 
         return data
 
-    def create(self, data: BaseModel | dict) -> IngredientUnitOut:
+    def create(self, data: BaseModel | dict, *, commit: bool = True) -> IngredientUnitOut:
         data = self._add_standardized_unit(data)
-        return super().create(data)
+        return super().create(data, commit=commit)
 
     def create_many(self, data: Iterable[BaseModel | dict]) -> list[IngredientUnitOut]:
         data = [self._add_standardized_unit(i) for i in data]

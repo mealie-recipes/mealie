@@ -9,6 +9,7 @@ from mealie.routes.households.controller_mealplan import GroupMealplanController
 from mealie.routes.households.controller_mealplan_series import MealPlanSeriesController
 from mealie.services.event_bus_service.event_types import EventTypes
 from mealie.services.household_services import meal_plan_series_service
+from mealie.services.household_services.meal_plan_series_service import MealPlanSeriesService
 from tests.utils import api_routes
 from tests.utils.fixture_schemas import TestUser
 
@@ -109,10 +110,22 @@ def test_server_date_uses_server_calendar(
 ) -> None:
     today = date(2026, 3, 2)
     monkeypatch.setattr(controller_mealplan_series, "local_today", lambda: today)
-    response = api_client.get(f"{api_routes.households_mealplans_series}/today", headers=unique_user.token)
+    response = api_client.get(api_routes.households_mealplans_series_today, headers=unique_user.token)
     assert response.status_code == 200, response.text
     assert response.json() == today.isoformat()
     assert response.headers["Cache-Control"] == "no-store"
+
+
+def test_repeat_week_does_not_treat_unrelated_error_as_invalid_input(
+    api_client: TestClient, unique_user: TestUser, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(MealPlanSeriesService, "repeat_week", Mock(side_effect=ValueError("household_id not set")))
+    with pytest.raises(ValueError, match="household_id not set"):
+        api_client.post(
+            api_routes.households_mealplans_series_repeat_week,
+            json={"startDate": "2026-03-02", "intervalWeeks": 1},
+            headers=unique_user.token,
+        )
 
 
 def test_repeat_week_rejects_end_date_before_last_eligible_meal(

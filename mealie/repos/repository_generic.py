@@ -183,18 +183,22 @@ class RepositoryGeneric[Schema: MealieModel, Model: SqlAlchemyBase]:
 
         return eff_schema.model_validate(result)
 
-    def create(self, data: Schema | BaseModel | dict) -> Schema:
+    def create(self, data: Schema | BaseModel | dict, *, commit: bool = True) -> Schema:
         try:
             data = data if isinstance(data, dict) else data.model_dump()
             new_document = self.model(session=self.session, **data)
             self.session.add(new_document)
-            self.session.commit()
+            if commit:
+                self.session.commit()
+            else:
+                self.session.flush()
         except Exception:
-            self.session.rollback()
+            if commit:
+                self.session.rollback()
             raise
 
-        self.session.refresh(new_document)
-
+        if commit:
+            self.session.refresh(new_document)
         return self.schema.model_validate(new_document)
 
     def create_many(self, data: Iterable[Schema | BaseModel | dict]) -> list[Schema]:
@@ -216,12 +220,13 @@ class RepositoryGeneric[Schema: MealieModel, Model: SqlAlchemyBase]:
 
         return [self.schema.model_validate(x) for x in new_documents]
 
-    def update(self, match_value: str | int | UUID4, new_data: dict | BaseModel) -> Schema:
+    def update(self, match_value: str | int | UUID4, new_data: dict | BaseModel, *, commit: bool = True) -> Schema:
         """Update a database entry.
         Args:
             session (Session): Database Session
             match_value (str): Match "key"
             new_data (str): Match "value"
+            commit: Commit the update, or only flush it if the caller owns the transaction.
 
         Returns:
             dict: Returns a dictionary representation of the database entry
@@ -229,10 +234,15 @@ class RepositoryGeneric[Schema: MealieModel, Model: SqlAlchemyBase]:
         new_data = new_data if isinstance(new_data, dict) else new_data.model_dump()
 
         entry = self._query_one(match_value=match_value)
-        entry.update(session=self.session, **self._keep_scope(entry, new_data))
-
-        self.session.commit()
+        self._apply_update(entry, new_data)
+        if commit:
+            self.session.commit()
+        else:
+            self.session.flush()
         return self.schema.model_validate(entry)
+
+    def _apply_update(self, entry: Model, new_data: dict) -> None:
+        entry.update(session=self.session, **self._keep_scope(entry, new_data))
 
     def update_many(self, data: Iterable[Schema | BaseModel | dict]) -> list[Schema]:
         document_data_by_id: dict[str, dict] = {}

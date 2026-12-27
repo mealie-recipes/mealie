@@ -51,9 +51,9 @@ def test_series_positions_and_household_scope(unique_user: TestUser, h2_user: Te
     repos.session.commit()
 
     assert other.meal_plan_series.list_open(today) == []
-    assert other.meal_plan_series.list_with_occurrence(today, today) == []
     assert repos.meal_plan_series.list_open(today) == [series]
-    assert repos.meal_plan_series.list_with_occurrence(today, today) == [series]
+    assert other.meal_plan_series.lock(series.id) is None
+    assert repos.meal_plan_series.lock(series.id) == series
     other.meals.delete_series_from(series.id, yesterday, today)
 
     meals = repos.meals.get_all(order_by="position", order_descending=False)

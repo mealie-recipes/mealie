@@ -5,7 +5,7 @@ from uuid import UUID
 from dateutil.tz import tzlocal
 from fastapi import APIRouter, Depends, HTTPException, Request
 
-from mealie.core.exceptions import MealPlanEntriesChanged, mealie_registered_exceptions
+from mealie.core.exceptions import InvalidMealPlanSeries, MealPlanEntriesChanged, mealie_registered_exceptions
 from mealie.repos.all_repositories import get_repositories
 from mealie.repos.repository_meals import RepositoryMeals
 from mealie.routes._base import controller
@@ -28,11 +28,7 @@ from mealie.services.event_bus_service.event_types import (
     EventOperation,
     EventTypes,
 )
-from mealie.services.household_services.meal_plan_series_service import (
-    MealPlanSeriesMoveConflict,
-    MealPlanSeriesNotFound,
-    MealPlanSeriesService,
-)
+from mealie.services.household_services.meal_plan_series_service import MealPlanSeriesNotFound, MealPlanSeriesService
 from mealie.services.query_filter.builder import QueryFilterBuilder
 
 router = APIRouter(prefix="/households/mealplans", tags=["Households: Meal Plans"])
@@ -159,7 +155,7 @@ class GroupMealplanController(BaseCrudController):
         else:
             try:
                 result = self.series_service.create_entry(save, data.repeat)
-            except ValueError as error:
+            except InvalidMealPlanSeries as error:
                 raise HTTPException(status_code=422, detail=str(error)) from error
 
         self.publish_event(
@@ -265,7 +261,7 @@ class GroupMealplanController(BaseCrudController):
         entry = self.mixins.get_one(item_id)
         try:
             result = self.series_service.update_from(entry, data, data.scope)
-        except (MealPlanSeriesMoveConflict, ValueError) as error:
+        except InvalidMealPlanSeries as error:
             raise HTTPException(status_code=422, detail={"message": str(error)}) from error
         except MealPlanSeriesNotFound as error:
             raise not_found() from error
@@ -295,7 +291,7 @@ class GroupMealplanController(BaseCrudController):
         result = self.mixins.get_one(item_id)
         try:
             self.series_service.delete_from(result, scope)
-        except ValueError as error:
+        except InvalidMealPlanSeries as error:
             raise HTTPException(status_code=422, detail={"message": str(error)}) from error
         except MealPlanSeriesNotFound as error:
             raise not_found() from error

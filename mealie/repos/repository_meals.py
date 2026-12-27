@@ -2,26 +2,21 @@ from datetime import UTC, date, datetime
 from typing import Any
 from uuid import UUID
 
-from pydantic import UUID4, BaseModel
+from pydantic import BaseModel
 from sqlalchemy import func, or_, select
 from sqlalchemy.exc import NoResultFound
 
 from mealie.core.exceptions import MealPlanEntriesChanged
 from mealie.db.models.household import GroupMealPlan, GroupMealPlanSeries
-from mealie.schema.meal_plan.new_meal import PlanEntryOut, PlanEntryReorderUpdate, PlanEntryType
+from mealie.schema.meal_plan.entry_type import PlanEntryType
+from mealie.schema.meal_plan.new_meal import PlanEntryOut, PlanEntryReorderUpdate
 
 from .repository_generic import HouseholdRepositoryGeneric
 
 
 class RepositoryMeals(HouseholdRepositoryGeneric[PlanEntryOut, GroupMealPlan]):
-    def update(self, match_value: str | int | UUID4, new_data: dict | BaseModel) -> PlanEntryOut:
-        self.change_entry(match_value, new_data)
-        self.session.commit()
-        return self.schema.model_validate(self._query_one(match_value))
-
-    def change_entry(self, match_value: str | int | UUID4, new_data: dict | BaseModel) -> PlanEntryOut:
-        new_data = new_data.copy() if isinstance(new_data, dict) else new_data.model_dump()
-        current_entry = self._query_one(match_value=match_value)
+    def _apply_update(self, current_entry: GroupMealPlan, new_data: dict) -> None:
+        new_data = new_data.copy()
         # The plan's household comes from its user, so a client-supplied user_id could move it to another household
         new_data["user_id"] = current_entry.user_id
 
@@ -45,9 +40,7 @@ class RepositoryMeals(HouseholdRepositoryGeneric[PlanEntryOut, GroupMealPlan]):
             self.session.flush()
             self._renumber_positions_in_source_list(previous_date, previous_is_week)
 
-        current_entry.update(session=self.session, **self._keep_scope(current_entry, new_data))
-        self.session.flush()
-        return self.schema.model_validate(current_entry)
+        super()._apply_update(current_entry, new_data)
 
     def _insert_position(self, date_value: date, end_date_value: date | None, entry_type: str) -> int:
         if not self.household_id:
@@ -94,20 +87,12 @@ class RepositoryMeals(HouseholdRepositoryGeneric[PlanEntryOut, GroupMealPlan]):
         for position, entry in enumerate(entries):
             entry.position = position
 
-    def create(self, data: PlanEntryOut | BaseModel | dict[str, Any]) -> PlanEntryOut:
-        data = data if isinstance(data, dict) else data.model_dump()
+    def create(self, data: PlanEntryOut | BaseModel | dict[str, Any], *, commit: bool = True) -> PlanEntryOut:
+        data = data.copy() if isinstance(data, dict) else data.model_dump()
         data["position"] = self._insert_position(
             data["date"], data.get("end_date"), data.get("entry_type", PlanEntryType.breakfast)
         )
-        return super().create(data)
-
-    def add_entry(self, data: BaseModel) -> PlanEntryOut:
-        values = data.model_dump()
-        position = self._insert_position(values["date"], values.get("end_date"), values["entry_type"])
-        meal = GroupMealPlan(session=self.session, **values, position=position)
-        self.session.add(meal)
-        self.session.flush()
-        return self.schema.model_validate(meal)
+        return super().create(data, commit=commit)
 
     def get_series_date(self, meal_id: int) -> date:
         meal = self._query_one(meal_id)

@@ -7,21 +7,14 @@ from pydantic import ConfigDict, Field, model_validator
 from sqlalchemy.orm import selectinload
 from sqlalchemy.orm.interfaces import LoaderOption
 
+from mealie.core.exceptions import InvalidMealPlanSeries
 from mealie.db.models.household import GroupMealPlanSeries
 from mealie.schema._mealie import MealieModel, MealieOutModel
 from mealie.schema.recipe.recipe import RecipeSummary
 
+from .entry_type import PlanEntryType
+
 MAX_REPEAT_INTERVAL = 2_147_483_647
-
-
-class PlanEntryType(StrEnum):
-    breakfast = "breakfast"
-    lunch = "lunch"
-    dinner = "dinner"
-    side = "side"
-    snack = "snack"
-    drink = "drink"
-    dessert = "dessert"
 
 
 class PlanSeriesFrequency(StrEnum):
@@ -41,9 +34,9 @@ class PlanSeriesCreate(MealieModel):
 
     def validate_start(self, start: date, is_week_entry: bool) -> None:
         if self.until is not None and self.until < start:
-            raise ValueError("The end date cannot be before the start date.")
+            raise InvalidMealPlanSeries("The end date cannot be before the start date.")
         if is_week_entry and self.frequency == PlanSeriesFrequency.daily:
-            raise ValueError("Week entries can only repeat in weeks.")
+            raise InvalidMealPlanSeries("Week entries can only repeat in weeks.")
 
 
 class PlanSeriesSummary(PlanSeriesCreate, MealieOutModel):

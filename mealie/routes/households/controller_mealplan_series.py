@@ -4,6 +4,7 @@ from uuid import UUID
 
 from fastapi import HTTPException, Response
 
+from mealie.core.exceptions import InvalidMealPlanSeries
 from mealie.routes._base.base_controllers import BaseCrudController
 from mealie.routes._base.controller import controller
 from mealie.routes._base.permissions import not_found
@@ -38,7 +39,7 @@ class MealPlanSeriesController(BaseCrudController):
     def repeat_week(self, data: PlanWeekRepeatCreate) -> PlanWeekRepeatResult:
         try:
             result = self.service.repeat_week(data)
-        except ValueError as error:
+        except InvalidMealPlanSeries as error:
             raise HTTPException(status_code=422, detail={"message": str(error)}) from error
         if result.repeated:
             self.publish_event(

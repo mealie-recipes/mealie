@@ -63,6 +63,10 @@ class MealPlanEntriesChanged(Exception):
     pass
 
 
+class InvalidMealPlanSeries(ValueError):
+    """The requested meal series or change is not valid."""
+
+
 class OpenAIServiceError(Exception):
     """
     This exception is raised when there is an error communicating with OpenAI services.
