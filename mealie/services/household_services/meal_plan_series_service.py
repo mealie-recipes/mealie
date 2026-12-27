@@ -1,9 +1,20 @@
 from datetime import date, datetime, timedelta
+from uuid import UUID
 
 from dateutil.tz import tzlocal
 
 from mealie.repos.repository_factory import AllRepositories
-from mealie.schema.meal_plan import PlanEntryOut, PlanSeriesCreate, PlanSeriesFrequency, PlanSeriesOut, PlanSeriesSave
+from mealie.schema.meal_plan import (
+    PlanEntryOut,
+    PlanEntryUpdate,
+    PlanSeriesCreate,
+    PlanSeriesFrequency,
+    PlanSeriesOut,
+    PlanSeriesSave,
+    PlanSeriesScope,
+    PlanWeekRepeatCreate,
+    PlanWeekRepeatResult,
+)
 from mealie.schema.meal_plan.new_meal import WEEK_ENTRY_LENGTH
 from mealie.services._base_service import BaseService
 
@@ -12,6 +23,14 @@ HORIZON_WEEKS = 8
 
 def local_today() -> date:
     return datetime.now(tzlocal()).date()
+
+
+def previous_day(day: date) -> date:
+    return date.fromordinal(max(1, day.toordinal() - 1))
+
+
+class MealPlanSeriesNotFound(Exception):
+    pass
 
 
 def occurrence_dates(series: PlanSeriesSave, start: date, end: date) -> list[date]:
@@ -60,18 +79,130 @@ class MealPlanSeriesService(BaseService):
         self.meals.link_series(entry.id, series.id, entry.date)
         self._extend(series, today)
 
+    def update_from(self, entry: PlanEntryOut, data: PlanEntryUpdate, scope: PlanSeriesScope) -> PlanEntryOut:
+        today = local_today()
+        values = data.model_dump(exclude={"id", "group_id", "user_id", "repeat", "scope"})
+        repeat_changed = "repeat" in data.model_fields_set and data.repeat != entry.series
+        if data.repeat is not None and entry.series is not None:
+            repeat_changed = data.repeat.model_dump() != entry.series.model_dump()
+
+        with self.series.transaction():
+            if entry.series_id is None:
+                updated = self.meals.change_entry(entry.id, values)
+                if data.repeat is not None:
+                    self._create_from_entry(updated, data.repeat, today)
+            elif scope == PlanSeriesScope.following or repeat_changed:
+                self._require_current(entry, today)
+                self._update_following(entry, data, values, today, detach=repeat_changed and data.repeat is None)
+            else:
+                self.meals.change_entry(entry.id, values)
+        result = self.meals.get_one(entry.id)
+        assert result is not None
+        return result
+
+    def _update_following(
+        self, entry: PlanEntryOut, data: PlanEntryUpdate, values: dict, today: date, *, detach: bool
+    ) -> None:
+        assert entry.series_id is not None
+        series = self._lock_series(entry.series_id)
+        cutoff = self.meals.get_series_date(entry.id)
+        if detach:
+            self._end_series(series, cutoff, today, keep_id=entry.id)
+            self.meals.link_series(entry.id, None, None)
+            self.meals.change_entry(entry.id, values)
+            return
+
+        moved = data.date != entry.date or (data.end_date is None) != (entry.end_date is None)
+        start = data.date if moved or cutoff < today else cutoff
+        if start < today:
+            raise ValueError("Move a recurring meal to today or a later date.")
+        is_week_entry = data.end_date is not None
+        repeat = data.repeat or PlanSeriesCreate(
+            frequency=series.frequency, interval=series.interval, until=series.until
+        )
+        repeat.validate_start(start, is_week_entry)
+        self.meals.delete_series_from(series.id, cutoff, today, keep_id=entry.id)
+        self.meals.change_entry(
+            entry.id,
+            {**values, "date": start, "end_date": start + WEEK_ENTRY_LENGTH if is_week_entry else None},
+        )
+        self.meals.link_series(entry.id, series.id, start)
+        new_cycle = (
+            moved or start != cutoff or repeat.frequency != series.frequency or repeat.interval != series.interval
+        )
+        updated = self.series.change(
+            series.id,
+            **repeat.model_dump(),
+            start_date=start if new_cycle else series.start_date,
+            is_week_entry=is_week_entry,
+            entry_type=data.entry_type,
+            title=data.title,
+            text=data.text,
+            recipe_id=data.recipe_id,
+            recipe_scale=data.recipe_scale,
+            generated_until=start,
+        )
+        self._extend(updated, today)
+
+    def delete_from(self, entry: PlanEntryOut, scope: PlanSeriesScope) -> None:
+        if entry.series_id is None or scope == PlanSeriesScope.this:
+            self.meals.delete(entry.id)
+            return
+        today = local_today()
+        self._require_current(entry, today)
+        with self.series.transaction():
+            series = self._lock_series(entry.series_id)
+            self._end_series(series, self.meals.get_series_date(entry.id), today)
+
+    def stop(self, series_id: UUID) -> None:
+        today = local_today()
+        with self.series.transaction():
+            series = self._lock_series(series_id)
+            self._end_series(series, None, today)
+
+    def repeat_week(self, data: PlanWeekRepeatCreate) -> PlanWeekRepeatResult:
+        today = local_today()
+        repeat = PlanSeriesCreate(frequency=PlanSeriesFrequency.weekly, interval=data.interval_weeks, until=data.until)
+        with self.series.transaction():
+            entries = self.meals.list_in_week(data.start_date, data.start_date + WEEK_ENTRY_LENGTH)
+            new_entries = [entry for entry in entries if entry.series_id is None]
+            for entry in new_entries:
+                self._create_from_entry(entry, repeat, today)
+        return PlanWeekRepeatResult(repeated=len(new_entries), skipped=len(entries) - len(new_entries))
+
+    def _end_series(
+        self, series: PlanSeriesOut, cutoff: date | None, today: date, *, keep_id: int | None = None
+    ) -> None:
+        until = previous_day(cutoff or today)
+        self.series.change(series.id, until=min(series.until, until) if series.until else until)
+        self.meals.delete_series_from(series.id, cutoff, today, keep_id=keep_id)
+
+    def _lock_series(self, series_id: UUID) -> PlanSeriesOut:
+        series = self.series.lock(series_id)
+        if series is None:
+            raise MealPlanSeriesNotFound
+        return series
+
+    @staticmethod
+    def _require_current(entry: PlanEntryOut, today: date) -> None:
+        if entry.date < today:
+            raise ValueError("Changes to this past meal cannot affect other meals.")
+
     def extend(self, series: PlanSeriesOut | None = None) -> None:
         today = local_today()
         for current in [series] if series is not None else self.series.list_open(today):
             with self.series.transaction():
-                self._extend(current, today)
+                locked = self.series.lock(current.id)
+                if locked is not None:
+                    self._extend(locked, today)
 
     def _extend(self, series: PlanSeriesOut, today: date) -> None:
         end = today + timedelta(weeks=HORIZON_WEEKS)
         if series.until is not None:
             end = min(end, series.until)
-        if end <= series.generated_until or not self.series.claim_extension(series.id, series.generated_until, end):
+        if end <= series.generated_until:
             return
+        self.series.change(series.id, generated_until=end)
 
         dates = occurrence_dates(series, series.generated_until + timedelta(days=1), end)
         self.meals.create_many_for_series(

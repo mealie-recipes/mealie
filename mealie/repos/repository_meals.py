@@ -15,6 +15,11 @@ from .repository_generic import HouseholdRepositoryGeneric
 
 class RepositoryMeals(HouseholdRepositoryGeneric[PlanEntryOut, GroupMealPlan]):
     def update(self, match_value: str | int | UUID4, new_data: dict | BaseModel) -> PlanEntryOut:
+        self.change_entry(match_value, new_data)
+        self.session.commit()
+        return self.schema.model_validate(self._query_one(match_value))
+
+    def change_entry(self, match_value: str | int | UUID4, new_data: dict | BaseModel) -> PlanEntryOut:
         new_data = new_data.copy() if isinstance(new_data, dict) else new_data.model_dump()
         current_entry = self._query_one(match_value=match_value)
         # The plan's household comes from its user, so a client-supplied user_id could move it to another household
@@ -40,7 +45,9 @@ class RepositoryMeals(HouseholdRepositoryGeneric[PlanEntryOut, GroupMealPlan]):
             self.session.flush()
             self._renumber_positions_in_source_list(previous_date, previous_is_week)
 
-        return super().update(match_value, new_data)
+        current_entry.update(session=self.session, **self._keep_scope(current_entry, new_data))
+        self.session.flush()
+        return self.schema.model_validate(current_entry)
 
     def _insert_position(self, date_value: date, end_date_value: date | None, entry_type: str) -> int:
         if not self.household_id:
@@ -94,7 +101,15 @@ class RepositoryMeals(HouseholdRepositoryGeneric[PlanEntryOut, GroupMealPlan]):
         )
         return super().create(data)
 
-    def link_series(self, meal_id: int, series_id: UUID, series_date: date) -> None:
+    def get_series_date(self, meal_id: int) -> date:
+        meal = self._query_one(meal_id)
+        return meal.series_date or meal.date
+
+    def list_in_week(self, start: date, end: date) -> list[PlanEntryOut]:
+        query = self._query().filter_by(**self._filter_builder()).where(GroupMealPlan.date.between(start, end))
+        return [self.schema.model_validate(row) for row in self.session.scalars(query.order_by(GroupMealPlan.id))]
+
+    def link_series(self, meal_id: int, series_id: UUID | None, series_date: date | None) -> None:
         meal = self._query_one(meal_id)
         meal.series_id = series_id
         meal.series_date = series_date
@@ -107,7 +122,12 @@ class RepositoryMeals(HouseholdRepositoryGeneric[PlanEntryOut, GroupMealPlan]):
         series = self.session.scalar(select(GroupMealPlanSeries).filter_by(id=series_id, **self._filter_builder()))
         if series is None:
             raise NoResultFound
+        occupied_dates = set(
+            self.session.scalars(select(GroupMealPlan.series_date).where(GroupMealPlan.series_id == series_id))
+        )
         for row in rows:
+            if row["series_date"] in occupied_dates:
+                continue
             position = self._insert_position(row["date"], row.get("end_date"), row["entry_type"])
             self.session.add(
                 GroupMealPlan(
@@ -121,18 +141,21 @@ class RepositoryMeals(HouseholdRepositoryGeneric[PlanEntryOut, GroupMealPlan]):
             )
             self.session.flush()
 
-    def delete_series_from(self, series_id: UUID, from_date: date, today: date) -> None:
+    def delete_series_from(
+        self, series_id: UUID, from_date: date | None, today: date, *, keep_id: int | None = None
+    ) -> None:
         if not self.household_id:
             raise ValueError("household_id not set")
-        rows = self.session.scalars(
+        query = (
             select(GroupMealPlan)
             .filter_by(**self._filter_builder())
-            .where(
-                GroupMealPlan.series_id == series_id,
-                GroupMealPlan.series_date >= from_date,
-                GroupMealPlan.date >= today,
-            )
-        ).all()
+            .where(GroupMealPlan.series_id == series_id, GroupMealPlan.date >= today)
+        )
+        if from_date is not None:
+            query = query.where(GroupMealPlan.series_date >= from_date)
+        if keep_id is not None:
+            query = query.where(GroupMealPlan.id != keep_id)
+        rows = self.session.scalars(query).all()
         buckets = {(row.date, row.end_date is not None) for row in rows}
         for row in rows:
             self.session.delete(row)

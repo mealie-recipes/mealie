@@ -50,12 +50,20 @@ class RepositoryMealPlanSeries(HouseholdRepositoryGeneric[PlanSeriesOut, GroupMe
         )
         return [self.schema.model_validate(row) for row in self.session.scalars(query)]
 
-    def claim_extension(self, series_id: UUID, previous_end: date, new_end: date) -> bool:
+    def lock(self, series_id: UUID) -> PlanSeriesOut | None:
+        # The no-op update takes a write lock on both SQLite and PostgreSQL.
         statement = (
             update(GroupMealPlanSeries)
             .filter_by(**self._filter_builder())
-            .where(GroupMealPlanSeries.id == series_id, GroupMealPlanSeries.generated_until == previous_end)
-            .values(generated_until=new_end)
-            .returning(GroupMealPlanSeries.id)
+            .where(GroupMealPlanSeries.id == series_id)
+            .values(generated_until=GroupMealPlanSeries.generated_until)
+            .returning(GroupMealPlanSeries)
         )
-        return self.session.scalar(statement) is not None
+        series = self.session.scalar(statement.execution_options(populate_existing=True))
+        return self.schema.model_validate(series) if series is not None else None
+
+    def change(self, series_id: UUID, **values: object) -> PlanSeriesOut:
+        series = self._query_one(series_id)
+        series.update(session=self.session, **values)
+        self.session.flush()
+        return self.schema.model_validate(series)
