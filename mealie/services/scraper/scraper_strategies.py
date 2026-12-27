@@ -44,7 +44,8 @@ logger = get_logger()
 
 
 def _comparable(text: str) -> str:
-    return " ".join(str(text).split()).casefold()
+    # Whitespace is ignored because recipe_scrapers can drop a line break without leaving a space.
+    return "".join(str(text).split()).casefold()
 
 
 def _is_stringified_mapping(text: str) -> bool:
