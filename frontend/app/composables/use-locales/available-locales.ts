@@ -87,7 +87,7 @@ export const LOCALES = [
   {
     name: "Português do Brasil (Brazilian Portuguese)",
     value: "pt-BR",
-    progress: 84,
+    progress: 99,
     dir: "ltr",
     pluralFoodHandling: "always",
   },
@@ -101,7 +101,7 @@ export const LOCALES = [
   {
     name: "Norsk (Norwegian)",
     value: "no-NO",
-    progress: 95,
+    progress: 96,
     dir: "ltr",
     pluralFoodHandling: "always",
   },
