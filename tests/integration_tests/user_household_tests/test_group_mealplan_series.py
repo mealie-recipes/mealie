@@ -58,12 +58,14 @@ def test_create_series_and_read_past_horizon(
     assert response.status_code == 200, response.text
     publish.assert_called_once()
     assert publish.call_args.kwargs["event_type"] == EventTypes.mealplan_entry_updated
+    assert publish.call_args.kwargs["document_data"].mealplan_id == item["id"]
 
     publish.reset_mock()
     response = api_client.delete(url, params={"scope": "following"}, headers=unique_user.token)
     assert response.status_code == 200
     publish.assert_called_once()
     assert publish.call_args.kwargs["event_type"] == EventTypes.mealplan_entry_deleted
+    assert publish.call_args.kwargs["document_data"].mealplan_id == item["id"]
 
 
 def test_following_cannot_move_back_over_an_earlier_meal(
@@ -184,9 +186,7 @@ def test_repeat_week_stop_and_scope_errors(
     url = api_routes.households_mealplans_series_repeat_week
     assert api_client.post(url, json=payload, headers=headers).json() == {"repeated": 1, "skipped": 0}
     assert api_client.post(url, json=payload, headers=headers).json() == {"repeated": 0, "skipped": 1}
-    publish.assert_called_once()
-    assert publish.call_args.kwargs["document_data"].repeated == 1
-    publish.reset_mock()
+    publish.assert_not_called()
     meal_url = api_routes.households_mealplans_item_id(meal["id"])
     meal = api_client.get(meal_url, headers=headers).json()
     stop_url = api_routes.households_mealplans_series_series_id_stop(meal["seriesId"])
@@ -198,8 +198,7 @@ def test_repeat_week_stop_and_scope_errors(
     response = api_client.put(meal_url, json={**meal, "scope": "following", "title": "Pasta"}, headers=headers)
     assert response.status_code == 422
     assert api_client.post(stop_url, headers=headers).status_code == 204
-    publish.assert_called_once()
-    assert str(publish.call_args.kwargs["document_data"].series_id) == meal["seriesId"]
+    publish.assert_not_called()
     assert api_client.get(api_routes.households_mealplans_series, headers=headers).json() == []
     assert api_client.get(meal_url, headers=headers).json()["title"] == "Soup"
 

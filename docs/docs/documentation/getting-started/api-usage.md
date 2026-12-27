@@ -66,6 +66,8 @@ Use these routes to manage series for your household:
 | `POST` | `/api/households/mealplans/series/repeat-week` | Starts a series for each eligible meal in the week. Send `startDate`, `intervalWeeks`, and an optional `until`. If you set `until`, it cannot be before the last eligible meal. The response has `repeated` and `skipped` counts. |
 | `POST` | `/api/households/mealplans/series/{id}/stop` | Removes meals in that series that start today or later. Keeps a whole-week meal if its week already started. Returns `204 No Content`. |
 
+The `repeat-week` and `stop` routes do not send meal entry events. A change that targets a specific meal still sends an event for that meal, even with `scope: following`.
+
 Mealie adds recurring meals up to eight weeks ahead. A request to list meal plan entries does not add meals.
 
 ### Extras

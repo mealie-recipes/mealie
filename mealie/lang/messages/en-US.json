@@ -138,9 +138,7 @@
         "mealplan-entry-deleted": "Meal plan entry deleted for {date} for {entry_type}",
         "mealplan-range-entry-created": "Meal plan entry created for {date} to {end_date} for {entry_type}",
         "mealplan-range-entry-updated": "Meal plan entry updated for {date} to {end_date} for {entry_type}",
-        "mealplan-range-entry-deleted": "Meal plan entry deleted for {date} to {end_date} for {entry_type}",
-        "mealplan-week-repeated": "Meals in the week of {date} now repeat.",
-        "mealplan-series-stopped": "A meal series no longer repeats."
+        "mealplan-range-entry-deleted": "Meal plan entry deleted for {date} to {end_date} for {entry_type}"
     },
     "datetime": {
         "year": "year|years",
