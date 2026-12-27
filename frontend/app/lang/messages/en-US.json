@@ -405,6 +405,7 @@
     "repeat-on-date": "On Date",
     "repeat-end-date": "End Date",
     "repeat-past-meal": "This meal is in the past, so changes apply only to it.",
+    "repeat-past-meal-unavailable": "You cannot set a past meal to repeat.",
     "server-date-unavailable": "Could not get today's date from the server. Try again.",
     "repeat-series-member": "Part of a recurring series.",
     "edit-recurring-meal": "Edit Recurring Meal",

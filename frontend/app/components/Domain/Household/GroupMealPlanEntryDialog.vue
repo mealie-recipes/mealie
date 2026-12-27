@@ -122,7 +122,7 @@
               {{ $t('meal-plan.repeat-series-member') }}
             </div>
             <div v-if="isPast">
-              {{ $t('meal-plan.repeat-past-meal') }}
+              {{ entry?.series ? $t('meal-plan.repeat-past-meal') : $t('meal-plan.repeat-past-meal-unavailable') }}
             </div>
             <div v-else-if="repeatRule && repeatIsValid">
               {{ formatSeriesRule(repeatRule, t, { date: entryDatesPayload.date, locale, isWeekEntry }) }}
