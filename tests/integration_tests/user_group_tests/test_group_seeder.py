@@ -94,6 +94,12 @@ def test_seed_units(api_client: TestClient, unique_user: TestUser):
     units = database.ingredient_units.page_all(PaginationQuery(page=1, per_page=-1)).items
     assert {unit.name for unit in units} == seeded_unit_names(LOCALE)
 
+    units_by_name = {unit.name: unit for unit in units}
+    for name, plural in {"slice": "slices", "stalk": "stalks", "sheet": "sheets", "drop": "drops"}.items():
+        unit = units_by_name[name]
+        assert unit.plural_name == plural
+        assert unit.abbreviation == ""
+
     # Check that the "pint" unit was created and includes standardized data
     pint_found = False
     for unit in units:

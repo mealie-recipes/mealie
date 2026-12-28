@@ -164,7 +164,7 @@
       },
       "poblano pepper": {
         "name": "poblanopeber",
-        "plural_name": "poblanopeber"
+        "plural_name": "poblanopebre"
       },
       "green tomato": {
         "name": "grøn tomat",
@@ -729,8 +729,8 @@
         "plural_name": "oksehaler"
       },
       "chicken breast": {
-        "name": "kyllingebryst",
-        "plural_name": "kyllingebryster"
+        "name": "kyllingebrystfilet",
+        "plural_name": "kyllingebrystfileter"
       },
       "chicken thigh": {
         "name": "kyllingeoverlår",
@@ -757,8 +757,8 @@
         "plural_name": "kyllingevinger"
       },
       "turkey breast": {
-        "name": "kalkunbryst",
-        "plural_name": "kalkunbryster"
+        "name": "kalkunbrystfilet",
+        "plural_name": "kalkunbrystfileter"
       },
       "ground chicken": {
         "name": "hakket kyllingekød",
@@ -1215,7 +1215,7 @@
     }
   },
   "canned-goods": {
-    "name": "Dåsemad",
+    "name": "Dåsekonserves",
     "foods": {
       "canned tomato": {
         "name": "dåsetomat",
@@ -1398,7 +1398,7 @@
         "plural_name": "beans"
       },
       "stock": {
-        "name": "stock",
+        "name": "fond",
         "plural_name": ""
       },
       "broth": {

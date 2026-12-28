@@ -107,6 +107,35 @@
           </v-form>
         </v-card-text>
       </BaseDialog>
+      <BaseDialog
+        v-model="editLastMadeDialog"
+        :loading="editLastMadeLoading"
+        :icon="$globals.icons.calendarEdit"
+        :title="$t('general.last-made')"
+        :submit-text="$t('general.save')"
+        can-submit
+        @submit="saveLastMade"
+      >
+        <v-card-text class="d-flex justify-center">
+          <v-date-picker
+            v-model="editLastMadeDate"
+            hide-header
+            :first-day-of-week="firstDayOfWeek"
+            :local="$i18n.locale"
+          />
+        </v-card-text>
+        <template #custom-card-action>
+          <v-btn
+            v-if="lastMade"
+            variant="text"
+            color="error"
+            :disabled="editLastMadeLoading"
+            @click="clearLastMade"
+          >
+            {{ $t("general.clear") }}
+          </v-btn>
+        </template>
+      </BaseDialog>
     </div>
     <div>
       <div v-if="lastMadeReady" class="d-flex justify-center flex-wrap">
@@ -120,7 +149,7 @@
                 v-bind="tooltipProps"
                 class="font-weight-400"
                 style="border-color: rgb(var(--v-theme-primary));"
-                @click="madeThisDialog = true"
+                @click="isEditForm ? openEditLastMade() : madeThisDialog = true"
               >
                 <v-icon start size="large" color="primary">
                   {{ $globals.icons.calendar }}
@@ -131,11 +160,11 @@
                   {{ lastMade ? $d(new Date(lastMade)) : $t("general.never") }}
                 </span>
                 <v-icon end size="large" color="primary">
-                  {{ $globals.icons.createAlt }}
+                  {{ isEditForm ? $globals.icons.edit : $globals.icons.createAlt }}
                 </v-icon>
               </v-btn>
             </template>
-            <span>{{ $t("recipe.made-this") }}</span>
+            <span>{{ isEditForm ? $t("general.edit") : $t("recipe.made-this") }}</span>
           </v-tooltip>
         </v-row>
       </div>
@@ -149,6 +178,7 @@ import { formatISO } from "date-fns";
 import { useUserApi } from "~/composables/api";
 import { alert } from "~/composables/use-toast";
 import { useHouseholdSelf } from "~/composables/use-households";
+import { usePageState } from "~/composables/recipe-page/shared-state";
 import type { RecipeOut, RecipeTimelineEventIn, RecipeTimelineEventOut } from "~/lib/api/types/recipe";
 import type { VForm } from "~/types/auto-forms";
 
@@ -158,6 +188,7 @@ const emit = defineEmits<{
 }>();
 
 const madeThisDialog = ref(false);
+const { isEditForm } = usePageState(props.recipe.slug);
 const userApi = useUserApi();
 const { household } = useHouseholdSelf();
 const i18n = useI18n();
@@ -231,6 +262,39 @@ function uploadImage(fileObject: File) {
 function updateUploadedImage(fileObject: Blob) {
   newTimelineEventImage.value = fileObject;
   newTimelineEventImagePreviewUrl.value = URL.createObjectURL(fileObject);
+}
+
+const editLastMadeDialog = ref(false);
+const editLastMadeLoading = ref(false);
+const editLastMadeDate = ref<Date>(new Date());
+
+function openEditLastMade() {
+  editLastMadeDate.value = lastMade.value ? new Date(lastMade.value) : new Date();
+  editLastMadeDialog.value = true;
+}
+
+async function saveLastMade() {
+  // the user only selects the date, so we set the time to end of day local time
+  const dateString = formatISO(editLastMadeDate.value, { representation: "date" });
+  await setLastMade(new Date(dateString + "T23:59:59").toISOString());
+}
+
+async function clearLastMade() {
+  await setLastMade(undefined);
+  editLastMadeDialog.value = false;
+}
+
+async function setLastMade(timestamp: string | undefined) {
+  editLastMadeLoading.value = true;
+  try {
+    await userApi.recipes.updateLastMade(props.recipe.slug, timestamp ?? null);
+    lastMade.value = timestamp;
+  }
+  catch (error) {
+    console.error("Failed to update last made date:", error);
+    alert.error(i18n.t("recipe.failed-to-update-recipe"));
+  }
+  editLastMadeLoading.value = false;
 }
 
 const datePickerMenu = ref(false);

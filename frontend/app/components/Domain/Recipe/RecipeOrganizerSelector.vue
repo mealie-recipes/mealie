@@ -68,8 +68,7 @@
 
 <script setup lang="ts" generic="T extends { id: string; name: string }">
 import { Organizer, type RecipeOrganizer } from "~/lib/api/types/non-generated";
-import { useCategoryStore, useFoodStore, useLabelStore, useHouseholdStore, useTagStore, useToolStore } from "~/composables/store";
-import { useUserStore } from "~/composables/store/use-user-store";
+import { useOrganizerStores } from "~/composables/store";
 import { normalizeFilter } from "~/composables/use-utils";
 
 interface Props {
@@ -159,20 +158,9 @@ const itemTitle = computed(() =>
 // ===========================================================================
 // Store & Items Setup
 
-const storeMap = {
-  [Organizer.Category]: useCategoryStore(),
-  [Organizer.Tag]: useTagStore(),
-  [Organizer.Tool]: useToolStore(),
-  [Organizer.Food]: useFoodStore(),
-  [Organizer.Label]: useLabelStore(),
-  [Organizer.Household]: useHouseholdStore(),
-  [Organizer.User]: useUserStore(),
-};
+const organizerStore = useOrganizerStores([props.selectorType as Organizer])[props.selectorType as Organizer];
 
-const activeStore = computed(() => {
-  const { store } = storeMap[props.selectorType];
-  return store.value;
-});
+const activeStore = computed(() => organizerStore?.store.value ?? []);
 
 const items = computed<any[]>(() => {
   const list = (activeStore.value as unknown as any[]) ?? [];
@@ -213,9 +201,7 @@ async function createItem() {
     return;
   }
 
-  const actions = storeMap[props.selectorType].actions;
-  // @ts-expect-error different organizer types have different required fields
-  const newItem = await actions.createOne({ name: searchInput.value });
+  const newItem = await organizerStore?.actions.createOne?.({ name: searchInput.value });
   if (newItem) {
     appendCreated(newItem);
   }

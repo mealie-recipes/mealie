@@ -48,10 +48,16 @@
         "abbreviation": "ml"
     },
     "centiliter": {
-        "name": "centiliter",
-        "plural_name": "centiliters",
+        "name": "santilitre",
+        "plural_name": "santilitre",
         "description": "",
         "abbreviation": "cl"
+    },
+    "deciliter": {
+        "name": "desilitre",
+        "plural_name": "desilitre",
+        "description": "",
+        "abbreviation": "dl"
     },
     "liter": {
         "name": "litre",
@@ -147,6 +153,30 @@
     "sprig": {
         "name": "dal",
         "plural_name": "dal",
+        "description": "",
+        "abbreviation": ""
+    },
+    "slice": {
+        "name": "dilim",
+        "plural_name": "dilim",
+        "description": "",
+        "abbreviation": ""
+    },
+    "stalk": {
+        "name": "stalk",
+        "plural_name": "stalks",
+        "description": "",
+        "abbreviation": ""
+    },
+    "sheet": {
+        "name": "sheet",
+        "plural_name": "sheets",
+        "description": "",
+        "abbreviation": ""
+    },
+    "drop": {
+        "name": "damla",
+        "plural_name": "damla",
         "description": "",
         "abbreviation": ""
     }

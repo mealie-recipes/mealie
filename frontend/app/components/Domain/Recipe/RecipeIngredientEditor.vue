@@ -33,19 +33,16 @@
       </template>
       <template #form>
         <div class="flex-grow-1">
-          <div class="d-flex ga-2 py-2" :class="$vuetify.display.mdAndDown ? 'flex-column' : ''">
-            <v-number-input
+          <div class="d-flex ga-2 py-2" :class="$vuetify.display.mdAndDown ? 'flex-column' : 'align-start'">
+            <BaseNumberInput
               v-model="model.quantity"
               variant="filled"
-              :precision="null"
               :min="0"
-              hide-details
-              inset
+              hide-details="auto"
               density="compact"
               :style="$vuetify.display.mdAndDown ? '' : 'flex: 3 0 50px;'"
               :placeholder="$t('recipe.quantity')"
               :autofocus="autofocusQuantity"
-              @keypress="quantityFilter"
               @update:focused="onQuantityFocused"
             />
             <v-autocomplete
@@ -469,16 +466,10 @@ function onQuantityFocused(focused: boolean) {
   autofocusQuantity.value = false;
 
   // a programmatic focus leaves the caret after the placeholder 0, so typing "2" gives "02";
-  // select it instead, after vuetify has reformatted the text on focus
+  // select it instead
   const input = document.activeElement;
   if (input instanceof HTMLInputElement) {
     nextTick(() => input.select());
-  }
-}
-
-function quantityFilter(e: KeyboardEvent) {
-  if (e.key === "-" || e.key === "+" || e.key === "e") {
-    e.preventDefault();
   }
 }
 </script>

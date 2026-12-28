@@ -434,7 +434,8 @@ class RepositoryGeneric[Schema: MealieModel, Model: SqlAlchemyBase]:
         query = self.add_order_by_to_query(query, pagination)
 
         if limit is not None:
-            query = query.limit(limit)
+            # Databases can return tied rows in a different order for each page. The primary key makes the order unique.
+            query = query.order_by(*primary_key).limit(limit)
 
         return query.offset(offset), count, total_pages
 
