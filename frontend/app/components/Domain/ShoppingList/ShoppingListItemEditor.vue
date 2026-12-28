@@ -1,6 +1,6 @@
 <template>
   <v-card variant="elevated" class="pa-2" border="primary s-lg opacity-100">
-    <div class="d-flex flex-column ga-3">
+    <v-form ref="form" class="d-flex flex-column ga-3" @submit.prevent>
       <InputLabelType
         v-model="listItem.food"
         v-model:item-id="listItem.foodId!"
@@ -15,9 +15,9 @@
         v-model="listItem"
         :labels="labels"
         :units="units"
-        @save="$emit('save')"
+        @save="save"
       />
-    </div>
+    </v-form>
     <v-card-actions class="justify-end pa-0">
       <BaseButtonGroup
         :buttons="[
@@ -37,7 +37,7 @@
             event: 'save',
           },
         ]"
-        @save="$emit('save')"
+        @save="save"
         @cancel="$emit('cancel')"
         @delete="$emit('delete')"
       />
@@ -50,6 +50,7 @@ import { useShoppingListItemEditor } from "~/composables/shopping-list-page/use-
 import type { ShoppingListItemOut } from "~/lib/api/types/household";
 import type { MultiPurposeLabelOut } from "~/lib/api/types/labels";
 import type { IngredientFoodOut, IngredientUnitOut } from "~/lib/api/types/recipe";
+import type { VForm } from "~/types/auto-forms";
 import ShoppingListItemDetails from "./ShoppingListItemDetails.vue";
 
 // modelValue as reactive v-model
@@ -70,10 +71,17 @@ defineProps({
   },
 });
 
-// const emit = defineEmits<["save", "cancel", "delete"]>();
-defineEmits<{
+const emit = defineEmits<{
   (e: "save" | "cancel" | "delete"): void;
 }>();
+
+const form = ref<VForm | null>(null);
+
+async function save() {
+  if ((await form.value?.validate())?.valid) {
+    emit("save");
+  }
+}
 
 const { createAssignFood } = useShoppingListItemEditor(listItem);
 
