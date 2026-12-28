@@ -119,43 +119,6 @@ class RepositoryRecipes(RecipeSuggestionMixin, HouseholdRepositoryGeneric[Recipe
             ):
                 raise HTTPException(400, "last_made is only available for authenticated household queries")
 
-    def create(self, document: RecipeDraft) -> RecipeOut:  # type: ignore[override]
-        if not document.name:
-            raise ValueError("A recipe needs a name before it is saved")
-
-        max_retries = 10
-        original_name = document.name
-        name_suffix = 0
-
-        for i in range(1, max_retries + 1):
-            try:
-                return super().create(document)
-            except IntegrityError:
-                self.session.rollback()
-                if i >= max_retries:
-                    raise
-
-                # Existing names must not consume retries reserved for failed writes.
-                # Slugs are unique across the group, including other households.
-                while True:
-                    name_suffix += 1
-                    suffix = f"-{name_suffix}"
-                    base_slug = create_recipe_slug(original_name, max_length=250 - len(suffix)).rstrip("-")
-                    document.name = f"{original_name} ({name_suffix})"
-                    document.slug = f"{base_slug}{suffix}"
-                    exists = self.session.scalar(
-                        sa.select(
-                            sa.exists().where(
-                                self.model.group_id == document.group_id,
-                                self.model.slug == document.slug,
-                            )
-                        )
-                    )
-                    if not exists:
-                        break
-
-        raise RuntimeError(f"Failed to create recipe '{original_name}' after {max_retries} attempts")
-
     def _delete_recipe(self, recipe: RecipeModel) -> RecipeOut:
         recipe_as_model = self.schema.model_validate(recipe)
 
@@ -312,34 +275,17 @@ class RepositoryRecipes(RecipeSuggestionMixin, HouseholdRepositoryGeneric[Recipe
 
         raise RuntimeError(f"Failed to resolve organizer '{name}' after {max_attempts} attempts")
 
-    def update(self, match_value: str | int | UUID4, new_data: dict | RecipeOut | RecipeDraft) -> RecipeOut:  # type: ignore[override]
-        new_data = new_data if isinstance(new_data, dict) else new_data.model_dump()
-        entry = self._query_one(match_value=match_value)
+    def _resolve_organizers_in_data(self, data: dict) -> None:
+        """Resolve tags/categories/tools in place by group-scoped id or by name (creating if needed).
 
-        if new_name := new_data.get("name"):
-            new_data["slug"] = entry.slug if new_name == entry.name else create_recipe_slug(new_name)
-
-        # Never let a payload move the row onto another recipe, or out of this group.
-        new_data["id"] = entry.id
-        new_data["group_id"] = entry.group_id
-
-        # Ownership may be reassigned by the payload (validated by RecipeService);
-        # a missing or null owner/household keeps the stored one, so payloads that
-        # omit them can't cause integrity errors.
-        for field in ("user_id", "household_id"):
-            if new_data.get(field) is None:
-                new_data[field] = getattr(entry, field)
-
-        # If slug is still missing after name-based recalculation, fall back to existing slug.
-        if not new_data.get("slug"):
-            new_data["slug"] = entry.slug
-
-        # Resolve organizers by id (validated to belong to this group) or by name, creating them
-        # in the group if needed. A client-supplied id from another group is never trusted as-is.
+        A client-supplied id from another group is never trusted as-is. Callers must run this
+        before `RecipeModel` auto_init, which otherwise inserts unknown organizers and can hit the
+        slug uniqueness constraint as a misleading "Recipe already exists" (#8589).
+        """
         organizer_models = {"tags": Tag, "recipe_category": Category, "tools": Tool}
         for field, model in organizer_models.items():
             resolved = []
-            for organizer in new_data.get(field) or []:
+            for organizer in data.get(field) or []:
                 existing = None
                 organizer_id = organizer.get("id")
                 if organizer_id:
@@ -364,7 +310,74 @@ class RepositoryRecipes(RecipeSuggestionMixin, HouseholdRepositoryGeneric[Recipe
                     )
                 elif organizer.get("name"):
                     resolved.append(self._resolve_organizer(model, organizer["name"]))
-            new_data[field] = resolved
+            data[field] = resolved
+
+    def create(self, document: RecipeDraft) -> RecipeOut:  # type: ignore[override]
+        if not document.name:
+            raise ValueError("A recipe needs a name before it is saved")
+
+        max_retries = 10
+        original_name = document.name
+        name_suffix = 0
+
+        for i in range(1, max_retries + 1):
+            try:
+                data = document.model_dump()
+                self._resolve_organizers_in_data(data)
+                new_document = self.model(session=self.session, **data)
+                self.session.add(new_document)
+                self.session.commit()
+                self.session.refresh(new_document)
+                return self.schema.model_validate(new_document)
+            except IntegrityError:
+                self.session.rollback()
+                if i >= max_retries:
+                    raise
+
+                # Existing names must not consume retries reserved for failed writes.
+                # Slugs are unique across the group, including other households.
+                while True:
+                    name_suffix += 1
+                    suffix = f"-{name_suffix}"
+                    base_slug = create_recipe_slug(original_name, max_length=250 - len(suffix)).rstrip("-")
+                    document.name = f"{original_name} ({name_suffix})"
+                    document.slug = f"{base_slug}{suffix}"
+                    exists = self.session.scalar(
+                        sa.select(
+                            sa.exists().where(
+                                self.model.group_id == document.group_id,
+                                self.model.slug == document.slug,
+                            )
+                        )
+                    )
+                    if not exists:
+                        break
+
+        raise RuntimeError(f"Failed to create recipe '{original_name}' after {max_retries} attempts")
+
+    def update(self, match_value: str | int | UUID4, new_data: dict | RecipeOut | RecipeDraft) -> RecipeOut:  # type: ignore[override]
+        new_data = new_data if isinstance(new_data, dict) else new_data.model_dump()
+        entry = self._query_one(match_value=match_value)
+
+        if new_name := new_data.get("name"):
+            new_data["slug"] = entry.slug if new_name == entry.name else create_recipe_slug(new_name)
+
+        # Never let a payload move the row onto another recipe, or out of this group.
+        new_data["id"] = entry.id
+        new_data["group_id"] = entry.group_id
+
+        # Ownership may be reassigned by the payload (validated by RecipeService);
+        # a missing or null owner/household keeps the stored one, so payloads that
+        # omit them can't cause integrity errors.
+        for field in ("user_id", "household_id"):
+            if new_data.get(field) is None:
+                new_data[field] = getattr(entry, field)
+
+        # If slug is still missing after name-based recalculation, fall back to existing slug.
+        if not new_data.get("slug"):
+            new_data["slug"] = entry.slug
+
+        self._resolve_organizers_in_data(new_data)
 
         entry.update(session=self.session, **new_data)
         self.session.commit()
