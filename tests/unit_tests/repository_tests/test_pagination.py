@@ -30,6 +30,7 @@ from mealie.schema.recipe.recipe_ingredient import (
     IngredientUnitOut,
     IngredientUnitSave,
 )
+from mealie.schema.recipe.recipe_nutrition import Nutrition
 from mealie.schema.recipe.recipe_organizers import CategorySave, TagSave, ToolSave
 from mealie.schema.response.pagination import (
     OrderByNullPosition,
@@ -1999,3 +2000,51 @@ def test_pagination_order_by_to_many_field(unique_user: TestUser, order_directio
     else:
         # ordered by each recipe's highest tag name: d, then c
         assert result_ids == [recipe_bd.id, recipe_ac.id, recipe_untagged.id]
+
+
+@pytest.mark.parametrize(
+    "condition, expected",
+    [
+        ("", set(range(13))),
+        ("nutrition.calories_kcal >= 300 AND nutrition.calories_kcal <= 500", {3, 4, 5}),
+        ("nutrition.calories_kcal <= 100", {0, 1}),
+        ("nutrition.calories_kcal > 300", {4, 5, 6, 7}),
+        ("nutrition.calories_kcal >= 325.8 AND nutrition.calories_kcal <= 325.8", {4}),
+        ("nutrition.calories_kcal >= 500 AND nutrition.calories_kcal <= 300", set()),
+        ("nutrition.calories_kcal = 0", {0}),
+        ("nutrition.calories = 36", {1}),
+    ],
+)
+def test_recipe_calorie_range(
+    api_client: TestClient, unique_user_fn_scoped: TestUser, condition: str, expected: set[int]
+):
+    user = unique_user_fn_scoped
+    values = ["0", "36", "299.9", "300", "325.8", " 500 ", "500.1", "1688", None, "", "400 kcal", "NaN", "-1"]
+    names = [f"{random_string()}-{i}" for i in range(len(values))]
+    for name, value in zip(names, values, strict=True):
+        user.repos.recipes.create(
+            RecipeDraft(user_id=user.user_id, group_id=user.group_id, name=name, nutrition=Nutrition(calories=value))
+        )
+    found = []
+    for page in range(1, len(expected) + 2):
+        params: dict[str, str | int] = {"page": page, "perPage": 1, "orderBy": "name"}
+        if condition:
+            params["queryFilter"] = condition
+        response = api_client.get(api_routes.recipes, params=params, headers=user.token)
+        assert response.status_code == 200, response.text
+        result = response.json()
+        assert result["total"] == len(expected)
+        found.extend(item["name"] for item in result["items"])
+        if len(found) == len(expected):
+            break
+    assert sorted(found) == sorted(names[i] for i in expected)
+
+
+@pytest.mark.parametrize("value", ["-1", "NaN", "1e3", "1234567890", "300.1234567"])
+def test_invalid_calorie_limit(api_client: TestClient, unique_user: TestUser, value: str):
+    response = api_client.get(
+        api_routes.recipes,
+        params={"queryFilter": f"nutrition.calories_kcal >= {value}"},
+        headers=unique_user.token,
+    )
+    assert response.status_code == 400

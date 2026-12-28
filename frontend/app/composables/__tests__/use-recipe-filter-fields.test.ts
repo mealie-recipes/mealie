@@ -14,6 +14,16 @@ const isOwnGroup = ref(true);
 vi.mock("~/composables/use-logged-in-state", () => ({ useLoggedInState: () => ({ isOwnGroup }) }));
 
 describe("useRecipeFilterFields", () => {
+  test("offers numeric calories in search and Finder without a second tool filter", () => {
+    const search = useRecipeFilterFields({ includeCalories: true });
+    const finder = useRecipeFilterFields({ includeCalories: true, exclude: ["tools.id"] });
+    for (const fields of [search, finder]) {
+      expect(fields.find(field => field.name === "nutrition.calories_kcal")).toMatchObject({ type: "number" });
+    }
+    expect(finder.some(field => field.name === "tools.id")).toBe(false);
+    expect(search.some(field => field.name === "tools.id")).toBe(true);
+  });
+
   test("offers every recipe filter field", () => {
     const names = useRecipeFilterFields().map(field => field.name);
 

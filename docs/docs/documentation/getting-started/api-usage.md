@@ -166,6 +166,16 @@ This filter will return all recipes created before a particular date, except for
 This filter will return three particular recipes: <br>
 `name = "Pasta Fagioli" OR name = "Grandma's Brisket" OR name = "Ultimate Vegan Ramen Recipe With Miso Broth"`
 
+##### Recipe calorie range
+
+Use `nutrition.calories_kcal` to compare the calorie value as a number. For example:
+
+`nutrition.calories_kcal >= 300 AND nutrition.calories_kcal <= 500`
+
+This filter includes both limits. You can also use one limit.
+The filter accepts nonnegative numbers with up to nine digits before the decimal point and six after it.
+It skips empty values and text such as `400 kcal`. The `nutrition.calories` field still supports text comparisons.
+
 ##### Advanced Filters
 You can have multiple filter groups combined by logical operators. You can define a filter group with parenthesis.
 

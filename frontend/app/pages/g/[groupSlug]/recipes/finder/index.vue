@@ -627,7 +627,7 @@ watchDebounced(
 
 // Tools are left out on purpose: the finder has its own tool picker with "max missing tools",
 // and a second tool filter would contradict it.
-const filterFieldDefs = useRecipeFilterFields({ exclude: ["tools.id"] });
+const filterFieldDefs = useRecipeFilterFields({ exclude: ["tools.id"], includeCalories: true });
 
 const { buildAppliedQueryFilterString, fieldsFromJSON, fieldsToJSON, getAppliedFields, isOrganizerType } = useQueryFilterBuilder();
 const filterStores = useOrganizerStores(filterFieldDefs.map(fieldDef => fieldDef.type).filter(isOrganizerType));

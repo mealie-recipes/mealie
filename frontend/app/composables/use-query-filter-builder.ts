@@ -476,6 +476,13 @@ export function useQueryFilterBuilder() {
           isValid = false;
         }
       }
+      else if (field.name === "nutrition.calories_kcal") {
+        const value = String(field.value ?? "");
+        if (!/^\d{1,9}(?:\.\d{1,6})?$/.test(value)) {
+          isValid = false;
+        }
+        parts.push(value);
+      }
       else if (field.value) {
         if (field.type === "string" || field.type === "date") {
           parts.push(`"${field.value.toString()}"`);
@@ -622,7 +629,7 @@ export function useQueryFilterBuilder() {
         part.value = field.value ? "true" : "false";
       }
       else {
-        part.value = (field.value || "").toString();
+        part.value = field.name === "nutrition.calories_kcal" && field.value === 0 ? "0" : (field.value || "").toString();
       }
 
       return part;

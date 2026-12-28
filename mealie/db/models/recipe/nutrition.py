@@ -1,5 +1,5 @@
 import sqlalchemy as sa
-from sqlalchemy.orm import mapped_column
+from sqlalchemy.orm import column_property, mapped_column
 
 from mealie.db.models._model_base import FilterableColumn, SqlAlchemyBase
 from mealie.db.models._model_utils.guid import GUID
@@ -11,6 +11,17 @@ class Nutrition(SqlAlchemyBase):
     recipe_id: FilterableColumn[GUID | None] = mapped_column(GUID, sa.ForeignKey("recipes.id"), index=True)
 
     calories: FilterableColumn[str | None] = mapped_column(sa.String)
+    calories_kcal = column_property(
+        sa.case(
+            (
+                sa.func.trim(calories).regexp_match(r"^[0-9]{1,9}([.][0-9]{1,6})?$"),
+                sa.cast(sa.func.trim(calories), sa.Float),
+            ),
+            else_=None,
+        ),
+        deferred=True,
+        info={"filterable": True},
+    )
     carbohydrate_content: FilterableColumn[str | None] = mapped_column(sa.String)
     cholesterol_content: FilterableColumn[str | None] = mapped_column(sa.String)
     fat_content: FilterableColumn[str | None] = mapped_column(sa.String)

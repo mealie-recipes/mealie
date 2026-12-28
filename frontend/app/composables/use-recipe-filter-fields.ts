@@ -16,6 +16,7 @@ export type RecipeFilterFieldName
     | "user_id"
     | "favorited_by.id"
     | "rating"
+    | "nutrition.calories_kcal"
     | "total_time_seconds"
     | "last_made"
     | "created_at"
@@ -36,6 +37,7 @@ export const DEFAULT_RECIPE_MENU_FIELDS: RecipeFilterFieldName[] = [
 ];
 
 export interface RecipeFilterFieldOptions {
+  includeCalories?: boolean;
   /**
    * Fields to leave out in this context.
    *
@@ -143,6 +145,10 @@ export function useRecipeFilterFields(options: RecipeFilterFieldOptions = {}): F
       icon: icons.update,
     },
   ];
+
+  if (options.includeCalories) {
+    fields.push({ name: "nutrition.calories_kcal", label: i18n.t("recipe.calories"), type: "number" });
+  }
 
   return fields.filter(field => !excluded.has(field.name));
 }
