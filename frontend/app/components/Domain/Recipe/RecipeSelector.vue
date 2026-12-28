@@ -18,26 +18,10 @@
     />
 
     <div class="d-flex flex-wrap align-start ga-2 mt-3">
-      <SearchFilter
-        v-if="categories.length"
-        v-model="selectedCategories"
-        :items="categories"
-      >
-        <v-icon start>
-          {{ $globals.icons.categories }}
-        </v-icon>
-        {{ $t("category.categories") }}
-      </SearchFilter>
-      <SearchFilter
-        v-if="tags.length"
-        v-model="selectedTags"
-        :items="tags"
-      >
-        <v-icon start>
-          {{ $globals.icons.tags }}
-        </v-icon>
-        {{ $t("tag.tags") }}
-      </SearchFilter>
+      <QueryFilterChips
+        v-model:fields="filterFields"
+        :field-defs="filterFieldDefs"
+      />
       <slot name="filters" />
     </div>
 
@@ -103,10 +87,11 @@
 <script setup lang="ts">
 import { useIntersectionObserver, watchDebounced } from "@vueuse/core";
 import RecipeCardLineItem from "./RecipeCardLineItem.vue";
-import SearchFilter from "~/components/Domain/SearchFilter.vue";
+import QueryFilterChips from "~/components/Domain/QueryFilterChips.vue";
 import { useLazyRecipes } from "~/composables/recipes";
-import { useCategoryStore, useTagStore } from "~/composables/store";
-import type { CategoryOut, RecipeSummary, TagOut } from "~/lib/api/types/recipe";
+import { type Field, useQueryFilterBuilder } from "~/composables/use-query-filter-builder";
+import { useRecipeFilterFields } from "~/composables/use-recipe-filter-fields";
+import type { RecipeSummary } from "~/lib/api/types/recipe";
 import type { RecipeSearchQuery } from "~/lib/api/user/recipes/recipe";
 
 interface Props {
@@ -123,12 +108,11 @@ const modelValue = defineModel<RecipeSummary | null>({ default: null });
 const PER_PAGE = 20;
 
 const { fetchMore } = useLazyRecipes();
-const { store: categories } = useCategoryStore();
-const { store: tags } = useTagStore();
+const { buildAppliedQueryFilterString } = useQueryFilterBuilder();
+const filterFieldDefs = useRecipeFilterFields();
 
 const search = ref("");
-const selectedCategories = ref<CategoryOut[]>([]);
-const selectedTags = ref<TagOut[]>([]);
+const filterFields = ref<Field[]>([]);
 
 const recipes = ref<RecipeSummary[]>([]);
 const page = ref(1);
@@ -138,12 +122,12 @@ const loading = ref(false);
 // discards the results of any request that was superseded while it was in flight
 let latestRequest = 0;
 
-const query = computed<RecipeSearchQuery>(() => {
-  return {
-    search: search.value || "",
-    categories: selectedCategories.value.map(category => category.id),
-    tags: selectedTags.value.map(tag => tag.id),
-  };
+const query = computed<RecipeSearchQuery>(() => ({ search: search.value || "" }));
+
+/** The caller's filter (e.g. meal plan rules) and the user's chips must both match. */
+const combinedQueryFilter = computed(() => {
+  const filters = [props.queryFilter, buildAppliedQueryFilterString(filterFields.value)].filter(filter => !!filter);
+  return filters.length > 1 ? filters.map(filter => `(${filter})`).join(" AND ") : filters[0] || null;
 });
 
 function select(recipe: RecipeSummary | null) {
@@ -152,14 +136,13 @@ function select(recipe: RecipeSummary | null) {
 
 function reset() {
   search.value = "";
-  selectedCategories.value = [];
-  selectedTags.value = [];
+  filterFields.value = [];
 }
 
 defineExpose({ reset });
 
 async function fetchPage(pageNumber: number, perPage: number) {
-  return await fetchMore(pageNumber, perPage, "name", "asc", null, query.value, props.queryFilter);
+  return await fetchMore(pageNumber, perPage, "name", "asc", null, query.value, combinedQueryFilter.value);
 }
 
 async function reload() {
@@ -211,7 +194,7 @@ useIntersectionObserver(
 );
 
 watchDebounced(
-  [query, () => props.queryFilter],
+  [query, combinedQueryFilter],
   async () => {
     await reload();
   },

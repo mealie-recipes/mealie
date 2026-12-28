@@ -312,6 +312,16 @@ def explore_groups_group_slug_households_household_slug(group_slug, household_sl
     return f"{prefix}/explore/groups/{group_slug}/households/{household_slug}"
 
 
+def explore_groups_group_slug_labels(group_slug):
+    """`/api/explore/groups/{group_slug}/labels`"""
+    return f"{prefix}/explore/groups/{group_slug}/labels"
+
+
+def explore_groups_group_slug_labels_item_id(group_slug, item_id):
+    """`/api/explore/groups/{group_slug}/labels/{item_id}`"""
+    return f"{prefix}/explore/groups/{group_slug}/labels/{item_id}"
+
+
 def explore_groups_group_slug_organizers_categories(group_slug):
     """`/api/explore/groups/{group_slug}/organizers/categories`"""
     return f"{prefix}/explore/groups/{group_slug}/organizers/categories"

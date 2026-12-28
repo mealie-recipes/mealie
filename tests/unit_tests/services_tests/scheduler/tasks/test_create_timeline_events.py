@@ -1,4 +1,4 @@
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime, time, timedelta
 
 from dateutil.parser import parse as parse_dt
 from dateutil.tz import tzlocal
@@ -137,6 +137,37 @@ def test_new_mealplan_event_duplicates(api_client: TestClient, unique_user: Test
     response = api_client.get(api_routes.recipes_timeline_events, headers=unique_user.token, params=params)
     response_json = response.json()
     assert len(response_json["items"]) == initial_event_count + 1
+
+
+def test_new_mealplan_event_skipped_when_made_manually(api_client: TestClient, unique_user: TestUser):
+    recipe, initial_event_count = _create_recipe_and_mealplan(api_client, unique_user, "dinner")
+
+    # mimic the "I Made This" dialog, which timestamps the event at the end of the local day
+    made_this_dt = datetime.combine(datetime.now(tzlocal()).date(), time(23, 59, 59), tzinfo=tzlocal())
+    response = api_client.post(
+        api_routes.recipes_timeline_events,
+        json={
+            "recipeId": str(recipe.id),
+            "subject": random_string(),
+            "eventType": "info",
+            "timestamp": made_this_dt.isoformat(),
+        },
+        headers=unique_user.token,
+    )
+    assert response.status_code == 201
+
+    response = api_client.patch(
+        api_routes.recipes_slug_last_made(recipe.slug),
+        json=RecipeLastMade(timestamp=made_this_dt).model_dump(mode="json"),
+        headers=unique_user.token,
+    )
+    assert response.status_code == 200
+
+    create_mealplan_timeline_events()
+
+    params = {"page": "1", "perPage": "-1", "queryFilter": f"recipe_id={recipe.id}"}
+    response = api_client.get(api_routes.recipes_timeline_events, headers=unique_user.token, params=params)
+    assert len(response.json()["items"]) == initial_event_count + 1
 
 
 def test_new_mealplan_events_with_multiple_recipes(api_client: TestClient, unique_user: TestUser):
