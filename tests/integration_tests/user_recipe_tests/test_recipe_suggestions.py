@@ -104,6 +104,9 @@ def test_suggestion_filter(api_client: TestClient, unique_user: TestUser, filter
         known_tool = create_tool(unique_user)
         create_params["tools"] = [known_tool]
         api_params["tools"] = [str(known_tool.id)]
+    if not filter_foods and not filter_tools:
+        # this case has no filters, so it turns off the On Hand foods
+        api_params["includeFoodsOnHand"] = False
 
     recipes = [create_recipe(unique_user, **create_params) for _ in range(3)]
     try:
@@ -864,3 +867,81 @@ def test_exact_matches_outrank_substitute_matches(api_client: TestClient, unique
     finally:
         for recipe in [exact_recipe, substituted_recipe]:
             unique_user.repos.recipes.delete(recipe.slug)
+
+
+def nothing_picked_suggestions(api_client: TestClient, user: TestUser, **overrides) -> dict[str, dict]:
+    """Get the suggestions for a search with no foods and no tools. Return them by recipe ID."""
+
+    params: dict = {"includeFoodsOnHand": True, "includeToolsOnHand": False, "limit": 50}
+    params.update(overrides)
+
+    response = api_client.get(api_routes.recipes_suggestions, params=params, headers=user.token)
+    response.raise_for_status()
+    return {item["recipe"]["id"]: item for item in response.json()["items"]}
+
+
+def test_nothing_picked_suggests_from_on_hand_foods(api_client: TestClient, unique_user: TestUser):
+    on_hand_food = create_food(unique_user, on_hand=True)
+    off_hand_food = create_food(unique_user)
+    ready_recipe = create_recipe(unique_user, foods=[on_hand_food])
+    almost_recipe = create_recipe(unique_user, foods=[on_hand_food, off_hand_food])
+
+    try:
+        items = nothing_picked_suggestions(api_client, unique_user, maxMissingFoods=0)
+        assert str(ready_recipe.id) in items
+        assert items[str(ready_recipe.id)]["missingFoods"] == []
+        assert str(almost_recipe.id) not in items
+
+        items = nothing_picked_suggestions(api_client, unique_user, maxMissingFoods=1)
+        assert str(ready_recipe.id) in items
+        missing = items[str(almost_recipe.id)]["missingFoods"]
+        assert [food["id"] for food in missing] == [str(off_hand_food.id)]
+    finally:
+        for recipe in [ready_recipe, almost_recipe]:
+            unique_user.repos.recipes.delete(recipe.slug)
+
+
+def test_nothing_picked_excludes_recipes_using_no_on_hand_food(api_client: TestClient, unique_user: TestUser):
+    """An ingredient without a food is never missing. Without this rule, such recipes show first."""
+
+    create_food(unique_user, on_hand=True)  # the search needs one or more On Hand foods
+    recipe_without_foods = create_recipe(unique_user, foods=[])
+    recipe_without_on_hand_foods = create_recipe(unique_user, foods=[create_food(unique_user)])
+
+    try:
+        items = nothing_picked_suggestions(api_client, unique_user, maxMissingFoods=10)
+        assert str(recipe_without_foods.id) not in items
+        assert str(recipe_without_on_hand_foods.id) not in items
+    finally:
+        for recipe in [recipe_without_foods, recipe_without_on_hand_foods]:
+            unique_user.repos.recipes.delete(recipe.slug)
+
+
+def test_nothing_picked_counts_on_hand_substitutes(api_client: TestClient, unique_user: TestUser):
+    """The recipe needs stock. The household has broth. The substitution `stock -> broth` supplies the stock."""
+
+    stock = create_food(unique_user)
+    broth = create_food(unique_user, on_hand=True)
+    set_food_substitutions(unique_user, stock, [IngredientFoodSubstitutionCreate(substitute_food_id=broth.id)])
+    recipe = create_recipe(unique_user, foods=[stock])
+
+    try:
+        items = nothing_picked_suggestions(api_client, unique_user, maxMissingFoods=0, includeSubstitutions=True)
+        item = items[str(recipe.id)]
+        assert item["missingFoods"] == []
+        assert [sub["substituteFood"]["id"] for sub in item["substitutedFoods"]] == [str(broth.id)]
+    finally:
+        unique_user.repos.recipes.delete(recipe.slug)
+
+
+def test_nothing_picked_ignores_other_households_on_hand(
+    api_client: TestClient, unique_user: TestUser, h2_user: TestUser
+):
+    other_households_food = create_food(h2_user, on_hand=True)
+    recipe = create_recipe(unique_user, foods=[other_households_food])
+
+    try:
+        items = nothing_picked_suggestions(api_client, unique_user, maxMissingFoods=0)
+        assert str(recipe.id) not in items
+    finally:
+        unique_user.repos.recipes.delete(recipe.slug)

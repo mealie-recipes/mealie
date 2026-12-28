@@ -53,6 +53,12 @@
         "description": "",
         "abbreviation": "cl"
     },
+    "deciliter": {
+        "name": "deciliter",
+        "plural_name": "deciliters",
+        "description": "",
+        "abbreviation": "dl"
+    },
     "liter": {
         "name": "liter",
         "plural_name": "liter",
@@ -147,6 +153,30 @@
     "sprig": {
         "name": "takje",
         "plural_name": "takjes",
+        "description": "",
+        "abbreviation": ""
+    },
+    "slice": {
+        "name": "plak",
+        "plural_name": "plakken",
+        "description": "",
+        "abbreviation": ""
+    },
+    "stalk": {
+        "name": "stengel",
+        "plural_name": "stengels",
+        "description": "",
+        "abbreviation": ""
+    },
+    "sheet": {
+        "name": "plaat",
+        "plural_name": "platen",
+        "description": "",
+        "abbreviation": ""
+    },
+    "drop": {
+        "name": "druppel",
+        "plural_name": "druppels",
         "description": "",
         "abbreviation": ""
     }

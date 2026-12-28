@@ -269,6 +269,7 @@ const ready = ref(false);
 const loading = ref(false);
 
 const { fetchMore, getRandom } = useLazyRecipes(isOwnGroup.value ? null : groupSlug.value);
+let latestRequestId = 0;
 const { savePosition, getSavedPage, restorePosition } = useScrollPosition();
 const router = useRouter();
 
@@ -315,9 +316,14 @@ onMounted(async () => {
   const savedPage = getSavedPage(route.path);
 
   if (savedPage && savedPage > 2) {
+    const requestId = ++latestRequestId;
     page.value = 1;
     hasMore.value = true;
     const newRecipes = await fetchRecipes(savedPage);
+    if (requestId !== latestRequestId) {
+      loading.value = false;
+      return;
+    }
     if (newRecipes.length < perPage * savedPage) {
       hasMore.value = false;
     }
@@ -328,7 +334,6 @@ onMounted(async () => {
   }
   else {
     await initRecipes();
-    ready.value = true;
     if (savedPage) {
       restorePosition(route.path);
     }
@@ -345,12 +350,12 @@ watch(
       lastQuery = newValueString;
       ready.value = false;
       await initRecipes();
-      ready.value = true;
     }
   },
 );
 
 async function initRecipes() {
+  const requestId = ++latestRequestId;
   if (effectiveOrderBy.value === "random") {
     randomSeed.value = Date.now().toString();
   }
@@ -360,6 +365,10 @@ async function initRecipes() {
   // we double-up the first call to avoid a bug with large screens that render
   // the entire first page without scrolling, preventing additional loading
   const newRecipes = await fetchRecipes(page.value + 1);
+  // A newer load can finish first
+  if (requestId !== latestRequestId) {
+    return;
+  }
   if (newRecipes.length < perPage) {
     hasMore.value = false;
   }
@@ -368,6 +377,7 @@ async function initRecipes() {
   page.value = page.value + 1;
 
   emit(REPLACE_RECIPES_EVENT, newRecipes);
+  ready.value = true;
 }
 
 const infiniteScroll = useThrottleFn(async () => {
@@ -376,9 +386,14 @@ const infiniteScroll = useThrottleFn(async () => {
   }
 
   loading.value = true;
+  const requestId = latestRequestId;
   page.value = page.value + 1;
 
   const newRecipes = await fetchRecipes();
+  if (requestId !== latestRequestId) {
+    loading.value = false;
+    return;
+  }
   if (newRecipes.length < perPage) {
     hasMore.value = false;
   }
@@ -481,9 +496,15 @@ async function sortRecipes(sortType: string) {
 
   sortLoading.value = true;
   loading.value = true;
+  const requestId = ++latestRequestId;
 
   // fetch new recipes
   const newRecipes = await fetchRecipes();
+  if (requestId !== latestRequestId) {
+    sortLoading.value = false;
+    loading.value = false;
+    return;
+  }
   emit(REPLACE_RECIPES_EVENT, newRecipes);
 
   sortLoading.value = false;
