@@ -1,0 +1,152 @@
+<template>
+  <v-text-field
+    v-model="text"
+    :rules="textRules"
+    :inputmode="integer ? 'numeric' : 'decimal'"
+    :readonly="readonly"
+    :disabled="disabled"
+    validate-on="blur"
+    autocomplete="off"
+    @update:model-value="onInput"
+    @update:focused="onFocused"
+    @keydown.up.prevent="step(1)"
+    @keydown.down.prevent="step(-1)"
+  >
+    <template v-if="!hideControls" #append-inner>
+      <!-- the arrow keys do the same for keyboard users, so the buttons stay out of the tab order -->
+      <v-btn
+        v-for="control in controls"
+        :key="control.name"
+        :data-testid="control.name"
+        :icon="control.icon"
+        :disabled="disabled || readonly || nextValue(control.direction) === currentValue"
+        variant="text"
+        size="small"
+        density="comfortable"
+        tabindex="-1"
+        aria-hidden="true"
+        @mousedown.prevent
+        @click.stop="step(control.direction)"
+      />
+    </template>
+  </v-text-field>
+</template>
+
+<script setup lang="ts">
+import { computed, ref, watch } from "vue";
+import { useLocale } from "vuetify";
+import { useGlobalI18n } from "~/composables/use-global-i18n";
+import { formatNumber, parseNumber } from "~/lib/numbers";
+import type { FormValidationRule } from "~/types/auto-forms";
+
+type StepDirection = 1 | -1;
+
+const props = withDefaults(defineProps<{
+  min?: number;
+  max?: number;
+  /** Only accept whole numbers */
+  integer?: boolean;
+  hideControls?: boolean;
+  /** Extra validation rules. They receive the number (or null when empty), not the text */
+  rules?: FormValidationRule[];
+  readonly?: boolean;
+  disabled?: boolean;
+}>(), {
+  min: -Infinity,
+  max: Infinity,
+  rules: () => [],
+});
+
+/** Keeps its last valid value while the text can't be read, so forms must validate before saving */
+const model = defineModel<number | null>();
+
+const i18n = useGlobalI18n();
+const { decimalSeparator, numericGroupSeparator } = useLocale();
+
+const separators = computed(() => ({
+  decimal: decimalSeparator.value,
+  group: numericGroupSeparator.value,
+}));
+
+const controls: { name: string; icon: string; direction: StepDirection }[] = [
+  { name: "increment", icon: "$collapse", direction: 1 },
+  { name: "decrement", icon: "$expand", direction: -1 },
+];
+
+function modelText(): string {
+  return model.value == null ? "" : formatNumber(model.value, separators.value);
+}
+
+const text = ref(modelText());
+
+function readText(value: string | null): { value: number | null; error?: string } {
+  if (!value?.trim()) {
+    return { value: null };
+  }
+
+  const parsed = parseNumber(value, separators.value);
+  if (parsed === null) {
+    return { value: null, error: i18n.t("validators.invalid-number") };
+  }
+  if (props.integer && !Number.isInteger(parsed)) {
+    return { value: null, error: i18n.t("validators.whole-number") };
+  }
+  if (parsed < props.min) {
+    return { value: null, error: i18n.t("validators.min-value", { min: props.min }) };
+  }
+  if (parsed > props.max) {
+    return { value: null, error: i18n.t("validators.max-value", { max: props.max }) };
+  }
+  return { value: parsed };
+}
+
+const textRules = computed(() => [
+  (value: string | null) => readText(value).error ?? true,
+  ...props.rules.map(rule => (value: string | null) => rule(readText(value).value)),
+]);
+
+function onInput(value: string | null) {
+  const result = readText(value);
+  if (!result.error) {
+    model.value = result.value;
+  }
+}
+
+const isFocused = ref(false);
+
+function onFocused(focused: boolean) {
+  isFocused.value = focused;
+  if (!focused && !readText(text.value).error) {
+    text.value = modelText();
+  }
+}
+
+watch([model, separators], () => {
+  const result = readText(text.value);
+  // a parent may store an empty field as 0; leave the text alone while the user is still typing
+  if (isFocused.value && !result.error && (result.value ?? 0) === (model.value ?? 0)) {
+    return;
+  }
+  text.value = modelText();
+});
+
+const currentValue = computed(() => {
+  const result = readText(text.value);
+  return result.error ? model.value ?? null : result.value;
+});
+
+function nextValue(direction: StepDirection): number {
+  const next = currentValue.value === null ? 0 : currentValue.value + direction;
+  // drops floating point noise, e.g. 1.1 - 1 = 0.10000000000000009
+  return Math.min(props.max, Math.max(props.min, Number(next.toFixed(10))));
+}
+
+function step(direction: StepDirection) {
+  if (props.disabled || props.readonly) {
+    return;
+  }
+  const next = nextValue(direction);
+  model.value = next;
+  text.value = formatNumber(next, separators.value);
+}
+</script>
