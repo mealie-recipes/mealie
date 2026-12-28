@@ -31,6 +31,7 @@ describe("parseNumber", () => {
     ["1½", 1.5],
     ["1 ½", 1.5],
     ["⅛", 0.125],
+    ["1/3", 0.333333],
   ])("reads %j the same in every locale", (text, expected) => {
     for (const separators of [EN, NL, FR, AR]) {
       expect(parseNumber(text, separators)).toBe(expected);

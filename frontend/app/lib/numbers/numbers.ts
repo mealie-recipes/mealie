@@ -3,7 +3,7 @@ export interface NumberSeparators {
   group: string;
 }
 
-const MAX_DISPLAY_DECIMALS = 6;
+const MAX_DECIMALS = 6;
 
 const FRACTION = /^(?:(\d+) )?(\d+) ?\/ ?(\d+)$/;
 const FRACTION_CHARACTERS = /[¼-¾⅐-⅞]/g;
@@ -23,7 +23,10 @@ function parseFraction(text: string): number | null {
   }
 
   const [, whole = "0", numerator, denominator] = match;
-  return Number(denominator) === 0 ? null : Number(whole) + Number(numerator) / Number(denominator);
+  if (Number(denominator) === 0) {
+    return null;
+  }
+  return Number((Number(whole) + Number(numerator) / Number(denominator)).toFixed(MAX_DECIMALS));
 }
 
 function parseDecimal(text: string, separators: NumberSeparators): number | null {
@@ -73,6 +76,6 @@ export function parseNumber(text: string, separators: NumberSeparators): number 
 export function formatNumber(value: number, separators: NumberSeparators): string {
   return new Intl.NumberFormat("en-US", {
     useGrouping: false,
-    maximumFractionDigits: MAX_DISPLAY_DECIMALS,
+    maximumFractionDigits: MAX_DECIMALS,
   }).format(value).replace(".", separators.decimal);
 }

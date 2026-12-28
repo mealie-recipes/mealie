@@ -51,7 +51,9 @@
             data management and mutation system we're using.
           -->
           <div>
-            <RecipePageInfoEditor v-if="isEditMode" v-model="recipe" />
+            <v-form v-if="isEditMode" ref="infoForm" @submit.prevent>
+              <RecipePageInfoEditor v-model="recipe" />
+            </v-form>
           </div>
           <div>
             <RecipePageEditorToolbar v-if="isEditForm" v-model="recipe" />
@@ -86,7 +88,9 @@
                 :ingredient-storage-key="ingredientStorageKey"
                 class="pr-2"
               />
-              <RecipePageOrganizers v-if="$vuetify.display.mdAndUp" v-model="recipe" class="pr-2" @item-selected="chipClicked" />
+              <v-form v-if="$vuetify.display.mdAndUp" ref="sidebarForm" @submit.prevent>
+                <RecipePageOrganizers v-model="recipe" class="pr-2" @item-selected="chipClicked" />
+              </v-form>
             </v-col>
             <!--
               the right column is always rendered, but it's layout width is determined by where the left column is
@@ -108,9 +112,9 @@
                   {{ $t("general.add") }}
                 </BaseButton>
               </div>
-              <div v-if="!$vuetify.display.mdAndUp">
+              <v-form v-if="!$vuetify.display.mdAndUp" ref="organizersForm" @submit.prevent>
                 <RecipePageOrganizers v-model="recipe" />
-              </div>
+              </v-form>
               <RecipeNotes v-model="recipe.notes" :edit="isEditForm" />
             </v-col>
           </v-row>
@@ -467,17 +471,22 @@ watch(isParsing, () => {
  * Recipe Save Delete
  */
 
+const infoForm = ref<VForm | null>(null);
 const ingredientForm = ref<VForm | null>(null);
+const sidebarForm = ref<VForm | null>(null);
 const instructionForm = ref<VForm | null>(null);
+const organizersForm = ref<VForm | null>(null);
 
 async function validateForms(): Promise<boolean> {
-  const results = await Promise.all([ingredientForm.value, instructionForm.value].map(form => form?.validate()));
-  if (results.every(result => result?.valid)) {
+  // in page order; only one of the sidebar and organizers forms is shown, depending on the screen size
+  const forms = [infoForm, ingredientForm, sidebarForm, instructionForm, organizersForm].flatMap(form => form.value ?? []);
+  const results = await Promise.all(forms.map(form => form.validate()));
+  if (results.every(result => result.valid)) {
     return true;
   }
 
   // the field can be far from the save button, so take the user to it
-  const invalidField = results.flatMap(result => result?.errors ?? [])[0];
+  const invalidField = results.flatMap(result => result.errors)[0];
   if (invalidField) {
     document.getElementById(String(invalidField.id))?.focus();
   }

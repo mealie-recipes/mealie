@@ -1,16 +1,18 @@
 <template>
   <v-text-field
+    ref="field"
     v-model="text"
     :rules="textRules"
     :inputmode="integer ? 'numeric' : 'decimal'"
     :readonly="readonly"
     :disabled="disabled"
-    validate-on="blur"
+    validate-on="blur invalid-input"
     autocomplete="off"
     @update:model-value="onInput"
     @update:focused="onFocused"
     @keydown.up.prevent="step(1)"
     @keydown.down.prevent="step(-1)"
+    @keydown.enter="onEnter"
   >
     <template v-if="!hideControls" #append-inner>
       <!-- the arrow keys do the same for keyboard users, so the buttons stay out of the tab order -->
@@ -33,8 +35,9 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watch } from "vue";
+import { computed, nextTick, ref, watch } from "vue";
 import { useLocale } from "vuetify";
+import type { VTextField } from "vuetify/components/VTextField";
 import { useGlobalI18n } from "~/composables/use-global-i18n";
 import { formatNumber, parseNumber } from "~/lib/numbers";
 import type { FormValidationRule } from "~/types/auto-forms";
@@ -59,7 +62,7 @@ const props = withDefaults(defineProps<{
 });
 
 /** Goes back to its value from before the edit while the text can't be read, so forms must validate before saving */
-const model = defineModel<number | null>();
+const model = defineModel<number | null>({ default: null });
 
 const i18n = useGlobalI18n();
 const { decimalSeparator, numericGroupSeparator } = useLocale();
@@ -75,7 +78,7 @@ const controls: { name: string; icon: string; direction: StepDirection }[] = [
 ];
 
 function modelText(): string {
-  return model.value == null ? "" : formatNumber(model.value, separators.value);
+  return model.value === null ? "" : formatNumber(model.value, separators.value);
 }
 
 const text = ref(modelText());
@@ -108,7 +111,7 @@ const textRules = computed(() => [
 
 const isFocused = ref(false);
 
-let valueBeforeEdit = model.value ?? null;
+let valueBeforeEdit = model.value;
 let lastEmitted = valueBeforeEdit;
 
 function emitValue(value: number | null) {
@@ -120,28 +123,49 @@ function onInput(value: string | null) {
   const result = readText(value);
   // "1/" on the way to "1/2" must not leave the "1" behind
   emitValue(result.error ? valueBeforeEdit : result.value);
+
+  // resetting a form empties the text, but the parent may not accept an empty value
+  if (!value && !isFocused.value) {
+    nextTick(() => text.value = modelText());
+  }
+}
+
+const field = ref<VTextField | null>(null);
+
+function onEnter(event: KeyboardEvent) {
+  // Enter often saves, and the field only validates on blur
+  if (readText(text.value).error) {
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    field.value?.validate();
+  }
 }
 
 function onFocused(focused: boolean) {
   isFocused.value = focused;
-  valueBeforeEdit = model.value ?? null;
+  valueBeforeEdit = model.value;
   if (!focused && !readText(text.value).error) {
     text.value = modelText();
   }
 }
 
+/** A parent may store an empty field as 0, or round the value */
+function isSameValue(a: number | null, b: number | null): boolean {
+  return (a ?? 0).toFixed(3) === (b ?? 0).toFixed(3);
+}
+
 watch([model, separators], () => {
-  // leave the text alone while the user is typing it; a parent may store an empty field as 0
-  if (isFocused.value && (lastEmitted ?? 0) === (model.value ?? 0)) {
+  // leave the text alone while the user is typing it
+  if (isFocused.value && isSameValue(lastEmitted, model.value)) {
     return;
   }
-  lastEmitted = valueBeforeEdit = model.value ?? null;
+  lastEmitted = valueBeforeEdit = model.value;
   text.value = modelText();
 });
 
 const currentValue = computed(() => {
   const result = readText(text.value);
-  return result.error ? model.value ?? null : result.value;
+  return result.error ? model.value : result.value;
 });
 
 function nextValue(direction: StepDirection): number {
@@ -176,7 +200,7 @@ function step(direction: StepDirection) {
 
 @media (pointer: coarse) {
   .number-controls .v-btn {
-    width: 28px;
+    width: 24px;
     font-size: 16px;
   }
 }

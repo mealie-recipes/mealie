@@ -2,7 +2,7 @@ import { mount } from "@vue/test-utils";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { defineComponent, h, nextTick, ref } from "vue";
 import { createVuetify } from "vuetify";
-import { VBtn, VForm, VTextField } from "vuetify/components";
+import { VBtn, VForm, VIcon, VTextField } from "vuetify/components";
 import messages from "~/lang/messages/en-US.json";
 import BaseNumberInput from "./BaseNumberInput.vue";
 
@@ -32,7 +32,7 @@ function mountInput(initial: number | null, props: Record<string, unknown> = {},
     })),
   }), {
     attachTo: document.body,
-    global: { plugins: [createVuetify({ components: { VBtn, VForm, VTextField }, locale: { locale } })] },
+    global: { plugins: [createVuetify({ components: { VBtn, VForm, VIcon, VTextField }, locale: { locale } })] },
   });
   unmount = () => wrapper.unmount();
 
@@ -142,6 +142,45 @@ describe("invalid text", () => {
     expect(field.shown()).toBe("4");
     expect(await field.validate()).toBe(true);
   });
+});
+
+test("Enter only reaches the parent when the text is valid", async () => {
+  const onEnter = vi.fn();
+  const field = mountInput(3, { onKeydown: onEnter });
+  await field.type("1/");
+  await field.input.trigger("keydown", { key: "Enter" });
+  await nextTick();
+  expect(onEnter).not.toHaveBeenCalled();
+  expect(field.wrapper.text()).toContain("Must Be A Valid Number");
+
+  await field.type("1/2");
+  await nextTick();
+  expect(field.wrapper.text()).not.toContain("Must Be A Valid Number");
+  await field.input.trigger("keydown", { key: "Enter" });
+  expect(onEnter).toHaveBeenCalledOnce();
+});
+
+test("resetting the form shows the value the parent kept", async () => {
+  const value = ref<number>(300);
+  const field = mountInput(300, {
+    "modelValue": value.value,
+    "onUpdate:modelValue": (v: number | null) => value.value = v ?? value.value,
+  });
+  await field.type("1/");
+  await field.blur();
+  await field.wrapper.findComponent(VForm).vm.reset();
+  await nextTick();
+  await nextTick();
+  expect(value.value).toBe(300);
+  expect(field.shown()).toBe("300");
+});
+
+test("keeps the text while typing when the parent rounds the value", async () => {
+  const field = mountInput(4);
+  await field.type("1/3");
+  field.value.value = 0.333;
+  await nextTick();
+  expect(field.shown()).toBe("1/3");
 });
 
 test("extra rules receive the number", async () => {
