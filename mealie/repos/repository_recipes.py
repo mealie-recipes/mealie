@@ -1,7 +1,7 @@
 import re as re
 from collections.abc import Iterable, Sequence
 from datetime import UTC, datetime
-from typing import Self
+from typing import ClassVar, Self
 from uuid import UUID
 
 import sqlalchemy as sa
@@ -33,6 +33,7 @@ from .repository_generic import HouseholdRepositoryGeneric
 
 
 class RepositoryRecipes(RecipeSuggestionMixin, HouseholdRepositoryGeneric[RecipeOut, RecipeModel]):
+    _order_by_aliases: ClassVar[dict[str, str]] = {"name": "name_normalized"}
     user_id: UUID4 | None = None
     _last_made_household_id: UUID4 | None = None
 

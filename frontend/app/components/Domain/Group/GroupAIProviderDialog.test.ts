@@ -54,7 +54,7 @@ function mountDialog(providerId?: string) {
           props: ["modelValue"],
           template: "<input :value=\"modelValue\" @input=\"$emit('update:modelValue', $event.target.value)\">",
         },
-        VNumberInput: { template: "<div />" },
+        BaseNumberInput: { template: "<div />" },
         VExpansionPanels: { template: "<div><slot /></div>" },
         VExpansionPanel: { template: "<div><slot /></div>" },
         VExpansionPanelTitle: { template: "<div><slot /></div>" },

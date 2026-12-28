@@ -1,6 +1,8 @@
 from uuid import UUID
 
+import pytest
 import sqlalchemy as sa
+from sqlalchemy.exc import NoResultFound
 
 from mealie.db.models.recipe.ingredient import IngredientFoodSubstitutionModel
 from mealie.schema.household.group_shopping_list import ShoppingListItemCreate, ShoppingListSave
@@ -368,3 +370,83 @@ def test_food_listing_query_count_does_not_grow_with_foods(unique_user: TestUser
     few = statements_to_list_all()
     add_foods(12)
     assert statements_to_list_all() == few
+
+
+def test_food_merger_moves_aliases(unique_user: TestUser):
+    database = unique_user.repos
+    target_name = random_string(10)
+    new_alias = random_string(10)
+    shared_alias = random_string(10)
+
+    source = database.ingredient_foods.create(
+        IngredientFoodSave(
+            name=random_string(10),
+            group_id=unique_user.group_id,
+            aliases=[
+                IngredientFoodAliasCreate(name=new_alias),
+                IngredientFoodAliasCreate(name=f" {shared_alias.upper()} "),
+                IngredientFoodAliasCreate(name=target_name.upper()),
+            ],
+        )
+    )
+    target = database.ingredient_foods.create(
+        IngredientFoodSave(
+            name=target_name,
+            group_id=unique_user.group_id,
+            aliases=[IngredientFoodAliasCreate(name=shared_alias)],
+        )
+    )
+
+    merged = database.ingredient_foods.merge(source.id, target.id)
+
+    assert merged
+    assert sorted(alias.name for alias in merged.aliases) == sorted([shared_alias, new_alias])
+    assert database.ingredient_foods.get_one(source.id) is None
+
+
+def test_food_merger_moves_households_with_ingredient_food(unique_user: TestUser, h2_user: TestUser):
+    database = unique_user.repos
+    household_slug = database.households.get_one(unique_user.household_id).slug  # type: ignore
+    h2_household_slug = database.households.get_one(h2_user.household_id).slug  # type: ignore
+
+    source = database.ingredient_foods.create(
+        IngredientFoodSave(
+            name=random_string(10),
+            group_id=unique_user.group_id,
+            households_with_ingredient_food=[household_slug, h2_household_slug],
+        )
+    )
+    target = database.ingredient_foods.create(
+        IngredientFoodSave(
+            name=random_string(10),
+            group_id=unique_user.group_id,
+            households_with_ingredient_food=[household_slug],
+        )
+    )
+
+    merged = database.ingredient_foods.merge(source.id, target.id)
+
+    assert merged
+    assert sorted(merged.households_with_ingredient_food) == sorted([household_slug, h2_household_slug])
+
+
+def test_food_merger_ignores_food_from_another_group(unique_user: TestUser, g2_user: TestUser):
+    alias = random_string(10)
+    other_food = g2_user.repos.ingredient_foods.create(
+        IngredientFoodSave(
+            name=random_string(10),
+            group_id=g2_user.group_id,
+            aliases=[IngredientFoodAliasCreate(name=alias)],
+        )
+    )
+    target = unique_user.repos.ingredient_foods.create(
+        IngredientFoodSave(name=random_string(10), group_id=unique_user.group_id)
+    )
+
+    with pytest.raises(NoResultFound):
+        unique_user.repos.ingredient_foods.merge(other_food.id, target.id)
+
+    unchanged_target = unique_user.repos.ingredient_foods.get_one(target.id)
+    unchanged_other_food = g2_user.repos.ingredient_foods.get_one(other_food.id)
+    assert unchanged_target and unchanged_target.aliases == []
+    assert unchanged_other_food and [a.name for a in unchanged_other_food.aliases] == [alias]

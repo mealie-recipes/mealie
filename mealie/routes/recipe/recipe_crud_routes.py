@@ -385,6 +385,8 @@ class RecipeController(BaseRecipeController):
         lose the structure a Mealie export carries (ingredient foods and units, step links,
         organizers), so a recognised export never reaches it.
         """
+        req.data = req.data.strip()
+
         if (export := parse_mealie_export(req.data)) is not None:
             return self._create_recipe_from_mealie_export(req, export)
 
