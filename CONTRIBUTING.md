@@ -14,8 +14,10 @@ Pull requests are the best way to propose changes to the codebase (we use [GitHu
 4. For new features and other major changes, start a [feature request discussion](https://github.com/mealie-recipes/mealie/discussions/new?category=feature-request) or talk to us on Discord before you write code. **New features need a maintainer's go-ahead before you open a PR.** We may close feature PRs that don't have one. Don't open a draft PR to share an idea or claim work.
 5. If you've changed APIs, update the documentation.
 6. Run tests, including `mise run py:check`.
-7. Open your pull request once the work is complete. You can open it as a draft while you get the automated tests passing, then mark it as ready for review. We follow Conventional Commits syntax; please title your PR as described in the PR template.
+7. Open your pull request once the work is complete, and fill out every required section of the PR template. You can open it as a draft while you get the automated tests passing, but drafts should be short-lived: mark it as ready for review or close it within a few days. We follow Conventional Commits syntax; please title your PR as described in the PR template.
 8. Be sure to add release notes to the pull request.
+
+We may close PRs that don't follow these guidelines, including PRs that skip the template or edit locale files other than `en-US.json`.
 
 ## Writing Style
 This guidance applies to all contributor prose. It includes pull request titles, pull request bodies, and commit messages.

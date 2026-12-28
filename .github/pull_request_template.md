@@ -21,6 +21,8 @@
   Search the open PRs before you submit. PRs that duplicate or modify another open PR will be closed.
   If an existing PR looks stalled, ask about it there or on Discord instead of opening a new one.
 
+  Only edit the `en-US` locale files. All other locales are managed through Crowdin, and PRs that edit them may be closed.
+
  -->
 
 ## What this PR does / why we need it:
