@@ -138,6 +138,45 @@ def test_self_promote_admin(api_client: TestClient, unique_user: TestUser):
     assert response.status_code == 403
 
 
+def test_update_user_group_change_rejected(api_client: TestClient, admin_token):
+    """https://github.com/mealie-recipes/mealie/issues/9634"""
+    group = _create_group(api_client, admin_token, ["Other"])
+    user_id, _ = _create_household_user(api_client, admin_token, group, "Family")
+
+    response = api_client.get(api_routes.admin_users_item_id(user_id), headers=admin_token)
+    assert response.status_code == 200
+    user_data = response.json()
+
+    other_group = _create_group(api_client, admin_token, ["Second"])
+    update_data = user_data | {"group": other_group, "household": "Second", "fullName": random_string()}
+    response = api_client.put(api_routes.admin_users_item_id(user_id), json=update_data, headers=admin_token)
+    assert response.status_code == 403
+
+    response = api_client.get(api_routes.admin_users_item_id(user_id), headers=admin_token)
+    assert response.status_code == 200
+    assert response.json()["group"] == group
+    assert response.json()["groupId"] == user_data["groupId"]
+    assert response.json()["household"] == "Family"
+    assert response.json()["householdId"] == user_data["householdId"]
+    assert response.json()["fullName"] == user_data["fullName"]
+
+
+def test_update_user_household_change_same_group(api_client: TestClient, admin_token):
+    """https://github.com/mealie-recipes/mealie/issues/9634"""
+    group = _create_group(api_client, admin_token, ["Other"])
+    user_id, _ = _create_household_user(api_client, admin_token, group, "Family")
+
+    response = api_client.get(api_routes.admin_users_item_id(user_id), headers=admin_token)
+    assert response.status_code == 200
+    user_data = response.json()
+
+    update_data = user_data | {"household": "Other"}
+    response = api_client.put(api_routes.admin_users_item_id(user_id), json=update_data, headers=admin_token)
+    assert response.status_code == 200
+    assert response.json()["group"] == group
+    assert response.json()["household"] == "Other"
+
+
 def test_delete_user(api_client: TestClient, admin_token, unique_user: TestUser):
     response = api_client.delete(api_routes.admin_users_item_id(unique_user.user_id), headers=admin_token)
     assert response.status_code == 200
@@ -286,7 +325,9 @@ def test_delete_last_household_user_hands_recipes_to_group_member(api_client: Te
     assert response.json()["userId"] == other_household_user_id
 
 
-def test_delete_moved_user_hands_recipes_to_member_of_recipe_group(api_client: TestClient, admin_token):
+def test_delete_moved_user_hands_recipes_to_member_of_recipe_group(
+    api_client: TestClient, admin_token, unfiltered_database
+):
     """https://github.com/mealie-recipes/mealie/issues/3171"""
     old_group = _create_group(api_client, admin_token, [])
     old_group_user_id, old_group_user_token = _create_household_user(api_client, admin_token, old_group, "Family")
@@ -298,12 +339,13 @@ def test_delete_moved_user_hands_recipes_to_member_of_recipe_group(api_client: T
     assert response.status_code == 201
     slug = response.json()
 
-    response = api_client.get(api_routes.admin_users_item_id(deleted_user_id), headers=admin_token)
-    assert response.status_code == 200
-    user = response.json() | {"group": new_group, "household": "Family"}
-    response = api_client.put(api_routes.admin_users_item_id(deleted_user_id), json=user, headers=admin_token)
-    assert response.status_code == 200
-    assert response.json()["group"] == new_group
+    # The admin API rejects a group change, so move the user in the database
+    # to set up a user whose recipes sit in a group the user left.
+    moved_user = unfiltered_database.users.get_one(deleted_user_id)
+    assert moved_user is not None
+    moved_user.group = new_group
+    moved_user.household = "Family"
+    assert unfiltered_database.users.update(deleted_user_id, moved_user).group == new_group
 
     response = api_client.delete(api_routes.admin_users_item_id(deleted_user_id), headers=admin_token)
     assert response.status_code == 200
