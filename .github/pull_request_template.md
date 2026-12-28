@@ -48,6 +48,16 @@ Fixes #39
 Be sure to include the word "fixes" otherwise the associated issue will not be closed.
 -->
 
+## Related PRs
+
+_(REQUIRED)_
+
+<!--
+  Search the open PRs, including drafts, for the same or similar work.
+  List anything related and explain how this PR is different.
+  If you didn't find any, write "None found".
+-->
+
 ## Special notes for your reviewer:
 
 _(fill-in or delete this section)_
