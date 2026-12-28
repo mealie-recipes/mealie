@@ -57,7 +57,9 @@
             <RecipePageEditorToolbar v-if="isEditForm" v-model="recipe" />
           </div>
           <div>
-            <RecipePageIngredientEditor v-if="isEditForm" v-model="recipe" />
+            <v-form v-if="isEditForm" ref="ingredientForm" @submit.prevent>
+              <RecipePageIngredientEditor v-model="recipe" />
+            </v-form>
           </div>
           <div>
             <RecipePageScale v-model="scale" :recipe="recipe" />
@@ -465,12 +467,26 @@ watch(isParsing, () => {
  * Recipe Save Delete
  */
 
+const ingredientForm = ref<VForm | null>(null);
 const instructionForm = ref<VForm | null>(null);
 
+async function validateForms(): Promise<boolean> {
+  const results = await Promise.all([ingredientForm.value, instructionForm.value].map(form => form?.validate()));
+  if (results.every(result => result?.valid)) {
+    return true;
+  }
+
+  // the field can be far from the save button, so take the user to it
+  const invalidField = results.flatMap(result => result?.errors ?? [])[0];
+  if (invalidField) {
+    document.getElementById(String(invalidField.id))?.focus();
+  }
+  return false;
+}
+
 async function saveRecipe() {
-  if (isEditForm.value) {
-    const { valid } = (await instructionForm.value?.validate()) ?? { valid: false };
-    if (!valid) return;
+  if (isEditForm.value && !(await validateForms())) {
+    return;
   }
   const { data, error } = await api.recipes.updateOne(route.params.slug as string, recipe.value);
   if (!error) {
