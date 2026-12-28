@@ -170,3 +170,71 @@ def test_download_video_falls_back_to_audio_only_format(settings_stub, fake_yt_d
 
     assert selected["vcodec"] == "none"
     assert selected["acodec"] != "none"
+
+
+def _carousel_entry(entry_id: str, formats: list[dict]) -> dict:
+    return {
+        "id": entry_id,
+        "title": "Post by test",
+        "formats": formats,
+        "thumbnails": [
+            {"url": f"https://example.com/{entry_id}-small.jpg", "width": 150, "height": 150},
+            {"url": f"https://example.com/{entry_id}.jpg", "width": 1080, "height": 1080},
+        ],
+    }
+
+
+def _process_carousel(entries: list[dict]) -> dict:
+    """Runs a carousel post through the real yt-dlp, in the shape that its Instagram extractor returns."""
+
+    info = {
+        "_type": "playlist",
+        "id": "test",
+        "title": "Post by test",
+        "extractor": "Instagram",
+        "extractor_key": "Instagram",
+        "webpage_url": "https://www.instagram.com/p/test/",
+        "entries": entries,
+    }
+    with _RealYoutubeDL({"quiet": True, "ignoreerrors": True}) as ydl:
+        return ydl.process_ie_result(info, download=False)
+
+
+@pytest.mark.parametrize(
+    ("entries", "expected"),
+    [
+        pytest.param(
+            [_carousel_entry("video1", _youtube_formats()), _carousel_entry("video2", _youtube_formats())],
+            "https://example.com/video1.jpg",
+            id="videos-only",
+        ),
+        pytest.param(
+            [_carousel_entry("photo", []), _carousel_entry("video", _youtube_formats())],
+            "https://example.com/video.jpg",
+            id="photo-before-video",
+        ),
+        pytest.param([_carousel_entry("photo", [])], None, id="photos-only"),
+    ],
+)
+def test_download_video_uses_thumbnail_of_carousel_item(
+    settings_stub, fake_yt_dlp, tmp_path, monkeypatch, entries, expected
+):
+    info = _process_carousel(entries)
+    assert not info.get("thumbnail")
+    monkeypatch.setattr(fake_yt_dlp, "extract_info", lambda *args, **kwargs: info)
+
+    video_data = transcription_module.download_video("https://www.instagram.com/p/test/", tmp_path)
+
+    assert video_data["thumbnail_url"] == expected
+
+
+def test_download_video_prefers_thumbnail_of_post(settings_stub, fake_yt_dlp, tmp_path, monkeypatch):
+    info = {
+        "thumbnail": "https://example.com/post.jpg",
+        "entries": [{"thumbnail": "https://example.com/item.jpg"}],
+    }
+    monkeypatch.setattr(fake_yt_dlp, "extract_info", lambda *args, **kwargs: info)
+
+    video_data = transcription_module.download_video("https://example.com/video", tmp_path)
+
+    assert video_data["thumbnail_url"] == "https://example.com/post.jpg"
