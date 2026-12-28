@@ -33,7 +33,7 @@
       </template>
       <template #form>
         <div class="flex-grow-1">
-          <div class="d-flex ga-2 py-2" :class="$vuetify.display.mdAndDown ? 'flex-column' : ''">
+          <div class="d-flex ga-2 py-2" :class="$vuetify.display.mdAndDown ? 'flex-column' : 'align-start'">
             <BaseNumberInput
               v-model="model.quantity"
               variant="filled"

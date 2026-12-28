@@ -114,19 +114,29 @@ describe("invalid text", () => {
     ["1.5", { integer: true }, "Must Be A Whole Number"],
   ])("%j with %j is kept, reported, and blocks the form", async (text, props, message) => {
     const field = mountInput(3, props);
-    field.input.element.focus();
-    await field.input.setValue(text);
+    await field.type(text);
     await field.blur();
 
-    expect(field.emitted).toEqual([]);
+    expect(field.value.value).toBe(3);
     expect(field.shown()).toBe(text);
     expect(await field.validate()).toBe(false);
     expect(field.wrapper.text()).toContain(message);
   });
 
+  test("can be corrected", async () => {
+    const field = mountInput(3);
+    await field.type("1/");
+    await field.blur();
+    await field.type("1/2");
+    expect(field.value.value).toBe(0.5);
+    await field.blur();
+    expect(field.shown()).toBe("0.5");
+    expect(await field.validate()).toBe(true);
+  });
+
   test("is replaced when the value changes from outside", async () => {
     const field = mountInput(3);
-    await field.input.setValue("1/");
+    await field.type("1/");
     field.value.value = 4;
     await nextTick();
     expect(field.shown()).toBe("4");

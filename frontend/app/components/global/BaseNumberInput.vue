@@ -57,7 +57,7 @@ const props = withDefaults(defineProps<{
   rules: () => [],
 });
 
-/** Keeps its last valid value while the text can't be read, so forms must validate before saving */
+/** Goes back to its value from before the edit while the text can't be read, so forms must validate before saving */
 const model = defineModel<number | null>();
 
 const i18n = useGlobalI18n();
@@ -105,28 +105,36 @@ const textRules = computed(() => [
   ...props.rules.map(rule => (value: string | null) => rule(readText(value).value)),
 ]);
 
-function onInput(value: string | null) {
-  const result = readText(value);
-  if (!result.error) {
-    model.value = result.value;
-  }
+const isFocused = ref(false);
+
+let valueBeforeEdit = model.value ?? null;
+let lastEmitted = valueBeforeEdit;
+
+function emitValue(value: number | null) {
+  lastEmitted = value;
+  model.value = value;
 }
 
-const isFocused = ref(false);
+function onInput(value: string | null) {
+  const result = readText(value);
+  // "1/" on the way to "1/2" must not leave the "1" behind
+  emitValue(result.error ? valueBeforeEdit : result.value);
+}
 
 function onFocused(focused: boolean) {
   isFocused.value = focused;
+  valueBeforeEdit = model.value ?? null;
   if (!focused && !readText(text.value).error) {
     text.value = modelText();
   }
 }
 
 watch([model, separators], () => {
-  const result = readText(text.value);
-  // a parent may store an empty field as 0; leave the text alone while the user is still typing
-  if (isFocused.value && !result.error && (result.value ?? 0) === (model.value ?? 0)) {
+  // leave the text alone while the user is typing it; a parent may store an empty field as 0
+  if (isFocused.value && (lastEmitted ?? 0) === (model.value ?? 0)) {
     return;
   }
+  lastEmitted = valueBeforeEdit = model.value ?? null;
   text.value = modelText();
 });
 
@@ -146,7 +154,7 @@ function step(direction: StepDirection) {
     return;
   }
   const next = nextValue(direction);
-  model.value = next;
+  emitValue(next);
   text.value = formatNumber(next, separators.value);
 }
 </script>
