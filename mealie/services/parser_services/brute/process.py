@@ -79,7 +79,7 @@ def parse_amount(ing_str) -> tuple[float, str, str]:
                 unit = ing_str[end:]
 
     # i dont know any unit that starts with ( or - so its likely an alternative like 1L (500ml) Water or 2-3
-    if unit.startswith("(") or unit.startswith("-"):
+    if unit.startswith(("(", "-", "–", "—")):
         unit = ""
         note = ing_str
 
@@ -150,15 +150,10 @@ def parse(ing_str, parser) -> BruteParsedIngredient:
     try:
         # try to parse first argument as amount
         amount, unit, unit_note = parse_amount(tokens[0])
-        # only try to parse second argument as amount if there are at least
-        # three arguments if it already has a unit there can't be
-        # a fraction for the amount
-        if len(tokens) > 2:
+        if unit and len(tokens) > 2:
+            ingredient, note = parse_ingredient(tokens[1:])
+        elif len(tokens) > 2:
             try:
-                if unit != "":
-                    # a unit is already found, no need to try the second argument for a fraction
-                    # probably not the best method to do it, but I didn't want to make an if check and paste the exact same thing in the else as already is in the except  # noqa: E501
-                    raise ValueError
                 # try to parse second argument as amount and add that, in case of '2 1/2' or '2 ½'
                 amount += parse_fraction(tokens[1])
                 # assume that units can't end with a comma
@@ -177,10 +172,7 @@ def parse(ing_str, parser) -> BruteParsedIngredient:
                     # try to use second argument as unit and everything else as ingredient, use everything as ingredient if it fails  # noqa: E501
                     try:
                         ingredient, note = parse_ingredient(tokens[2:])
-                        if unit == "":
-                            unit = tokens[1]
-                        else:
-                            note = tokens[1]
+                        unit = tokens[1]
                     except ValueError:
                         ingredient, note = parse_ingredient(tokens[1:])
                 else:

@@ -1,4 +1,5 @@
 import asyncio
+from unittest.mock import Mock
 
 import pytest
 from pydantic import UUID4
@@ -14,6 +15,7 @@ from mealie.schema.recipe.recipe_ingredient import (
     RecipeIngredient,
 )
 from mealie.services.parser_services import RegisteredParser, get_parser
+from mealie.services.parser_services.brute import parse
 
 
 def build_parsed_ing(food: str | None, unit: str | None) -> ParsedIngredient:
@@ -366,3 +368,37 @@ def test_parser_ingredient_match(
             assert isinstance(parsed_ingredient.ingredient.unit, IngredientUnitCreate)
         else:
             assert parsed_ingredient.ingredient.unit is None
+
+
+@pytest.mark.parametrize(
+    "input, quantity, unit, food, note",
+    [
+        ("250g brauner Zucker", 250, "g", "brauner Zucker", ""),
+        ("200g rote Linsen", 200, "g", "rote Linsen", ""),
+        ("2EL brauner Zucker, gestrichen", 2, "EL", "brauner Zucker", "gestrichen"),
+        ("1TL geräuchertes Paprikapulver", 1, "TL", "geräuchertes Paprikapulver", ""),
+        ("100g frische Petersilie (gewaschen)", 100, "g", "frische Petersilie", "gewaschen"),
+        ("2tbsp minced cilantro, leaves and stems", 2, "tbsp", "minced cilantro", "leaves and stems"),
+        ("1½EL brauner Zucker", 1.5, "EL", "brauner Zucker", ""),
+        ("100g Zucker", 100, "g", "Zucker", ""),
+        ("100g (Butter)", 100, "g", "(Butter)", ""),
+        ("200 g rote Linsen", 200, "g", "rote Linsen", ""),
+        ("2 EL brauner Zucker, gestrichen", 2, "EL", "brauner Zucker", "gestrichen"),
+        ("1 1/2 tsp garam masala", 1.5, "tsp", "garam masala", ""),
+        ("2 Tbsp cooking oil*", 2, "Tbsp", "cooking oil", ""),
+        ("2EL Petersilie, gehackt", 2, "EL", "Petersilie", "gehackt"),
+        ("200g Mehl gesiebt", 200, "g", "Mehl gesiebt", ""),
+        ("250g Butter, weich", 250, "g", "Butter", "weich"),
+        ("0,5l heiße Gemüsebrühe", 0.5, "l", "heiße Gemüsebrühe", ""),
+        ("2–3 EL Olivenöl", 2, "EL", "Olivenöl", "2–3"),
+        ("2-3 EL Olivenöl", 2, "EL", "Olivenöl", "2-3"),
+        ("2—3 EL Olivenöl", 2, "EL", "Olivenöl", "2—3"),
+    ],
+)
+def test_brute_parser_attached_unit(input: str, quantity: float, unit: str, food: str, note: str) -> None:
+    result = parse(input, Mock())
+
+    assert result.amount == quantity
+    assert result.unit == unit
+    assert result.food == food
+    assert result.note == note
