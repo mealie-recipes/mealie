@@ -572,6 +572,7 @@
     "yields-amount-with-text": "Yields {amount} {text}",
     "yield-text": "Yield Text",
     "quantity": "Quantity",
+    "invalid-quantity": "Enter a number or a fraction, like 1.5 or 1 1/2",
     "choose-unit": "Choose Unit",
     "press-enter-to-create": "Press Enter to Create",
     "choose-food": "Choose Food",
