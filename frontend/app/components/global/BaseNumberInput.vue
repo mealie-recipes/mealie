@@ -6,7 +6,7 @@
     :inputmode="integer ? 'numeric' : 'decimal'"
     :readonly="readonly"
     :disabled="disabled"
-    validate-on="blur invalid-input"
+    validate-on="invalid-input"
     autocomplete="off"
     @update:model-value="onInput"
     @update:focused="onFocused"
