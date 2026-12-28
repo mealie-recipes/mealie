@@ -38,7 +38,7 @@ export const LOCALES = [
   {
     name: "Svenska (Swedish)",
     value: "sv-SE",
-    progress: 96,
+    progress: 100,
     dir: "ltr",
     pluralFoodHandling: "always",
   },
@@ -52,14 +52,14 @@ export const LOCALES = [
   {
     name: "Slovenščina (Slovenian)",
     value: "sl-SI",
-    progress: 97,
+    progress: 100,
     dir: "ltr",
     pluralFoodHandling: "always",
   },
   {
     name: "Slovenčina (Slovak)",
     value: "sk-SK",
-    progress: 81,
+    progress: 100,
     dir: "ltr",
     pluralFoodHandling: "always",
   },
@@ -94,7 +94,7 @@ export const LOCALES = [
   {
     name: "Polski (Polish)",
     value: "pl-PL",
-    progress: 85,
+    progress: 91,
     dir: "ltr",
     pluralFoodHandling: "always",
   },
