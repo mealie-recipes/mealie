@@ -157,26 +157,26 @@
         "abbreviation": ""
     },
     "slice": {
-        "name": "slice",
-        "plural_name": "slices",
+        "name": "part",
+        "plural_name": "parts",
         "description": "",
         "abbreviation": ""
     },
     "stalk": {
-        "name": "stalk",
-        "plural_name": "stalks",
+        "name": "tige",
+        "plural_name": "tiges",
         "description": "",
         "abbreviation": ""
     },
     "sheet": {
-        "name": "sheet",
-        "plural_name": "sheets",
+        "name": "feuille",
+        "plural_name": "feuilles",
         "description": "",
         "abbreviation": ""
     },
     "drop": {
-        "name": "drop",
-        "plural_name": "drops",
+        "name": "goutte",
+        "plural_name": "gouttes",
         "description": "",
         "abbreviation": ""
     }

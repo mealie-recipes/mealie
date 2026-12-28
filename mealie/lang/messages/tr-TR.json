@@ -26,14 +26,14 @@
         },
         "and-amount": "ve {amount}",
         "pdf": {
-            "cookbook": "Cookbook",
-            "contents": "Contents",
-            "ingredients": "Ingredients",
-            "instructions": "Instructions",
-            "notes": "Notes",
-            "prep-time": "Prep",
-            "cook-time": "Cook",
-            "total-time": "Total"
+            "cookbook": "Yemek Kitabı",
+            "contents": "İçerikler",
+            "ingredients": "Malzemeler",
+            "instructions": "Talimatlar",
+            "notes": "Notlar",
+            "prep-time": "Hazırlanma",
+            "cook-time": "Pişirme",
+            "total-time": "Toplam"
         },
         "import-errors": {
             "ai-not-enabled": "YZ hizmetleri etkin değil",

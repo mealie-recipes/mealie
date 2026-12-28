@@ -696,6 +696,24 @@ def test_random_order_recipe_search(
     assert not all(i == random_ordered[0] for i in random_ordered)
 
 
+def test_order_by_recipe_name_ignores_accents(unique_db: AllRepositories, unique_ids: tuple[str, str, str]) -> None:
+    group_id, _, user_id = unique_ids
+    repo = unique_db.recipes
+    repo.create_many(
+        RecipeDraft(group_id=group_id, user_id=user_id, name=name, description=description)
+        for name, description in [("Zucchini", "main"), ("Apple-Pie", "dessert"), ("Überbackenes", "main")]
+    )
+
+    query = PaginationQuery(order_by="name", order_direction=OrderDirection.asc)
+    assert [recipe.name for recipe in repo.page_all(query).items] == ["Apple-Pie", "Überbackenes", "Zucchini"]
+
+    query = PaginationQuery(order_by="description:asc, name:desc")
+    assert [recipe.name for recipe in repo.page_all(query).items] == ["Apple-Pie", "Zucchini", "Überbackenes"]
+
+    query = PaginationQuery(order_by="name", query_filter='name="Apple-Pie"')
+    assert [recipe.name for recipe in repo.page_all(query).items] == ["Apple-Pie"]
+
+
 def test_order_by_last_made(unique_user: TestUser, h2_user: TestUser):
     dt_1 = datetime.now(UTC)
     dt_2 = dt_1 + timedelta(days=2)
