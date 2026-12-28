@@ -175,10 +175,11 @@ Read `CONTRIBUTING.md` first. Its "Writing Style" section sets the rules for PR 
 
 1. **Search open PRs first, including drafts:** Do this before you start work. Do not open a PR if one already exists for the same thing. If the existing PR looks stalled, tell the user to ask about it on that PR or on Discord
 2. **Do not open a PR that modifies another open PR:** Suggest changes in a review on the original, or wait until it is merged
-3. **Only open a PR for complete work:** A draft is fine while you get CI passing, but not to share an idea or claim work
-4. **Verify code generation:** If you modified Pydantic schemas, ensure `mise run dev:generate` was run
-5. **Follow Conventional Commits:** Title your PR according to the conventional commits format (see PR template)
-6. **Add release notes:** Include user-facing changes in the PR description
+3. **Get a maintainer's go-ahead for new features:** This happens in a feature request discussion or on Discord, before the PR is opened. If the user has not mentioned one, ask them
+4. **Only open a PR for complete work:** A draft is fine while you get CI passing, but not to share an idea or claim work
+5. **Verify code generation:** If you modified Pydantic schemas, ensure `mise run dev:generate` was run
+6. **Follow Conventional Commits:** Title your PR according to the conventional commits format (see PR template)
+7. **Add release notes:** Include user-facing changes in the PR description
 
 ### What to Review
 

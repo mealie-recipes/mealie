@@ -11,7 +11,7 @@ Pull requests are the best way to propose changes to the codebase (we use [GitHu
 1. Fork the repo and create your branch from `mealie-next`.
 2. Search the open PRs, including drafts, before you start. **Do not open a PR if one already exists for the same thing.** Review, test, or comment on the existing PR instead. If it looks stalled, ask about it on the PR or on Discord rather than opening a new one.
 3. **Do not open a PR that modifies another open PR.** Leave your suggestions as a review on the original, or wait until it's merged.
-4. For major changes, open an issue or talk to us on Discord before you write code. Don't open a draft PR to share an idea or claim work.
+4. For new features and other major changes, start a [feature request discussion](https://github.com/mealie-recipes/mealie/discussions/new?category=feature-request) or talk to us on Discord before you write code. **New features need a maintainer's go-ahead before you open a PR.** We may close feature PRs that don't have one. Don't open a draft PR to share an idea or claim work.
 5. If you've changed APIs, update the documentation.
 6. Run tests, including `mise run py:check`.
 7. Open your pull request once the work is complete. You can open it as a draft while you get the automated tests passing, then mark it as ready for review. We follow Conventional Commits syntax; please title your PR as described in the PR template.
