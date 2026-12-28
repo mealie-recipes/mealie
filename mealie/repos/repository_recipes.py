@@ -386,6 +386,7 @@ class RepositoryRecipes(RecipeSuggestionMixin, HouseholdRepositoryGeneric[Recipe
         require_all_foods=True,
         search: str | None = None,
         extra_filter: sa.ColumnElement[bool] | None = None,
+        include_referenced_recipes: bool = False,
     ) -> RecipePagination:
         # Copy this, because calling methods (e.g. tests) might rely on it not getting mutated
         pagination_result = pagination.model_copy()
@@ -396,14 +397,12 @@ class RepositoryRecipes(RecipeSuggestionMixin, HouseholdRepositoryGeneric[Recipe
         if extra_filter is not None:
             q = q.filter(extra_filter)
 
-        # Checked before the cookbook's own filter is added: only that one may use last_made without a user
+        # Validate last_made before the cookbook filter because only that filter can omit the user.
         self._validate_last_made_query(pagination_result)
 
-        if cookbook:
-            pagination_result.query_filter = QueryFilterBuilder.combine_filters(
-                pagination_result.query_filter, cookbook.query_filter_string
-            )
-        else:
+        # Build the cookbook scope from the base query before request filters change it.
+        cookbook_scope = q
+        if not cookbook:
             category_ids = self._uuids_for_items(categories, Category)
             tag_ids = self._uuids_for_items(tags, Tag)
             tool_ids = self._uuids_for_items(tools, Tool)
@@ -431,6 +430,11 @@ class RepositoryRecipes(RecipeSuggestionMixin, HouseholdRepositoryGeneric[Recipe
         if cookbook and not self.user_id:
             self._last_made_household_id = cookbook.household_id
         try:
+            if cookbook and cookbook.query_filter_string:
+                cookbook_ids = self._cookbook_recipe_ids(
+                    cookbook_scope, cookbook.query_filter_string, include_referenced_recipes
+                )
+                q = q.filter(self.model.id.in_(cookbook_ids))
             q, count, total_pages = self.add_pagination_to_query(q, pagination_result)
         finally:
             self._last_made_household_id = None
@@ -453,6 +457,32 @@ class RepositoryRecipes(RecipeSuggestionMixin, HouseholdRepositoryGeneric[Recipe
             total_pages=total_pages,
             items=items,
         )
+
+    def _cookbook_recipe_ids(self, scope: sa.Select, query_filter: str, include_references: bool) -> sa.Select:
+        """Return the recipe IDs that a cookbook includes through its filter and recipe references."""
+
+        try:
+            members = QueryFilterBuilder(query_filter).filter_query(
+                scope.with_only_columns(self.model.id), model=self.model, column_aliases=self.column_aliases
+            )
+        except ValueError as e:
+            self.logger.error(e)
+            raise HTTPException(status_code=400, detail=str(e)) from e
+
+        if not include_references:
+            return members
+
+        included = members.cte(name="cookbook_recipes", recursive=True)
+        step = included.alias()
+        referenced = (
+            sa.select(RecipeIngredientModel.referenced_recipe_id)
+            .join(step, RecipeIngredientModel.recipe_id == step.c.id)
+            .where(
+                RecipeIngredientModel.referenced_recipe_id.is_not(None),
+                RecipeIngredientModel.referenced_recipe_id.in_(scope.with_only_columns(self.model.id)),
+            )
+        )
+        return sa.select(included.union(referenced).c.id)
 
     @staticmethod
     def _recipes_using_foods(foods: Sequence[UUID4 | str]) -> sa.ColumnElement:

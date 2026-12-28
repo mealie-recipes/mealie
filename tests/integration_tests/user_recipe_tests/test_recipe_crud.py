@@ -10,6 +10,7 @@ from uuid import uuid4
 from zipfile import ZipFile
 
 import pytest
+import sqlalchemy as sa
 from bs4 import BeautifulSoup
 from fastapi.testclient import TestClient
 from httpx import Headers, Response
@@ -20,7 +21,7 @@ from slugify import slugify
 
 import mealie.services.recipe.recipe_service as recipe_service_module
 import mealie.services.scraper.recipe_scraper as recipe_scraper_module
-from mealie.db.models.recipe import RecipeModel
+from mealie.db.models.recipe import RecipeIngredientModel, RecipeModel
 from mealie.pkgs.safehttp.fetch import FetchResult
 from mealie.pkgs.safehttp.transport import AsyncSafeTransport
 from mealie.schema.cookbook.cookbook import CookBookSave
@@ -2602,6 +2603,236 @@ def test_get_cookbook_recipes_by_food_label(api_client: TestClient, unique_user:
         assert recipe.id in fetched_recipe_ids
     for recipe in other_recipes:
         assert recipe.id not in fetched_recipe_ids
+
+
+def test_get_cookbook_recipes_excludes_referenced_recipes(api_client: TestClient, unique_user: utils.TestUser):
+    prefix = random_string(8)
+    recipe_c = unique_user.repos.recipes.create(
+        RecipeDraft(user_id=unique_user.user_id, group_id=unique_user.group_id, name=random_string())
+    )
+    recipe_b = unique_user.repos.recipes.create(
+        RecipeDraft(
+            user_id=unique_user.user_id,
+            group_id=unique_user.group_id,
+            name=random_string(),
+            recipe_ingredient=[RecipeIngredient(note="nested recipe c", referenced_recipe=recipe_c)],
+        )
+    )
+    recipe_a = unique_user.repos.recipes.create(
+        RecipeDraft(
+            user_id=unique_user.user_id,
+            group_id=unique_user.group_id,
+            name=f"{prefix}{random_string()}",
+            recipe_ingredient=[RecipeIngredient(note="nested recipe b", referenced_recipe=recipe_b)],
+        )
+    )
+    other_recipe = unique_user.repos.recipes.create(
+        RecipeDraft(user_id=unique_user.user_id, group_id=unique_user.group_id, name=random_string())
+    )
+
+    cookbook = unique_user.repos.cookbooks.create(
+        CookBookSave(
+            name=random_string(),
+            group_id=unique_user.group_id,
+            household_id=unique_user.household_id,
+            query_filter_string=f'name LIKE "{prefix}%"',
+        )
+    )
+
+    response = api_client.get(api_routes.recipes, params={"cookbook": cookbook.slug}, headers=unique_user.token)
+    assert response.status_code == 200
+    recipes = [RecipeDraft.model_validate(data) for data in response.json()["items"]]
+
+    fetched_recipe_ids = {recipe.id for recipe in recipes}
+    assert recipe_a.id in fetched_recipe_ids
+    assert recipe_b.id not in fetched_recipe_ids
+    assert recipe_c.id not in fetched_recipe_ids
+    assert other_recipe.id not in fetched_recipe_ids
+
+
+def _create_recipe_referencing(user: utils.TestUser, name: str, *references: RecipeOut) -> RecipeOut:
+    return user.repos.recipes.create(
+        RecipeDraft(
+            user_id=user.user_id,
+            group_id=user.group_id,
+            name=name,
+            recipe_ingredient=[RecipeIngredient(note="nested recipe", referenced_recipe=ref) for ref in references],
+        )
+    )
+
+
+def _reference_ingredient(user: utils.TestUser, note: str, target: RecipeOut | None) -> None:
+    """Set the ingredient reference directly to test cross-group links and cycles."""
+    target_id = target.id if target else None
+    session = user.repos.session
+    stmt = sa.update(RecipeIngredientModel).where(RecipeIngredientModel.note == note)
+    session.execute(stmt.values(referenced_recipe_id=target_id))
+    session.commit()
+    stored = session.execute(
+        sa.select(RecipeIngredientModel.referenced_recipe_id).where(RecipeIngredientModel.note == note)
+    ).scalar_one()
+    assert stored == target_id
+
+
+def test_get_cookbook_recipes_excludes_shared_and_circular_references(
+    api_client: TestClient, unique_user: utils.TestUser
+):
+    prefix = random_string(8)
+    # The API rejects cycles. Set the back-reference directly on a placeholder ingredient.
+    note_back_to_a = random_string()
+    recipe_d = unique_user.repos.recipes.create(
+        RecipeDraft(
+            user_id=unique_user.user_id,
+            group_id=unique_user.group_id,
+            name=random_string(),
+            recipe_ingredient=[RecipeIngredient(note=note_back_to_a)],
+        )
+    )
+    recipe_b = _create_recipe_referencing(unique_user, random_string(), recipe_d)
+    recipe_c = _create_recipe_referencing(unique_user, random_string(), recipe_d)
+    recipe_a = _create_recipe_referencing(unique_user, f"{prefix}{random_string()}", recipe_b, recipe_c)
+    unrelated = _create_recipe_referencing(unique_user, random_string())
+    _reference_ingredient(unique_user, note_back_to_a, recipe_a)
+
+    cookbook = unique_user.repos.cookbooks.create(
+        CookBookSave(
+            name=random_string(),
+            group_id=unique_user.group_id,
+            household_id=unique_user.household_id,
+            query_filter_string=f'name LIKE "{prefix}%"',
+        )
+    )
+
+    try:
+        response = api_client.get(api_routes.recipes, params={"cookbook": cookbook.slug}, headers=unique_user.token)
+    finally:
+        # Delete the back-reference so RecipeOut can serialize data in the shared group.
+        _reference_ingredient(unique_user, note_back_to_a, None)
+    assert response.status_code == 200
+    body = response.json()
+
+    fetched_ids = [item["id"] for item in body["items"]]
+    assert fetched_ids == [str(recipe_a.id)]
+    assert body["total"] == 1
+    assert str(unrelated.id) not in fetched_ids
+
+
+def test_get_cookbook_recipes_paginates_without_referenced_recipes(api_client: TestClient, unique_user: utils.TestUser):
+    prefix = f"z{random_string(7)}"
+    recipe_c = _create_recipe_referencing(unique_user, f"c{random_string()}")
+    recipe_b = _create_recipe_referencing(unique_user, f"b{random_string()}", recipe_c)
+    recipe_a = _create_recipe_referencing(unique_user, f"{prefix}{random_string()}", recipe_b)
+    _create_recipe_referencing(unique_user, random_string())
+
+    cookbook = unique_user.repos.cookbooks.create(
+        CookBookSave(
+            name=random_string(),
+            group_id=unique_user.group_id,
+            household_id=unique_user.household_id,
+            query_filter_string=f'name LIKE "{prefix}%"',
+        )
+    )
+
+    response = api_client.get(
+        api_routes.recipes,
+        params={
+            "cookbook": cookbook.slug,
+            "page": 1,
+            "perPage": 2,
+            "orderBy": "name",
+            "orderDirection": "asc",
+        },
+        headers=unique_user.token,
+    )
+    assert response.status_code == 200
+    body = response.json()
+    assert body["total"] == 1
+    assert body["total_pages"] == 1
+    assert [item["id"] for item in body["items"]] == [str(recipe_a.id)]
+
+
+def test_get_cookbook_recipes_request_filter_excludes_references(api_client: TestClient, unique_user: utils.TestUser):
+    prefix = random_string(8)
+    recipe_c = _create_recipe_referencing(unique_user, random_string())
+    recipe_b = _create_recipe_referencing(unique_user, random_string(), recipe_c)
+    _create_recipe_referencing(unique_user, f"{prefix}{random_string()}", recipe_b)
+    unrelated = _create_recipe_referencing(unique_user, random_string())
+
+    cookbook = unique_user.repos.cookbooks.create(
+        CookBookSave(
+            name=random_string(),
+            group_id=unique_user.group_id,
+            household_id=unique_user.household_id,
+            query_filter_string=f'name LIKE "{prefix}%"',
+        )
+    )
+
+    response = api_client.get(
+        api_routes.recipes,
+        params={"cookbook": cookbook.slug, "queryFilter": f'name = "{recipe_c.name}"'},
+        headers=unique_user.token,
+    )
+    assert response.status_code == 200
+    assert response.json()["items"] == []
+
+    response = api_client.get(
+        api_routes.recipes,
+        params={"cookbook": cookbook.slug, "queryFilter": f'name = "{unrelated.name}"'},
+        headers=unique_user.token,
+    )
+    assert response.status_code == 200
+    assert response.json()["items"] == []
+
+
+def test_get_cookbook_recipes_excludes_references_through_other_group(
+    api_client: TestClient, unique_user: utils.TestUser, g2_user: TestUser
+):
+    prefix = random_string(8)
+    recipe_c = _create_recipe_referencing(unique_user, random_string())
+    recipe_c_match = _create_recipe_referencing(unique_user, f"{prefix}{random_string()}")
+    note_to_c = random_string()
+    note_to_c_match = random_string()
+    other_group_recipe = g2_user.repos.recipes.create(
+        RecipeDraft(
+            user_id=g2_user.user_id,
+            group_id=g2_user.group_id,
+            name=random_string(),
+            recipe_ingredient=[RecipeIngredient(note=note_to_c), RecipeIngredient(note=note_to_c_match)],
+        )
+    )
+    _reference_ingredient(unique_user, note_to_c, recipe_c)
+    _reference_ingredient(unique_user, note_to_c_match, recipe_c_match)
+
+    note_to_x = random_string()
+    recipe_a = unique_user.repos.recipes.create(
+        RecipeDraft(
+            user_id=unique_user.user_id,
+            group_id=unique_user.group_id,
+            name=f"{prefix}{random_string()}",
+            recipe_ingredient=[RecipeIngredient(note=note_to_x)],
+        )
+    )
+    _reference_ingredient(unique_user, note_to_x, other_group_recipe)
+
+    cookbook = unique_user.repos.cookbooks.create(
+        CookBookSave(
+            name=random_string(),
+            group_id=unique_user.group_id,
+            household_id=unique_user.household_id,
+            query_filter_string=f'name LIKE "{prefix}%"',
+        )
+    )
+
+    response = api_client.get(api_routes.recipes, params={"cookbook": cookbook.slug}, headers=unique_user.token)
+    assert response.status_code == 200
+    fetched_ids = [item["id"] for item in response.json()["items"]]
+
+    assert str(recipe_a.id) in fetched_ids
+    assert str(recipe_c.id) not in fetched_ids
+    assert str(other_group_recipe.id) not in fetched_ids
+    # The cookbook filter includes this recipe even when the reference path does not reach it.
+    assert str(recipe_c_match.id) in fetched_ids
+    assert len(fetched_ids) == 2
 
 
 def test_get_cookbook_recipes_not_made_recently(api_client: TestClient, unique_user: TestUser, h2_user: TestUser):

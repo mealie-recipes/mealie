@@ -510,7 +510,8 @@ def render_cookbook_pdf(
     recipes are loaded one at a time so a large cookbook never sits in memory all at once.
     """
     query = PaginationQuery(page=1, per_page=-1, order_by="name", order_direction=OrderDirection.asc)
-    summaries = recipes.page_all(query, cookbook=cookbook).items
+    # Cookbook recipe lists exclude references, but exports include the complete reference graph.
+    summaries = recipes.page_all(query, cookbook=cookbook, include_referenced_recipes=True).items
 
     def load() -> Iterator[RecipeOut]:
         for summary in summaries:

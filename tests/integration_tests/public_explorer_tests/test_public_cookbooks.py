@@ -5,8 +5,10 @@ from fastapi.testclient import TestClient
 from pydantic import UUID4
 
 from mealie.schema.cookbook.cookbook import CookBookOut, CookBookSave
-from mealie.schema.recipe.recipe import RecipeDraft
+from mealie.schema.recipe.recipe import RecipeDraft, RecipeOut
+from mealie.schema.recipe.recipe_ingredient import RecipeIngredient
 from mealie.schema.recipe.recipe_organizers import TagSave
+from mealie.schema.recipe.recipe_settings import RecipeSettings
 from tests.utils import api_routes
 from tests.utils.factories import random_int, random_string
 from tests.utils.fixture_schemas import TestUser
@@ -231,6 +233,62 @@ def test_get_cookbooks_with_recipes(api_client: TestClient, unique_user: TestUse
     assert str(private_recipe.id) not in cookbook_recipe_ids
     assert str(other_household_public_recipe.id) in cookbook_recipe_ids
     assert str(other_household_private_recipe.id) not in cookbook_recipe_ids
+
+
+def test_get_cookbook_recipes_public_hidden_intermediate_not_traversed(api_client: TestClient, unique_user: TestUser):
+    database = unique_user.repos
+
+    group = database.groups.get_one(unique_user.group_id)
+    assert group and group.preferences
+
+    group.preferences.private_group = False
+    database.group_preferences.update(group.id, group.preferences)
+
+    household = database.households.get_one(unique_user.household_id)
+    assert household and household.preferences
+
+    household.preferences.private_household = False
+    household.preferences.recipe_public = True
+    database.household_preferences.update(household.id, household.preferences)
+
+    prefix = random_string(8)
+
+    def create_recipe(name: str, public: bool, *references: RecipeOut) -> RecipeOut:
+        return database.recipes.create(
+            RecipeDraft(
+                user_id=unique_user.user_id,
+                group_id=unique_user.group_id,
+                name=name,
+                settings=RecipeSettings(public=public),
+                recipe_ingredient=[RecipeIngredient(note="nested recipe", referenced_recipe=ref) for ref in references],
+            )
+        )
+
+    recipe_c = create_recipe(random_string(), True)
+    recipe_e = create_recipe(f"{prefix}{random_string()}", True)
+    recipe_b = create_recipe(random_string(), False, recipe_c, recipe_e)
+    recipe_d = create_recipe(random_string(), True)
+    recipe_a = create_recipe(f"{prefix}{random_string()}", True, recipe_b, recipe_d)
+
+    cookbook = database.cookbooks.create(
+        CookBookSave(
+            name=random_string(),
+            group_id=unique_user.group_id,
+            household_id=unique_user.household_id,
+            public=True,
+            query_filter_string=f'name LIKE "{prefix}%"',
+        )
+    )
+
+    response = api_client.get(
+        api_routes.explore_groups_group_slug_recipes(unique_user.group_id), params={"cookbook": cookbook.slug}
+    )
+    assert response.status_code == 200
+    fetched_ids = [recipe["id"] for recipe in response.json()["items"]]
+
+    # The result includes E because it matches the filter, but excludes C because B blocks the reference path.
+    assert len(fetched_ids) == 2
+    assert set(fetched_ids) == {str(recipe_a.id), str(recipe_e.id)}
 
 
 def test_get_cookbooks_private_household(api_client: TestClient, unique_user: TestUser, h2_user: TestUser):
