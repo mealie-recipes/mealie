@@ -18,6 +18,9 @@
   - Ensuring new tests have been added to cover new features, or to prevent regressions.
   - Work is fully complete and usable
 
+  Search the open PRs before you submit. PRs that duplicate or modify another open PR will be closed.
+  If an existing PR looks stalled, ask about it there or on Discord instead of opening a new one.
+
  -->
 
 ## What this PR does / why we need it:
