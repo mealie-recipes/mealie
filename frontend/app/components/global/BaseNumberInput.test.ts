@@ -189,7 +189,10 @@ describe("stepping", () => {
     }
   });
 
-  test("hides the buttons on request", () => {
-    expect(mountInput(1, { hideControls: true }).wrapper.find("button").exists()).toBe(false);
+  test("without the buttons, the arrow keys still work", async () => {
+    const field = mountInput(1, { hideControls: true });
+    expect(field.wrapper.find("button").exists()).toBe(false);
+    await field.input.trigger("keydown", { key: "ArrowUp" });
+    expect(field.value.value).toBe(2);
   });
 });

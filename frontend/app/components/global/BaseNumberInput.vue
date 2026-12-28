@@ -14,20 +14,20 @@
   >
     <template v-if="!hideControls" #append-inner>
       <!-- the arrow keys do the same for keyboard users, so the buttons stay out of the tab order -->
-      <v-btn
-        v-for="control in controls"
-        :key="control.name"
-        :data-testid="control.name"
-        :icon="control.icon"
-        :disabled="disabled || readonly || nextValue(control.direction) === currentValue"
-        variant="text"
-        size="small"
-        density="comfortable"
-        tabindex="-1"
-        aria-hidden="true"
-        @mousedown.prevent
-        @click.stop="step(control.direction)"
-      />
+      <div class="number-controls" aria-hidden="true">
+        <v-btn
+          v-for="control in controls"
+          :key="control.name"
+          :data-testid="control.name"
+          :disabled="disabled || readonly || nextValue(control.direction) === currentValue"
+          variant="text"
+          tabindex="-1"
+          @mousedown.prevent
+          @click.stop="step(control.direction)"
+        >
+          <v-icon :icon="control.icon" />
+        </v-btn>
+      </div>
     </template>
   </v-text-field>
 </template>
@@ -46,6 +46,7 @@ const props = withDefaults(defineProps<{
   max?: number;
   /** Only accept whole numbers */
   integer?: boolean;
+  /** Hides the up and down buttons. The arrow keys still work */
   hideControls?: boolean;
   /** Extra validation rules. They receive the number (or null when empty), not the text */
   rules?: FormValidationRule[];
@@ -158,3 +159,25 @@ function step(direction: StepDirection) {
   text.value = formatNumber(next, separators.value);
 }
 </script>
+
+<style scoped>
+.number-controls {
+  display: flex;
+}
+
+/* anything taller than 24px stretches compact underlined fields */
+.number-controls .v-btn {
+  min-width: 0;
+  width: 20px;
+  height: 24px;
+  padding: 0;
+  font-size: 14px;
+}
+
+@media (pointer: coarse) {
+  .number-controls .v-btn {
+    width: 28px;
+    font-size: 16px;
+  }
+}
+</style>
