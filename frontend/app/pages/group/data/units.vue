@@ -283,18 +283,16 @@ const formItems = computed<AutoFormItems>(() => [
   {
     section: i18n.t("data-pages.units.standardization"),
     sectionDetails: i18n.t("data-pages.units.standardization-description"),
-    cols: 2,
+    cols: 4,
     varName: "standardQuantity",
     type: fieldTypes.NUMBER,
     numberInputConfig: {
       min: 0,
-      max: undefined,
-      precision: null,
-      controlVariant: "hidden",
+      hideControls: true,
     },
   },
   {
-    cols: 10,
+    cols: 8,
     varName: "standardUnit",
     type: fieldTypes.SELECT,
     selectReturnValue: "value",

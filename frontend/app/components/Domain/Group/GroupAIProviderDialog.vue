@@ -12,7 +12,7 @@
     @close="resetForm"
   >
     <v-card-text v-if="init" style="max-height: 70vh; overflow-y: auto;">
-      <v-form ref="form" v-no-autofill>
+      <v-form ref="form" v-model="formValid" v-no-autofill>
         <v-text-field
           v-model="formData.name"
           :label="$t('group.ai-provider-settings.provider-name')"
@@ -49,15 +49,16 @@
           variant="outlined"
           class="mb-4"
         />
-        <v-number-input
-          v-model.number="formData.timeout"
+        <BaseNumberInput
+          :model-value="formData.timeout"
           :label="$t('group.ai-provider-settings.request-timeout-seconds')"
-          type="number"
+          integer
           :min="0"
-          hide-details
+          hide-details="auto"
           density="compact"
           variant="outlined"
           class="mb-4"
+          @update:model-value="formData.timeout = $event ?? formData.timeout"
         />
         <v-alert
           v-if="hiddenValuesNeedReentry"
@@ -142,6 +143,8 @@ const { loading, getOne, testOne, testSavedOne } = useAIProviders();
 const init = ref(false);
 
 const form = ref();
+// null until the fields have been validated
+const formValid = ref<boolean | null>(null);
 const advancedPanel = ref<number | undefined>(undefined);
 
 const isEdit = computed(() => !!props.providerId);
@@ -189,7 +192,8 @@ const submitDisabled = computed(() => {
   return !formData.name?.trim()
     || !formData.model?.trim()
     || (apiKeyRequired.value && !formData.apiKey?.trim())
-    || hiddenValuesNeedReentry.value;
+    || hiddenValuesNeedReentry.value
+    || formValid.value === false;
 });
 
 const connectionMessage = computed(() => {

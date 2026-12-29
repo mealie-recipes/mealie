@@ -1,57 +1,44 @@
 ---
 name-template: "v$RESOLVED_VERSION"
 tag-template: "v$RESOLVED_VERSION"
-change-template: "- $TITLE @$AUTHOR (#$NUMBER)"
+change-template: "- $CHANGE_TITLE @$CHANGE_AUTHOR ($CHANGE_REFERENCE)"
 sort-direction: ascending
 
 categories:
   - title: "🚨 Breaking changes"
-    labels:
-      - "breaking-change"
-      - "major"
+    semver-increment: major
+    when:
+      labels:
+        - "breaking-change"
+        - "major"
   - title: "✨ New features"
-    labels:
-      - "feature"
-      - "minor"
+    semver-increment: minor
+    when:
+      labels:
+        - "feature"
+        - "minor"
   - title: "🐛 Bug fixes"
-    labels:
-      - "bugfix"
+    when:
+      label: "bugfix"
   - title: "🧰 Maintenance"
     collapse-after: 3
-    labels:
-      - "ci"
-      - "chore"
-      - "l10n"
+    when:
+      labels:
+        - "ci"
+        - "chore"
+        - "l10n"
   - title: "📚 Documentation"
-    labels:
-      - "documentation"
+    when:
+      label: "documentation"
   - title: "🔨 Internal development"
-    labels:
-      - "dev"
+    when:
+      label: "dev"
   - title: "⬆️ Dependency updates"
     collapse-after: 3
-    labels:
-      - "dependencies"
-
-version-resolver:
-  major:
-    labels:
-      - "major"
-      - "breaking-change"
-  minor:
-    labels:
-      - "minor"
-      - "feature"
-  patch:
-    labels:
-      - "bugfix"
-      - "chore"
-      - "ci"
-      - "dependencies"
-      - "documentation"
-      - "l10n"
-      - "dev"
-  default: patch
+    when:
+      label: "dependencies"
+  - type: version-resolver
+    semver-increment: patch
 
 template: |
   # 🍴🍴🍴🍴🍴🍴
@@ -70,19 +57,20 @@ template: |
 
   # 🍴🍴🍴🍴🍴🍴
 
+# the deps and l10n scopes are left out because those PRs already have their own labels
 autolabeler:
   - label: 'feature'
     title:
-      - '/feat/i'
+      - '/^\s*feat(\([^)]+\))?!?:/i'
   - label: 'bugfix'
     title:
-      - '/fix:/i'
+      - '/^\s*fix(\((?!deps\))[^)]+\))?!?:/i'
   - label: 'documentation'
     title:
-      - '/docs:/i'
+      - '/^\s*docs(\([^)]+\))?!?:/i'
   - label: 'chore'
     title:
-      - '/chore:/i'
+      - '/^\s*chore(\((?!(?:deps|l10n)\))[^)]+\))?!?:/i'
   - label: 'dev'
     title:
-      - '/dev:/i'
+      - '/^\s*dev(\([^)]+\))?!?:/i'

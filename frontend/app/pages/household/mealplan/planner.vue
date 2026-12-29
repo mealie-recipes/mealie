@@ -43,47 +43,51 @@
 
             <template v-if="isDaysMode">
               <v-card-text>
-                <v-number-input
-                  v-model="numberOfDaysPast"
+                <BaseNumberInput
+                  :model-value="numberOfDaysPast"
                   :min="0"
-                  inset
+                  integer
                   :label="$t('meal-plan.numberOfDaysPast-label')"
                   :hint="$t('meal-plan.numberOfDaysPast-hint')"
                   persistent-hint
+                  @update:model-value="numberOfDaysPast = $event ?? numberOfDaysPast"
                 />
               </v-card-text>
 
               <v-card-text>
-                <v-number-input
-                  v-model="numberOfDays"
+                <BaseNumberInput
+                  :model-value="numberOfDays"
                   :min="1"
-                  inset
+                  integer
                   :label="$t('meal-plan.numberOfDays-label')"
                   :hint="$t('meal-plan.numberOfDays-hint')"
                   persistent-hint
+                  @update:model-value="numberOfDays = $event ?? numberOfDays"
                 />
               </v-card-text>
             </template>
             <template v-else>
               <v-card-text>
-                <v-number-input
-                  v-model="numberOfWeeksPast"
+                <BaseNumberInput
+                  :model-value="numberOfWeeksPast"
                   :min="0"
-                  inset
+                  integer
                   :label="$t('meal-plan.numberOfWeeksPast-label')"
                   :hint="$t('meal-plan.numberOfWeeksPast-hint')"
                   persistent-hint
+                  @update:model-value="numberOfWeeksPast = $event ?? numberOfWeeksPast"
                 />
               </v-card-text>
 
               <v-card-text>
-                <v-number-input
-                  v-model="numberOfWeeks"
+                <BaseNumberInput
+                  :model-value="numberOfWeeks"
                   :min="1"
-                  inset
+                  integer
                   :label="$t('meal-plan.numberOfWeeks-label')"
                   :hint="$t('meal-plan.numberOfWeeks-hint')"
                   persistent-hint
+                  @update:model-value="numberOfWeeks = $event ?? numberOfWeeks"
                 />
               </v-card-text>
             </template>
