@@ -1362,7 +1362,11 @@
     "invalid-url": "URL ei ole kelvollinen",
     "no-whitespace": "Tekstissä ei saa olla välilyöntejä",
     "min-length": "Vähimmäispituus on {min} merkkiä",
-    "max-length": "Saa olla enintään {max} merkki|Saa olla enintään {max} merkkiä"
+    "max-length": "Saa olla enintään {max} merkki|Saa olla enintään {max} merkkiä",
+    "invalid-number": "Must Be A Valid Number",
+    "whole-number": "Must Be A Whole Number",
+    "min-value": "Must Be At Least {min}",
+    "max-value": "Must Be At Most {max}"
   },
   "announcements": {
     "announcements": "Announcements",

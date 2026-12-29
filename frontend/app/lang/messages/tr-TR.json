@@ -1362,7 +1362,11 @@
     "invalid-url": "Geçerli Bir URL Olmalıdır",
     "no-whitespace": "Boşluklara İzin Verilmiyor",
     "min-length": "En Az {min} Karakter Olmalıdır",
-    "max-length": "En Fazla {max} Karakter Olmalıdır|En Fazla {max} Karakter Olmalıdır"
+    "max-length": "En Fazla {max} Karakter Olmalıdır|En Fazla {max} Karakter Olmalıdır",
+    "invalid-number": "Must Be A Valid Number",
+    "whole-number": "Must Be A Whole Number",
+    "min-value": "Must Be At Least {min}",
+    "max-value": "Must Be At Most {max}"
   },
   "announcements": {
     "announcements": "Duyurular",
