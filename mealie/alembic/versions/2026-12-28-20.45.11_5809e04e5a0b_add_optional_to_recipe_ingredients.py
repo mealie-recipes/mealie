@@ -1,8 +1,8 @@
 """add optional to recipe ingredients
 
 Revision ID: 5809e04e5a0b
-Revises: a136609cde0f
-Create Date: 2026-12-09 16:22:35.846426
+Revises: c4d7a1e95b26
+Create Date: 2026-12-28 20:45:11
 
 """
 
@@ -11,7 +11,7 @@ from alembic import op
 
 # revision identifiers, used by Alembic.
 revision = "5809e04e5a0b"
-down_revision: str | None = "a136609cde0f"
+down_revision: str | None = "c4d7a1e95b26"
 branch_labels: str | tuple[str, ...] | None = None
 depends_on: str | tuple[str, ...] | None = None
 

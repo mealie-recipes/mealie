@@ -212,6 +212,7 @@ class PrivateUser(UserOut):
     locked_at: datetime | None = None
     tokens_valid_after: datetime | None = None
     external_avatar_hash: str | None = None
+    oidc_subject: str | None = None
     model_config = ConfigDict(from_attributes=True)
 
     @field_validator("login_attemps", mode="before")

@@ -1,5 +1,5 @@
 <template>
-  <div>
+  <div ref="editorRoot">
     <v-text-field
       v-if="titleVisible"
       v-model="model.title"
@@ -33,15 +33,15 @@
         />
       </template>
       <template #form>
-        <div class="flex-grow-1">
-          <div class="d-flex ga-2 py-2" :class="$vuetify.display.mdAndDown ? 'flex-column' : 'align-start'">
+        <div class="flex-1-1-0">
+          <div class="d-flex flex-wrap ga-2 py-2" :class="$vuetify.display.mdAndDown ? 'flex-column' : 'align-start'">
             <BaseNumberInput
               v-model="model.quantity"
               variant="filled"
               :min="0"
               hide-details="auto"
               density="compact"
-              :style="$vuetify.display.mdAndDown ? '' : 'flex: 3 0 50px;'"
+              :style="$vuetify.display.mdAndDown ? '' : 'flex: 3 0 140px;'"
               :placeholder="$t('recipe.quantity')"
               :autofocus="autofocusQuantity"
               @update:focused="onQuantityFocused"
@@ -53,7 +53,7 @@
               auto-select-first
               hide-details
               density="compact"
-              :style="$vuetify.display.mdAndDown ? '' : 'flex: 4 0 50px;'"
+              :style="$vuetify.display.mdAndDown ? '' : 'flex: 4 0 200px;'"
               variant="filled"
               return-object
               :items="filteredUnits"
@@ -62,6 +62,7 @@
               :placeholder="$t('recipe.choose-unit')"
               clearable
               :menu-props="{ attach: props.menuAttachTarget, maxHeight: '250px' }"
+              enterkeyhint="next"
               @keyup.enter="handleUnitEnter"
             >
               <template v-if="unitError" #prepend-inner>
@@ -105,7 +106,7 @@
               auto-select-first
               hide-details
               density="compact"
-              :style="$vuetify.display.mdAndDown ? '' : 'flex: 7 0 50px;'"
+              :style="$vuetify.display.mdAndDown ? '' : 'flex: 7 0 200px;'"
               variant="filled"
               return-object
               :items="filteredFoods"
@@ -114,6 +115,7 @@
               :placeholder="$t('recipe.choose-food')"
               clearable
               :menu-props="{ attach: props.menuAttachTarget, maxHeight: '250px' }"
+              enterkeyhint="next"
               @keyup.enter="handleFoodEnter"
             >
               <template v-if="foodError" #prepend-inner>
@@ -156,7 +158,7 @@
               auto-select-first
               hide-details
               density="compact"
-              :style="$vuetify.display.mdAndDown ? '' : 'flex: 7 0 50px;'"
+              :style="$vuetify.display.mdAndDown ? '' : 'flex: 7 0 200px;'"
               variant="filled"
               return-object
               :items="search.data.value || []"
@@ -171,7 +173,7 @@
               v-model="model.note"
               hide-details
               density="compact"
-              :style="$vuetify.display.mdAndDown ? '' : 'flex: 7 0 50px;'"
+              :style="$vuetify.display.mdAndDown ? '' : 'flex: 7 0 200px;'"
               variant="filled"
               :placeholder="$t('recipe.notes')"
               class=""
@@ -215,7 +217,6 @@
 </template>
 
 <script setup lang="ts">
-import { useNuxtApp } from "#app";
 import { computed, nextTick, reactive, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { usePublicExploreApi, useUserApi } from "~/composables/api";
@@ -462,24 +463,42 @@ function toggleIsRecipe() {
   state.isRecipe = !state.isRecipe;
 }
 
-function handleUnitEnter() {
-  if (
-    model.value.unit === undefined
-    || model.value.unit === null
-    || !model.value.unit.name.includes(unitSearch.value)
-  ) {
+const editorRoot = ref<HTMLElement>();
+
+function handleUnitEnter(event: KeyboardEvent) {
+  const unit = model.value.unit;
+  const matchesSelection = !!unit && unit.name.includes(unitSearch.value);
+  if (!matchesSelection && unitSearch.value) {
     createAssignUnit();
+    return;
   }
+  focusNextField(event);
 }
 
-function handleFoodEnter() {
-  if (
-    model.value.food === undefined
-    || model.value.food === null
-    || !model.value.food.name.includes(foodSearch.value)
-  ) {
+function handleFoodEnter(event: KeyboardEvent) {
+  const food = model.value.food;
+  const matchesSelection = !!food && food.name.includes(foodSearch.value);
+  if (!matchesSelection && foodSearch.value) {
     createAssignFood();
+    return;
   }
+  focusNextField(event);
+}
+
+function hasCoarsePointer(): boolean {
+  return window.matchMedia?.("(pointer: coarse)")?.matches === true;
+}
+
+function focusNextField(event: KeyboardEvent) {
+  if (!hasCoarsePointer() || !editorRoot.value || !(event.target instanceof HTMLElement)) {
+    return;
+  }
+
+  const fields = Array.from(editorRoot.value.querySelectorAll<HTMLElement>(
+    "input:not([type='hidden']):not([disabled]), textarea:not([disabled])",
+  ));
+  const index = fields.indexOf(event.target);
+  fields[index + 1]?.focus();
 }
 
 // only the autofocus should select the quantity; later focuses (clicks, tabbing) keep normal caret behaviour
