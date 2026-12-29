@@ -1362,7 +1362,11 @@
     "invalid-url": "Должен быть действительным ЮРЛ",
     "no-whitespace": "Без пробелов",
     "min-length": "Должно быть минимум {min} символов",
-    "max-length": "Должно быть как минимум {max} знак|Должно быть больше {max} знаков"
+    "max-length": "Должно быть как минимум {max} знак|Должно быть больше {max} знаков",
+    "invalid-number": "Must Be A Valid Number",
+    "whole-number": "Must Be A Whole Number",
+    "min-value": "Must Be At Least {min}",
+    "max-value": "Must Be At Most {max}"
   },
   "announcements": {
     "announcements": "Объявления",

@@ -56,6 +56,9 @@ class User(SqlAlchemyBase, BaseMixins):
     username: FilterableColumn[str | None] = mapped_column(String, index=True, unique=True)
     email: Mapped[str | None] = mapped_column(String, unique=True, index=True)
     password: Mapped[str | None] = mapped_column(String)
+    oidc_subject: Mapped[str | None] = mapped_column(String, unique=True, index=True, default=None)
+    """The `sub` claim of the OIDC identity linked to this user. Unlike an email or a username,
+    it never changes for a given identity."""
     auth_method: Mapped[Enum[AuthMethod]] = mapped_column(Enum(AuthMethod), default=AuthMethod.MEALIE)
     admin: Mapped[bool | None] = mapped_column(Boolean, default=False)
     advanced: Mapped[bool | None] = mapped_column(Boolean, default=False)
@@ -66,6 +69,9 @@ class User(SqlAlchemyBase, BaseMixins):
         GUID, ForeignKey("households.id"), nullable=True, index=True
     )
     household: Mapped[Household] = orm.relationship("Household", back_populates="users")
+
+    locale: Mapped[str | None] = mapped_column(String, default=None)
+    """The language the user picked, so it follows them to other browsers. `None` keeps the browser's own choice."""
 
     cache_key: Mapped[str | None] = mapped_column(String, default="1234")
     # Digest of the OIDC picture claim the stored avatar was built from, so repeat logins

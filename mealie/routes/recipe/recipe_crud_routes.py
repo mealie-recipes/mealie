@@ -322,6 +322,12 @@ class RecipeController(BaseRecipeController):
 
         queue: asyncio.Queue[ServerSentEvent | None] = asyncio.Queue()
 
+        # The request's background tasks run only when the response completes.
+        # A client disconnect cancels the response, but not the creation task,
+        # so the creation task sends its own events.
+        events = BackgroundTasks()
+        self.event_bus.bg = events
+
         async def on_progress(message: str) -> None:
             await queue.put(
                 ServerSentEvent(
@@ -349,6 +355,11 @@ class RecipeController(BaseRecipeController):
                 )
             finally:
                 await queue.put(None)
+
+            try:
+                await events()
+            except Exception:
+                self.logger.exception("Error in sending recipe creation events")
 
         asyncio.create_task(run())
         while (event := await queue.get()) is not None:
@@ -385,6 +396,8 @@ class RecipeController(BaseRecipeController):
         lose the structure a Mealie export carries (ingredient foods and units, step links,
         organizers), so a recognised export never reaches it.
         """
+        req.data = req.data.strip()
+
         if (export := parse_mealie_export(req.data)) is not None:
             return self._create_recipe_from_mealie_export(req, export)
 

@@ -1362,7 +1362,11 @@
     "invalid-url": "יש להזין URL תקין",
     "no-whitespace": "אין להשתמש ברווחים",
     "min-length": "יש להזין לפחות {min} תווים",
-    "max-length": "עד {max} תו | עד {max} תווים"
+    "max-length": "עד {max} תו | עד {max} תווים",
+    "invalid-number": "Must Be A Valid Number",
+    "whole-number": "Must Be A Whole Number",
+    "min-value": "Must Be At Least {min}",
+    "max-value": "Must Be At Most {max}"
   },
   "announcements": {
     "announcements": "הכרזות",

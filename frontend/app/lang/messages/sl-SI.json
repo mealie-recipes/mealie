@@ -1362,7 +1362,11 @@
     "invalid-url": "URL mora biti veljaven",
     "no-whitespace": "Presledki niso dovoljeni",
     "min-length": "Mora vsebovati vsaj {min} znakov",
-    "max-length": "Največ {max} znakov|Vsebuje lahko največ {max} znakov"
+    "max-length": "Največ {max} znakov|Vsebuje lahko največ {max} znakov",
+    "invalid-number": "Must Be A Valid Number",
+    "whole-number": "Must Be A Whole Number",
+    "min-value": "Must Be At Least {min}",
+    "max-value": "Must Be At Most {max}"
   },
   "announcements": {
     "announcements": "Obvestila",
