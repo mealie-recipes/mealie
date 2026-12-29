@@ -184,7 +184,8 @@ async function createCookbook() {
     String((myCookbooks.value?.length ?? 0) + 1),
   ]) as string;
 
-  const data = { name } as CookBookCreate;
+  const lastPosition = Math.max(-1, ...myCookbooks.value.map(cookbook => cookbook.position));
+  const data = { name, position: lastPosition + 1 } as CookBookCreate;
   await actions.createOne(data).then((cookbook) => {
     if (!cookbook) {
       return;

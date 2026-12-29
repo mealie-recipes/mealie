@@ -1,14 +1,14 @@
-import { mount } from "@vue/test-utils";
+import { flushPromises, mount } from "@vue/test-utils";
 import { nextTick, ref } from "vue";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import CookbooksPage from "./index.vue";
 import type { CookBookOut } from "~/lib/api/types/cookbook";
 
-const mocks = vi.hoisted(() => ({ updateAll: vi.fn() }));
+const mocks = vi.hoisted(() => ({ createOne: vi.fn(), updateAll: vi.fn() }));
 const store = ref<CookBookOut[]>([]);
 
 vi.mock("~/composables/store/use-cookbook-store", () => ({
-  useCookbookStore: () => ({ store, actions: {}, updateAll: mocks.updateAll }),
+  useCookbookStore: () => ({ store, actions: { createOne: mocks.createOne }, updateAll: mocks.updateAll }),
 }));
 vi.mock("@/composables/use-households", () => ({
   useHouseholdSelf: () => ({ household: ref(null) }),
@@ -18,6 +18,7 @@ vi.mock("~/composables/use-users/preferences", () => ({
 }));
 vi.mock("~/components/Domain/Cookbook/CookbookEditor.vue", () => ({ default: { render: () => null } }));
 
+const createButtonStub = { name: "BaseButton", emits: ["click"], template: "<button />" };
 const draggableStub = {
   name: "VueDraggable",
   props: ["modelValue"],
@@ -35,7 +36,7 @@ function mountPage() {
     global: {
       mocks: { $globals: { icons: {} } },
       stubs: {
-        BaseButton: true,
+        BaseButton: createButtonStub,
         BaseDialog: true,
         BasePageTitle: true,
         VBtn: true,
@@ -90,6 +91,21 @@ describe("cookbook editor page", () => {
 
     const saved = mocks.updateAll.mock.calls[0]![0] as CookBookOut[];
     expect(saved.map(({ name }) => name)).toEqual(["Breakfast", "Appetizers", "Desserts"]);
+    wrapper.unmount();
+  });
+
+  test.each([
+    { positions: [10, 2, 0], expected: 11 },
+    { positions: [1, 1], expected: 2 },
+    { positions: [], expected: 0 },
+  ])("adds a new cookbook after positions $positions", async ({ positions, expected }) => {
+    store.value = positions.map((position, index) => cookbook(`Cookbook ${index}`, position));
+    mocks.createOne.mockResolvedValue(null);
+    const wrapper = mountPage();
+    wrapper.getComponent(createButtonStub).vm.$emit("click");
+    await flushPromises();
+
+    expect(mocks.createOne).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ position: expected }));
     wrapper.unmount();
   });
 });
