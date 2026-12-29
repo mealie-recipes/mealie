@@ -887,6 +887,58 @@ def test_shopping_list_remove_recipe_merged_across_units(
     assert remove_recipe(kept) == []
 
 
+@pytest.mark.parametrize("ingredient_order", [(0, 1), (1, 0)])
+def test_shopping_list_add_recipe_merges_duplicate_food_across_units(
+    api_client: TestClient,
+    unique_user: TestUser,
+    shopping_list: ShoppingListOut,
+    ingredient_order: tuple[int, int],
+):
+    database = unique_user.repos
+    food = database.ingredient_foods.create(IngredientFoodSave(name=random_string(10), group_id=unique_user.group_id))
+    units = [
+        database.ingredient_units.create(
+            IngredientUnitSave(
+                name=random_string(10),
+                group_id=unique_user.group_id,
+                standard_quantity=standard_quantity,
+                standard_unit="cup",
+            )
+        )
+        for standard_quantity in (1, 2)
+    ]
+    ingredients = [RecipeIngredient(food=food, unit=unit, quantity=1) for unit in units]
+    recipe: RecipeOut = database.recipes.create(
+        RecipeDraft(
+            name=random_string(10),
+            user_id=unique_user.user_id,
+            group_id=unique_user.group_id,
+            recipe_ingredient=[ingredients[i] for i in ingredient_order],
+        )
+    )
+
+    response = api_client.post(
+        api_routes.households_shopping_lists_item_id_recipe(shopping_list.id),
+        json=utils.jsonify([ShoppingListAddRecipeParamsBulk(recipe_id=recipe.id).model_dump()]),
+        headers=unique_user.token,
+    )
+    utils.assert_deserialize(response, 200)
+
+    response = api_client.get(
+        api_routes.households_shopping_lists_item_id(shopping_list.id),
+        headers=unique_user.token,
+    )
+    items = utils.assert_deserialize(response, 200)["listItems"]
+    assert len(items) == 1
+
+    # 1 cup and 1 pint (2 cups) add up to 3 cups in both orders
+    cups_per_unit = {str(unit.id): unit.standard_quantity for unit in units}
+    assert items[0]["quantity"] * cups_per_unit[items[0]["unitId"]] == pytest.approx(3)
+    refs = items[0]["recipeReferences"]
+    assert len(refs) == 1
+    assert refs[0]["recipeQuantity"] * cups_per_unit[items[0]["unitId"]] == pytest.approx(3)
+
+
 def test_shopping_lists_add_recipe_with_merge(
     api_client: TestClient,
     unique_user: TestUser,

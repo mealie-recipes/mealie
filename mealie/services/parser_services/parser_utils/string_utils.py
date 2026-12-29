@@ -4,6 +4,7 @@ from fractions import Fraction
 compiled_match = re.compile(r"(.){1,6}\s\((.[^\(\)])+\)\s")
 compiled_search = re.compile(r"\((.[^\(])+\)")
 compiled_footnote = re.compile(r"\s*\*+\s*$")
+compiled_decimal_comma = re.compile(r"(?<![\w.,])(\d+),(\d{1,2})(?![\d,])")
 
 
 def move_parens_to_end(ing_str) -> str:
@@ -27,6 +28,15 @@ def remove_footnote_markers(ing_str: str) -> str:
     food's name. Asterisks anywhere else in the string are left alone.
     """
     return compiled_footnote.sub("", ing_str)
+
+
+def normalize_decimal_comma(ing_str: str) -> str:
+    """
+    Replaces a decimal comma with a decimal point, for example "1,5 kg" becomes "1.5 kg".
+    Only a comma with one or two digits after it counts. A comma with three digits after it
+    can be a thousands separator ("1,000"), so it is left alone.
+    """
+    return compiled_decimal_comma.sub(r"\1.\2", ing_str)
 
 
 def check_char(char, *eql) -> bool:

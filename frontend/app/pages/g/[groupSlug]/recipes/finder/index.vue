@@ -85,22 +85,22 @@
                   <v-card>
                     <v-card-text>
                       <div>
-                        <v-number-input
-                          v-model="maxMissingFoods"
-                          :precision="null"
+                        <BaseNumberInput
+                          :model-value="maxMissingFoods"
+                          integer
                           :min="0"
-                          inset
-                          hide-details
+                          hide-details="auto"
                           :label="$t('recipe-finder.max-missing-ingredients')"
+                          @update:model-value="maxMissingFoods = $event ?? 0"
                         />
-                        <v-number-input
-                          v-model="maxMissingTools"
-                          :precision="null"
+                        <BaseNumberInput
+                          :model-value="maxMissingTools"
+                          integer
                           :min="0"
-                          inset
-                          hide-details
+                          hide-details="auto"
                           :label="$t('recipe-finder.max-missing-tools')"
                           class="mt-4"
+                          @update:model-value="maxMissingTools = $event ?? 0"
                         />
                       </div>
                       <div class="mt-1">
