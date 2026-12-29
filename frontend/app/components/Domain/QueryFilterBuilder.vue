@@ -1,162 +1,164 @@
 <template>
   <v-card class="ma-0" flat fluid>
     <v-card-text class="ma-0 pa-0">
-      <VueDraggable
-        v-model="fields"
-        handle=".handle"
-        :delay="250"
-        :delay-on-touch-only="true"
-        v-bind="{
-          animation: 200,
-          group: 'recipe-instructions',
-          ghostClass: 'ghost',
-        }"
-        @start="drag = true"
-        @end="onDragEnd"
-      >
-        <v-row
-          v-for="(field, index) in fields"
-          :key="field.id"
-          class="d-flex flex-row flex-wrap mx-auto pb-2"
-          :class="$vuetify.display.xs ? (Math.floor(index / 1) % 2 === 0 ? 'bg-dark' : 'bg-light') : ''"
-          style="max-width: 100%;"
+      <v-form v-model="inputsValid" @submit.prevent>
+        <VueDraggable
+          v-model="fields"
+          handle=".handle"
+          :delay="250"
+          :delay-on-touch-only="true"
+          v-bind="{
+            animation: 200,
+            group: 'recipe-instructions',
+            ghostClass: 'ghost',
+          }"
+          @start="drag = true"
+          @end="onDragEnd"
         >
-          <!-- drag handle -->
-          <v-col
-            :cols="config.items.icon.cols(index)"
-            :sm="config.items.icon.sm(index)"
-            :class="$vuetify.display.smAndDown ? 'd-flex pa-0' : 'd-flex'"
+          <v-row
+            v-for="(field, index) in fields"
+            :key="field.id"
+            class="d-flex flex-row flex-wrap mx-auto pb-2"
+            :class="$vuetify.display.xs ? (Math.floor(index / 1) % 2 === 0 ? 'bg-dark' : 'bg-light') : ''"
+            style="max-width: 100%;"
           >
-            <v-icon class="handle my-auto" :size="28" style="cursor: move;">
-              {{ $globals.icons.arrowUpDown }}
-            </v-icon>
-          </v-col>
+            <!-- drag handle -->
+            <v-col
+              :cols="config.items.icon.cols(index)"
+              :sm="config.items.icon.sm(index)"
+              :class="$vuetify.display.smAndDown ? 'd-flex pa-0' : 'd-flex'"
+            >
+              <v-icon class="handle my-auto" :size="28" style="cursor: move;">
+                {{ $globals.icons.arrowUpDown }}
+              </v-icon>
+            </v-col>
 
-          <!-- and / or  -->
-          <v-col
-            v-if="index != 0 || $vuetify.display.smAndUp"
-            :cols="config.items.logicalOperator.cols(index)"
-            :sm="config.items.logicalOperator.sm(index)"
-            :class="config.col.class"
-          >
-            <v-select
-              v-if="index"
-              :model-value="field.logicalOperator?.value"
-              :items="[logOps.AND, logOps.OR]"
-              item-title="label"
-              item-value="value"
-              variant="underlined"
-              class="text-center"
-              @update:model-value="setLogicalOperatorValue(field, index, $event as unknown as LogicalOperator)"
-            />
-          </v-col>
+            <!-- and / or  -->
+            <v-col
+              v-if="index != 0 || $vuetify.display.smAndUp"
+              :cols="config.items.logicalOperator.cols(index)"
+              :sm="config.items.logicalOperator.sm(index)"
+              :class="config.col.class"
+            >
+              <v-select
+                v-if="index"
+                :model-value="field.logicalOperator?.value"
+                :items="[logOps.AND, logOps.OR]"
+                item-title="label"
+                item-value="value"
+                variant="underlined"
+                class="text-center"
+                @update:model-value="setLogicalOperatorValue(field, index, $event as unknown as LogicalOperator)"
+              />
+            </v-col>
 
-          <!-- left parenthesis -->
-          <v-col
-            v-if="showAdvanced"
-            :cols="config.items.leftParens.cols(index)"
-            :sm="config.items.leftParens.sm(index)"
-            :class="config.col.class"
-          >
-            <v-select
-              :model-value="field.leftParenthesis"
-              :items="['', '(', '((', '(((']"
-              variant="underlined"
-              class="text-center"
-              @update:model-value="setLeftParenthesisValue(field, index, $event)"
-            />
-          </v-col>
+            <!-- left parenthesis -->
+            <v-col
+              v-if="showAdvanced"
+              :cols="config.items.leftParens.cols(index)"
+              :sm="config.items.leftParens.sm(index)"
+              :class="config.col.class"
+            >
+              <v-select
+                :model-value="field.leftParenthesis"
+                :items="['', '(', '((', '(((']"
+                variant="underlined"
+                class="text-center"
+                @update:model-value="setLeftParenthesisValue(field, index, $event)"
+              />
+            </v-col>
 
-          <!-- field name -->
-          <v-col
-            :cols="config.items.fieldName.cols(index)"
-            :sm="config.items.fieldName.sm(index)"
-            :class="config.col.class"
-          >
-            <v-select
-              :model-value="field.label"
-              :items="fieldDefs"
-              variant="underlined"
-              item-title="label"
-              item-value="label"
-              class="text-center"
-              @update:model-value="setField(index, $event)"
-            />
-          </v-col>
+            <!-- field name -->
+            <v-col
+              :cols="config.items.fieldName.cols(index)"
+              :sm="config.items.fieldName.sm(index)"
+              :class="config.col.class"
+            >
+              <v-select
+                :model-value="field.label"
+                :items="fieldDefs"
+                variant="underlined"
+                item-title="label"
+                item-value="label"
+                class="text-center"
+                @update:model-value="setField(index, $event)"
+              />
+            </v-col>
 
-          <!-- relational operator -->
-          <v-col
-            :cols="config.items.relationalOperator.cols(index)"
-            :sm="config.items.relationalOperator.sm(index)"
-            :class="config.col.class"
-          >
-            <v-select
-              v-if="field.type !== 'boolean'"
-              :model-value="field.relationalOperatorValue?.value"
-              :items="field.relationalOperatorChoices"
-              item-title="label"
-              item-value="value"
-              variant="underlined"
-              class="text-center"
-              @update:model-value="updateRelationalOperator(field, $event as unknown as RelationalKeyword | RelationalOperator)"
-            />
-          </v-col>
+            <!-- relational operator -->
+            <v-col
+              :cols="config.items.relationalOperator.cols(index)"
+              :sm="config.items.relationalOperator.sm(index)"
+              :class="config.col.class"
+            >
+              <v-select
+                v-if="field.type !== 'boolean'"
+                :model-value="field.relationalOperatorValue?.value"
+                :items="field.relationalOperatorChoices"
+                item-title="label"
+                item-value="value"
+                variant="underlined"
+                class="text-center"
+                @update:model-value="updateRelationalOperator(field, $event as unknown as RelationalKeyword | RelationalOperator)"
+              />
+            </v-col>
 
-          <!-- field value -->
-          <v-col
-            v-if="!isNullOperator(field.relationalOperatorValue)"
-            :cols="config.items.fieldValue.cols(index)"
-            :sm="config.items.fieldValue.sm(index)"
-            :class="config.col.class"
-          >
-            <QueryFilterFieldValueInput
-              :field="field"
-              @update:value="setFieldValue(index, $event)"
-              @update:values="setFieldValues(index, $event)"
-              @update:organizers="setFieldOrganizers(index, $event)"
-            />
-          </v-col>
+            <!-- field value -->
+            <v-col
+              v-if="!isNullOperator(field.relationalOperatorValue)"
+              :cols="config.items.fieldValue.cols(index)"
+              :sm="config.items.fieldValue.sm(index)"
+              :class="config.col.class"
+            >
+              <QueryFilterFieldValueInput
+                :field="field"
+                @update:value="setFieldValue(index, $event)"
+                @update:values="setFieldValues(index, $event)"
+                @update:organizers="setFieldOrganizers(index, $event)"
+              />
+            </v-col>
 
-          <!-- right parenthesis -->
-          <v-col
-            v-if="showAdvanced"
-            :cols="config.items.rightParens.cols(index)"
-            :sm="config.items.rightParens.sm(index)"
-            :class="config.col.class"
-          >
-            <v-select
-              :model-value="field.rightParenthesis"
-              :items="['', ')', '))', ')))']"
-              variant="underlined"
-              class="text-center"
-              @update:model-value="setRightParenthesisValue(field, index, $event)"
-            />
-          </v-col>
+            <!-- right parenthesis -->
+            <v-col
+              v-if="showAdvanced"
+              :cols="config.items.rightParens.cols(index)"
+              :sm="config.items.rightParens.sm(index)"
+              :class="config.col.class"
+            >
+              <v-select
+                :model-value="field.rightParenthesis"
+                :items="['', ')', '))', ')))']"
+                variant="underlined"
+                class="text-center"
+                @update:model-value="setRightParenthesisValue(field, index, $event)"
+              />
+            </v-col>
 
-          <!-- field actions -->
-          <!-- kept on sm rows without a delete button so the columns line up -->
-          <v-col
-            v-if="!$vuetify.display.xs || index === fields.length - 1"
-            :cols="config.items.fieldActions.cols(index)"
-            :sm="config.items.fieldActions.sm(index)"
-            :class="config.col.class"
-          >
-            <BaseButtonGroup
-              v-if="!$vuetify.display.smAndDown || index === fields.length - 1"
-              :buttons="[
-                {
-                  icon: $globals.icons.delete,
-                  text: $t('general.delete'),
-                  event: 'delete',
-                  disabled: fields.length === 1,
-                },
-              ]"
-              class="my-auto"
-              @delete="removeField(index)"
-            />
-          </v-col>
-        </v-row>
-      </VueDraggable>
+            <!-- field actions -->
+            <!-- kept on sm rows without a delete button so the columns line up -->
+            <v-col
+              v-if="!$vuetify.display.xs || index === fields.length - 1"
+              :cols="config.items.fieldActions.cols(index)"
+              :sm="config.items.fieldActions.sm(index)"
+              :class="config.col.class"
+            >
+              <BaseButtonGroup
+                v-if="!$vuetify.display.smAndDown || index === fields.length - 1"
+                :buttons="[
+                  {
+                    icon: $globals.icons.delete,
+                    text: $t('general.delete'),
+                    event: 'delete',
+                    disabled: fields.length === 1,
+                  },
+                ]"
+                class="my-auto"
+                @delete="removeField(index)"
+              />
+            </v-col>
+          </v-row>
+        </VueDraggable>
+      </v-form>
     </v-card-text>
     <v-card-actions>
       <v-row fluid class="d-flex justify-end ma-2">
@@ -304,8 +306,11 @@ function removeField(index: number) {
   fields.value.splice(index, 1);
 }
 
-const fieldsUpdater = useDebounceFn(() => {
-  const qf = buildQueryFilterString(fields.value, state.showAdvanced);
+// null until the inputs have been validated
+const inputsValid = ref<boolean | null>(null);
+
+function emitQueryFilter() {
+  const qf = inputsValid.value === false ? "" : buildQueryFilterString(fields.value, state.showAdvanced);
   if (qf) {
     console.debug(`Set query filter: ${qf}`);
   }
@@ -313,9 +318,10 @@ const fieldsUpdater = useDebounceFn(() => {
 
   emit("input", qf || undefined);
   emit("inputJSON", qf ? fieldsToJSON(fields.value) : undefined);
-}, 500);
+}
 
-watch(fields, fieldsUpdater, { deep: true });
+watch(fields, useDebounceFn(emitQueryFilter, 500), { deep: true });
+watch(() => inputsValid.value === false, emitQueryFilter);
 
 function initFieldsError(error = "") {
   if (error) {

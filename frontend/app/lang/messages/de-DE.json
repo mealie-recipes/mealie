@@ -263,8 +263,8 @@
       "no-default-provider-warning": "Du hast keinen Standard-Anbieter ausgewählt, daher sind die KI-Funktionen deaktiviert",
       "test-connection": "Verbindung testen",
       "test-connection-succeeded": "Verbindung erfolgreich",
-      "test-connection-failed": "Verbindung fehlerhaft",
-      "supports-images": "Grafiken werden unterstützt",
+      "test-connection-failed": "Verbindung fehlgeschlagen",
+      "supports-images": "Unterstützt Bilder",
       "text-only-provider": "Nur-Text. Kann nicht zur Verarbeitung von Bildern genutzt werden"
     },
     "ai-prompts": {
@@ -290,12 +290,12 @@
       "prompt-saved": "Prompt gespeichert",
       "prompt-save-failed": "Prompt konnte nicht gespeichert werden",
       "prompt-titles": {
-        "recipes-build-recipe": "Rezept bauen",
+        "recipes-build-recipe": "Rezept erstellen",
         "recipes-enrich-instructions": "Schrittdetails hinzufügen",
         "recipes-parse-recipe-ingredients": "Zutaten analysieren",
         "recipes-parse-recipe-video": "Rezept aus Video",
         "recipes-resolve-organizers": "Organizer zuweisen",
-        "recipes-translate-recipe": "Rezepte übersetzen",
+        "recipes-translate-recipe": "Rezept übersetzen",
         "system-compile-source": "Quell-Material lesen",
         "system-transcribe-audio": "Audio transkribieren"
       },
@@ -400,7 +400,7 @@
     "calendar-feed-reset-hint": "Das Zurücksetzen oder Deaktivieren des Links beendet bestehende Abos.",
     "calendar-feed-include-notes": "Notizen einschließen",
     "calendar-feed-times-hint": "Mahlzeiten ohne Zeitangabe werden ganztägig angezeigt.",
-    "calendar-feed-duration": "Länge (Minuten)",
+    "calendar-feed-duration": "Dauer (Minuten)",
     "calendar-feed-event-details": "Ereignisdetails",
     "calendar-feed-event-details-description": "Passe an, wie Mahlzeiten in deinem Kalender angezeigt werden. Mit Platzhaltern kannst du die Details jeder Mahlzeit einfügen (die vollständige Liste findest du in der Dokumentation).",
     "calendar-feed-event-details-change-warning": "Eine Änderung aktualisiert den Kalender-Link. Wenn du den Kalender schon abonniert hast, musst du ihn durch den neuen Link ersetzen.",
@@ -477,11 +477,11 @@
     "url-form-hint": "Kopiere einen Link von deiner Lieblingsrezept-Website und füge ihn ein",
     "copy-and-paste-the-source-url-of-your-data-optional": "Kopiere und füge die Quell-URL deiner Daten ein (optional)",
     "trim-whitespace-description": "Leerzeichen am Anfang und Ende sowie leere Zeilen entfernen",
-    "trim-prefix-description": "Erste Zeichen aus jeder Zeile entfernen",
+    "trim-prefix-description": "Erstes Zeichen jeder Zeile entfernen",
     "split-by-numbered-line-description": "Versucht, Absätze anhand von Mustern wie „1)“ oder „1.“ aufzuteilen",
     "import-by-url": "Ein Rezept von einer Webseite importieren",
     "create-manually": "Ein Rezept manuell erstellen",
-    "add-food": "Lebensmittel",
+    "add-food": "Lebensmittel hinzufügen",
     "add-recipe": "Rezept hinzufügen"
   },
   "page": {
@@ -494,7 +494,7 @@
     "download-pdf": "PDF herunterladen",
     "preparing-pdf": "PDF wird erstellt...",
     "step-duration-minutes": "Dauer (Minuten)",
-    "step-duration-saved": "Gespeicherte Dauer: {duration}. Das Bearbeiten dieses Feldes ersetzt es durch ganze Minuten.",
+    "step-duration-saved": "Gespeicherte Dauer: {duration}. Beim Bearbeiten dieses Feldes wird sie durch ganze Minuten ersetzt.",
     "step-duration-placeholder": "Minuten",
     "step-duration-value-seconds": "{seconds} s",
     "step-duration-value-hours": "{hours} h",
@@ -514,7 +514,7 @@
     "description": "Beschreibung",
     "disable-comments": "Kommentare deaktivieren",
     "duplicate": "Rezept duplizieren",
-    "edit-scale": "Maßstab ändern",
+    "edit-scale": "Skalierung ändern",
     "fat-content": "Fett",
     "fiber-content": "Ballaststoffe",
     "grams": "g",
@@ -596,8 +596,8 @@
     "merge-above": "Mit Eintrag darüber zusammenführen",
     "move-to-bottom": "Ganz nach unten",
     "move-to-top": "Ganz nach oben",
-    "decrease-scale-label": "Maßstab um 1 verringern",
-    "increase-scale-label": "Maßstab um 1 erhöhen",
+    "decrease-scale-label": "Skalierung um 1 verringern",
+    "increase-scale-label": "Skalierung um 1 erhöhen",
     "locked": "Gesperrt",
     "edit-timeline-event": "Zeitstrahl-Ereignis bearbeiten",
     "timeline": "Zeitstrahl",
@@ -607,7 +607,7 @@
     "made-this": "Ich hab's gemacht",
     "how-did-it-turn-out": "Wie ist es geworden?",
     "user-made-this": "{user} hat's gemacht",
-    "made-for-recipe": "Erstellt für {recipe}",
+    "made-for-recipe": "Gemacht für {recipe}",
     "added-to-timeline": "Zum Zeitstrahl hinzugefügt",
     "failed-to-add-to-timeline": "Fehler beim Hinzufügen zum Zeitstrahl",
     "failed-to-update-recipe": "Fehler beim Aktualisieren des Rezepts",
@@ -629,7 +629,7 @@
     "import-with-url": "Aus URL importieren",
     "import-with-ai": "Mit KI importieren",
     "import-with-ai-description": "Erstelle mit KI ein Rezept aus fast allem. Gib einen Link an, lade Fotos eines Rezepts oder ein Dokument hoch, füge ein Rezept als Text, HTML oder JSON ein oder kombiniere diese Möglichkeiten. Alles, was du angibst, wird zusammen als ein einziges Rezept gelesen.",
-    "import-with-ai-subtitle": "Aus Texten, Fotos oder URL importieren",
+    "import-with-ai-subtitle": "Aus Text, Fotos oder einer URL importieren",
     "import-with-ai-video-description": "Du kannst Rezepte auch aus Videos importieren, zum Beispiel von Instagram oder YouTube. Füge einfach die Video-URL ein, und Mealie transkribiert den Inhalt zusammen mit allen weiteren Informationen, die du angibst.",
     "import-with-ai-without-ai-question": "Möchtest du ein Rezept ohne KI erstellen?",
     "import-with-ai-use-url-import": "Benutze den URL-Import",
@@ -763,8 +763,8 @@
     "max-missing-tools": "Maximal fehlende Utensilien",
     "selected-tools": "Ausgewählte Utensilien",
     "other-filters": "Andere Filter",
-    "ready-to-make": "Bereit zu machen",
-    "almost-ready-to-make": "Fast bereit zu machen"
+    "ready-to-make": "Bereit zur Zubereitung",
+    "almost-ready-to-make": "Fast bereit zur Zubereitung"
   },
   "search": {
     "clear-selection": "Auswahl aufheben",
@@ -1030,7 +1030,7 @@
       "edit-food": "Lebensmittel bearbeiten",
       "food-data": "Lebensmitteldaten",
       "label-overwrite-warning": "Hiermit wird das ausgewählte Label allen ausgewählten Lebensmitteln zugewiesen. Bestehende Labels werden dabei möglicherweise überschrieben.",
-      "on-hand-checkbox-label": "Mit dieser Markierung wird dieses Lebensmittel standardmäßig deaktiviert, wenn ein Rezept einer Einkaufsliste hinzugefügt wird.",
+      "on-hand-checkbox-label": "Mit dieser Markierung ist dieses Lebensmittel standardmäßig abgewählt, wenn ein Rezept einer Einkaufsliste hinzugefügt wird.",
       "delete-unused-confirm": "Dieses ungenutzte Lebensmittel löschen? Diese Aktion kann nicht rückgängig gemacht werden. | {count} ungenutzte Lebensmittel löschen? Diese Aktion kann nicht rückgängig gemacht werden.",
       "no-unused-foods": "Es gibt keine ungenutzten Lebensmittel zum Löschen",
       "substitutions": "Alternativen",
@@ -1172,7 +1172,7 @@
     "provide-registration-token-description": "Bitte gib den Registrierungstoken für die Gruppe ein, der du beitreten möchtest. Du kannst ihn von einem bestehenden Gruppenmitglied erhalten.",
     "group-details": "Gruppendetails",
     "group-details-description": "Bevor du ein Konto erstellst, musst du eine Gruppe erstellen. Deine Gruppe wird nur dich enthalten, aber du kannst andere später einladen. Mitglieder in deiner Gruppe können Essenspläne, Einkaufslisten, Rezepte und vieles mehr teilen!",
-    "use-seed-data": "Musterdaten",
+    "use-seed-data": "Musterdaten verwenden",
     "use-seed-data-description": "Mealie enthält eine Sammlung von Lebensmitteln, Einheiten und Labels, die verwendet werden können, um deine Gruppe mit hilfreichen Daten für die Organisation deiner Rezepte zu füllen. Diese werden in die Sprache übersetzt, die du gerade ausgewählt hast. Du kannst diese Daten jederzeit später hinzufügen oder ändern.",
     "account-details": "Kontoinformationen"
   },
@@ -1362,13 +1362,13 @@
     "invalid-url": "Muss eine gültige URL sein",
     "no-whitespace": "Kein Leerzeichen erlaubt",
     "min-length": "Muss mindestens {min} Zeichen haben",
-    "max-length": "Muss maximal {max} Zeichen haben|Muss maximal {max} Zeichen haben"
+    "max-length": "Darf maximal {max} Zeichen enthalten|Darf maximal {max} Zeichen enthalten"
   },
   "announcements": {
     "announcements": "Ankündigungen",
     "all-announcements": "Alle Ankündigungen",
     "mark-all-as-read": "Alle als gelesen markieren",
-    "show-announcements-from-mealie": "Ankündigung von Mealie anzeigen",
+    "show-announcements-from-mealie": "Ankündigungen von Mealie anzeigen",
     "show-announcements-setting-description": "Lege fest, ob Benutzer Ankündigungen von Mealie sehen dürfen. Wenn aktiviert, können Benutzer die Anzeige in ihren Benutzereinstellungen immer noch deaktivieren"
   }
 }
