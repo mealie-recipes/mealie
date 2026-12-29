@@ -1362,7 +1362,11 @@
     "invalid-url": "Må være en gyldig nettadresse",
     "no-whitespace": "Ingen mellomrom tillatt",
     "min-length": "Må inneholde minst {min} tegn",
-    "max-length": "Må bestå av høyst {max} tegn|Må bestå av høyst {max} tegn"
+    "max-length": "Må bestå av høyst {max} tegn|Må bestå av høyst {max} tegn",
+    "invalid-number": "Must Be A Valid Number",
+    "whole-number": "Must Be A Whole Number",
+    "min-value": "Must Be At Least {min}",
+    "max-value": "Must Be At Most {max}"
   },
   "announcements": {
     "announcements": "Kunngjøringer",

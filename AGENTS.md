@@ -173,10 +173,14 @@ mise run docker:prod                # Build and run production Docker compose
 Read `CONTRIBUTING.md` first. Its "Writing Style" section sets the rules for PR titles, PR bodies, and commit messages written by an LLM.
 
 
-1. **Draft PRs are optional:** Create a draft PR early if you want feedback while working, or open directly as ready when complete
-2. **Verify code generation:** If you modified Pydantic schemas, ensure `mise run dev:generate` was run
-3. **Follow Conventional Commits:** Title your PR according to the conventional commits format (see PR template)
-4. **Add release notes:** Include user-facing changes in the PR description
+1. **Search open PRs first, including drafts:** Do this before you start work. Do not open a PR if one already exists for the same thing. If the existing PR looks stalled, tell the user to ask about it on that PR or on Discord
+2. **Do not open a PR that modifies another open PR:** Suggest changes in a review on the original, or wait until it is merged
+3. **Get a maintainer's go-ahead for new features:** This happens in a feature request discussion or on Discord, before the PR is opened. If the user has not mentioned one, ask them
+4. **Only open a PR for complete work:** A draft is fine while you get CI passing, but not to share an idea or claim work. Drafts should be short-lived: mark the PR as ready for review or close it within a few days
+5. **Fill out the PR template:** Use `.github/pull_request_template.md` as the PR body and complete every required section. PRs that skip it may be closed
+6. **Verify code generation:** If you modified Pydantic schemas, ensure `mise run dev:generate` was run
+7. **Follow Conventional Commits:** Title your PR according to the conventional commits format (see PR template)
+8. **Add release notes:** Include user-facing changes in the PR description
 
 ### What to Review
 
