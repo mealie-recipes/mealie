@@ -41,7 +41,7 @@ class LastMadeType(NaiveDateTime):
 
     cache_ok = True
 
-    class comparator_factory(NaiveDateTime.Comparator):
+    class comparator_factory(sa.types.TypeDecorator.Comparator):
         def operate(self, op, *other, **kwargs):
             if op in (operators.is_, operators.is_not):
                 value, _fallback = self.expr.clauses
