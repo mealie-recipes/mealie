@@ -28,7 +28,7 @@ from mealie.schema.recipe.recipe_ingredient import (
 
 from . import brute
 from ._base import ABCIngredientParser
-from .parser_utils import extract_quantity_from_string
+from .parser_utils import extract_quantity_from_string, normalize_decimal_comma
 
 logger = get_logger(__name__)
 
@@ -307,7 +307,8 @@ class NLPParser(ABCIngredientParser):
                 plural_abbr = ingredient_unit.plural_abbreviation or ingredient_unit.abbreviation
                 database_units[plural_abbr] = ingredient_unit.abbreviation
 
-        parsed_ingredient = parse_ingredient(ingredient_string, custom_units=database_units)
+        parsed_ingredient = parse_ingredient(normalize_decimal_comma(ingredient_string), custom_units=database_units)
+        parsed_ingredient.sentence = ingredient_string
         return self._convert_ingredient(parsed_ingredient)
 
     async def parse(self, ingredients: list[str]) -> list[ParsedIngredient]:

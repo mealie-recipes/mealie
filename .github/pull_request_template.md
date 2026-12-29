@@ -18,6 +18,11 @@
   - Ensuring new tests have been added to cover new features, or to prevent regressions.
   - Work is fully complete and usable
 
+  Search the open PRs before you submit. PRs that duplicate or modify another open PR will be closed.
+  If an existing PR looks stalled, ask about it there or on Discord instead of opening a new one.
+
+  Only edit the `en-US` locale files. All other locales are managed through Crowdin, and PRs that edit them may be closed.
+
  -->
 
 ## What this PR does / why we need it:
@@ -43,6 +48,16 @@ Fixes #123
 Fixes #39
 
 Be sure to include the word "fixes" otherwise the associated issue will not be closed.
+-->
+
+## Related PRs
+
+_(REQUIRED)_
+
+<!--
+  Search the open PRs, including drafts, for the same or similar work.
+  List anything related and explain how this PR is different.
+  If you didn't find any, write "None found".
 -->
 
 ## Special notes for your reviewer:

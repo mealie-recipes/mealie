@@ -54,8 +54,8 @@
         "abbreviation": "cl"
     },
     "deciliter": {
-        "name": "deciliter",
-        "plural_name": "deciliters",
+        "name": "decilitr",
+        "plural_name": "decilitry",
         "description": "",
         "abbreviation": "dl"
     },
@@ -157,8 +157,8 @@
         "abbreviation": ""
     },
     "slice": {
-        "name": "slice",
-        "plural_name": "slices",
+        "name": "plátek",
+        "plural_name": "plátky",
         "description": "",
         "abbreviation": ""
     },

@@ -291,7 +291,7 @@
       "prompt-save-failed": "Nepodařilo se uložit prompt",
       "prompt-titles": {
         "recipes-build-recipe": "Vytvoř recept",
-        "recipes-enrich-instructions": "Add Step Details",
+        "recipes-enrich-instructions": "Přidat podrobnosti ke kroku",
         "recipes-parse-recipe-ingredients": "Zpracuj ingredience",
         "recipes-parse-recipe-video": "Recept z videa",
         "recipes-resolve-organizers": "Přiřaď organizátory",
@@ -300,7 +300,7 @@
         "system-transcribe-audio": "Přepiš audio"
       },
       "prompt-descriptions": {
-        "recipes-build-recipe": "Turns the source material read from a webpage, photo, or text into a structured recipe.",
+        "recipes-build-recipe": "Převede zdrojový materiál přečtený z webové stránky, fotky nebo textu na strukturovaný recept.",
         "recipes-enrich-instructions": "Links each step of an imported recipe to the ingredients and notes it uses, and picks out its duration and heading.",
         "recipes-parse-recipe-ingredients": "Used by the AI ingredient parser to split each ingredient into its quantity, unit, food, and note.",
         "recipes-parse-recipe-video": "Turns a video's transcript and caption into a recipe.",
@@ -344,9 +344,9 @@
     "numberOfDaysPast-hint": "Number of days in the past on page load",
     "numberOfDaysPast-label": "Default Days in the Past",
     "numberOfDays-hint": "Number of days on page load",
-    "numberOfDays-label": "Default Days",
-    "weeks": "Weeks",
-    "days": "Days",
+    "numberOfDays-label": "Výchozí počet dní",
+    "weeks": "Týdny",
+    "days": "Dny",
     "week-meals-hidden": "No meals planned for the week | One meal planned for the week, switch to Weeks to see it | {count} meals planned for the week, switch to Weeks to see them",
     "numberOfWeeksPast-hint": "Number of weeks in the past on page load",
     "numberOfWeeksPast-label": "Default Weeks in the Past",

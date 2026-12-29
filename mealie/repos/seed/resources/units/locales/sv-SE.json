@@ -55,7 +55,7 @@
     },
     "deciliter": {
         "name": "deciliter",
-        "plural_name": "deciliters",
+        "plural_name": "deciliter",
         "description": "",
         "abbreviation": "dl"
     },
@@ -157,26 +157,26 @@
         "abbreviation": ""
     },
     "slice": {
-        "name": "slice",
-        "plural_name": "slices",
+        "name": "skiva",
+        "plural_name": "skivor",
         "description": "",
         "abbreviation": ""
     },
     "stalk": {
-        "name": "stalk",
-        "plural_name": "stalks",
+        "name": "stjälk",
+        "plural_name": "stjälkar",
         "description": "",
         "abbreviation": ""
     },
     "sheet": {
-        "name": "sheet",
-        "plural_name": "sheets",
+        "name": "ark",
+        "plural_name": "ark",
         "description": "",
         "abbreviation": ""
     },
     "drop": {
-        "name": "drop",
-        "plural_name": "drops",
+        "name": "droppe",
+        "plural_name": "droppar",
         "description": "",
         "abbreviation": ""
     }

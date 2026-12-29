@@ -15,15 +15,13 @@
     :variant="variant"
     @update:model-value="emit('update:value', $event)"
   />
-  <v-number-input
+  <BaseNumberInput
     v-else-if="field.type === 'number'"
     :model-value="field.value as number || 0"
     :variant="variant"
-    inset
     :min="0"
     :max="5"
-    :precision="null"
-    @update:model-value="emit('update:value', $event)"
+    @update:model-value="emit('update:value', $event ?? 0)"
   />
   <v-checkbox
     v-else-if="field.type === 'boolean'"
@@ -61,17 +59,16 @@
     Relative dates are assumed to be negative intervals with a unit of days.
     The input is a *positive*, interpreted internally as a *negative* offset.
   -->
-  <v-number-input
+  <BaseNumberInput
     v-else-if="field.type === 'relativeDate'"
     :model-value="parseRelativeDateOffset(field.value as string)"
     :suffix="$t('query-filter.dates.days-ago', parseRelativeDateOffset(field.value as string))"
     :variant="variant"
     density="compact"
-    inset
+    integer
     :min="0"
-    :precision="0"
     class="date-input"
-    @update:model-value="emit('update:value', `$NOW-${Math.abs($event)}d`)"
+    @update:model-value="emit('update:value', `$NOW-${$event ?? 0}d`)"
   />
   <RecipeTimeInput
     v-else-if="field.type === 'duration'"
