@@ -257,3 +257,29 @@ def test_nlp_parser_decimal_comma(unique_local_group_id: UUID4, source_str: str,
     assert parsed.ingredient.unit
     assert parsed.ingredient.food
     assert parsed.ingredient.food.name == food
+
+
+@pytest.mark.parametrize(
+    ("source_str", "expected_quantity", "expected_note"),
+    [
+        ("2 to 3 tbsp butter", 2, "(2-3 tbsps)"),
+        ("2-3 cloves garlic", 2, "(2-3 cloves)"),
+        ("4-6 slices bacon", 4, "(4-6 slices)"),
+        ("2 to 3 tbsp butter, softened", 2, "(2-3 tbsps) softened"),
+        ("2-2 cups flour", 2, None),
+        ("2 cups flour", 2, None),
+        ("2 teaspoons salt (to taste)", 2, "to taste"),
+    ],
+)
+@pytest.mark.asyncio
+async def test_nlp_parser_keeps_quantity_range(
+    unique_local_group_id: UUID4, source_str: str, expected_quantity: float, expected_note: str | None
+):
+    """The upper value of a range has no field, so the range text goes in the note."""
+
+    with session_context() as session:
+        parser = get_parser(RegisteredParser.nlp, unique_local_group_id, session, get_locale_provider())
+        parsed = await parser.parse_one(source_str)
+
+    assert parsed.ingredient.quantity == pytest.approx(expected_quantity)
+    assert (parsed.ingredient.note or None) == expected_note

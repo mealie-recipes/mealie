@@ -223,6 +223,11 @@ class NLPParser(ABCIngredientParser):
                     part.extra_amounts = list(amount.amounts[1:])
                     amount = amount.amounts[0]
 
+                # the quantity holds only the lower value of a range, so the primary ingredient
+                # keeps the full range text in its note
+                if not ing_parts and amount.RANGE and amount.quantity_max != amount.quantity:
+                    part.extra_amounts.insert(0, amount)
+
                 part.qty, part.qty_conf = self._extract_quantity(amount)
                 part.unit, part.unit_conf = self._extract_unit(amount)
 
