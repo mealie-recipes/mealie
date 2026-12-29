@@ -1,20 +1,18 @@
 <template>
-  <v-number-input
+  <BaseNumberInput
     v-if="isEditMode"
     :model-value="inputMinutes"
     class="step-duration"
     :min="0"
     :max="35791394"
-    :precision="0"
+    integer
     :hint="modelValue && modelValue % 60 ? $t('recipe.step-duration-saved', { duration: formattedDuration }) : undefined"
     persistent-hint
     :label="$t('recipe.step-duration-minutes')"
     :placeholder="$t('recipe.step-duration-placeholder')"
     density="compact"
-    inset
     hide-details="auto"
     @update:model-value="updateDuration"
-    @keypress="e => e.key === '-' && e.preventDefault()"
     @click.stop
   />
   <span v-else-if="modelValue" class="text-body-2">
