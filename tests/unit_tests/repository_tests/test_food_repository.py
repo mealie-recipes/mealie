@@ -4,7 +4,7 @@ import pytest
 import sqlalchemy as sa
 from sqlalchemy.exc import NoResultFound
 
-from mealie.db.models.recipe.ingredient import IngredientFoodSubstitutionModel
+from mealie.db.models.recipe.ingredient import IngredientFoodSubstitutionModel, RecipeIngredientModel
 from mealie.schema.household.group_shopping_list import ShoppingListItemCreate, ShoppingListSave
 from mealie.schema.recipe.recipe import RecipeDraft, RecipeOut
 from mealie.schema.recipe.recipe_ingredient import (
@@ -15,6 +15,7 @@ from mealie.schema.recipe.recipe_ingredient import (
     RecipeIngredient,
     RecipeIngredientSubstitution,
 )
+from mealie.schema.recipe.recipe_settings import RecipeSettings
 from mealie.schema.response.pagination import PaginationQuery
 from tests.utils.factories import random_string
 from tests.utils.fixture_schemas import TestUser
@@ -450,3 +451,45 @@ def test_food_merger_ignores_food_from_another_group(unique_user: TestUser, g2_u
     unchanged_other_food = g2_user.repos.ingredient_foods.get_one(other_food.id)
     assert unchanged_target and unchanged_target.aliases == []
     assert unchanged_other_food and [a.name for a in unchanged_other_food.aliases] == [alias]
+
+
+@pytest.mark.parametrize("note", [None, "finely chopped"])
+def test_food_delete_moves_name_to_notes(unique_user: TestUser, h2_user: TestUser, note: str | None):
+    """Recipes and shopping lists of every household keep the name of a deleted food as text."""
+
+    food = create_food_with_substitutions(unique_user)
+    expected_note = f"{food.name} {note}" if note else food.name
+
+    recipe = h2_user.repos.recipes.create(
+        RecipeDraft(
+            name=random_string(10),
+            user_id=h2_user.user_id,
+            group_id=UUID(h2_user.group_id),
+            settings=RecipeSettings(locked=True),
+            recipe_ingredient=[RecipeIngredient(note=note, food=food)],  # type: ignore
+        )  # type: ignore
+    )
+    items = []
+    for user in (unique_user, h2_user):
+        shopping_list = user.repos.group_shopping_lists.create(
+            ShoppingListSave(name=random_string(10), group_id=user.group_id, user_id=user.user_id)
+        )
+        item = user.repos.group_shopping_list_item.create(
+            ShoppingListItemCreate(shopping_list_id=shopping_list.id, food_id=food.id, note=note)
+        )
+        items.append((user, item.id))
+
+    unique_user.repos.ingredient_foods.delete(food.id)
+
+    for user, item_id in items:
+        updated_item = user.repos.group_shopping_list_item.get_one(item_id)
+        assert updated_item
+        assert updated_item.food_id is None
+        assert updated_item.note == expected_note
+
+    ingredient = unique_user.repos.session.execute(
+        sa.select(RecipeIngredientModel).filter_by(recipe_id=recipe.id)
+    ).scalar_one()
+    assert ingredient.food_id is None
+    assert ingredient.note == expected_note
+    assert ingredient.note_normalized == RecipeIngredientModel.normalize(expected_note)

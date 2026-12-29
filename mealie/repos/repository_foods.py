@@ -47,6 +47,26 @@ class RepositoryFood(GroupRepositoryGeneric[IngredientFoodOut, IngredientFoodMod
         )
         return self.session.execute(stmt).scalars().all()
 
+    def delete(self, value: str | UUID4, match_key: str | None = None) -> IngredientFoodOut:
+        """Deletes the food, and keeps its name in the notes of the recipe ingredients and shopping list items."""
+
+        food = self._query_one(value, match_key)
+        food_out = self.schema.model_validate(food)
+
+        try:
+            items = self.session.scalars(select(ShoppingListItem).where(ShoppingListItem.food_id == food.id))
+            for row in (*food.ingredients, *items):
+                row.note = f"{food.name} {row.note}" if row.note else food.name
+                row.food_id = None
+
+            self.session.delete(food)
+            self.session.commit()
+        except Exception as e:
+            self.session.rollback()
+            raise e
+
+        return food_out
+
     def _merge_substitutions(self, from_model: IngredientFoodModel, to_model: IngredientFoodModel) -> None:
         """
         Moves both directions of the merged-away food's substitutions onto the target.
