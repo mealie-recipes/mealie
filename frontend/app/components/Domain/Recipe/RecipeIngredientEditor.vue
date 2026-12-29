@@ -32,15 +32,15 @@
         />
       </template>
       <template #form>
-        <div class="flex-grow-1">
-          <div class="d-flex ga-2 py-2" :class="$vuetify.display.mdAndDown ? 'flex-column' : 'align-start'">
+        <div class="flex-1-1-0">
+          <div class="d-flex flex-wrap ga-2 py-2" :class="$vuetify.display.mdAndDown ? 'flex-column' : 'align-start'">
             <BaseNumberInput
               v-model="model.quantity"
               variant="filled"
               :min="0"
               hide-details="auto"
               density="compact"
-              :style="$vuetify.display.mdAndDown ? '' : 'flex: 3 0 50px;'"
+              :style="$vuetify.display.mdAndDown ? '' : 'flex: 3 0 140px;'"
               :placeholder="$t('recipe.quantity')"
               :autofocus="autofocusQuantity"
               @update:focused="onQuantityFocused"
@@ -52,7 +52,7 @@
               auto-select-first
               hide-details
               density="compact"
-              :style="$vuetify.display.mdAndDown ? '' : 'flex: 4 0 50px;'"
+              :style="$vuetify.display.mdAndDown ? '' : 'flex: 4 0 200px;'"
               variant="filled"
               return-object
               :items="filteredUnits"
@@ -104,7 +104,7 @@
               auto-select-first
               hide-details
               density="compact"
-              :style="$vuetify.display.mdAndDown ? '' : 'flex: 7 0 50px;'"
+              :style="$vuetify.display.mdAndDown ? '' : 'flex: 7 0 200px;'"
               variant="filled"
               return-object
               :items="filteredFoods"
@@ -155,7 +155,7 @@
               auto-select-first
               hide-details
               density="compact"
-              :style="$vuetify.display.mdAndDown ? '' : 'flex: 7 0 50px;'"
+              :style="$vuetify.display.mdAndDown ? '' : 'flex: 7 0 200px;'"
               variant="filled"
               return-object
               :items="search.data.value || []"
@@ -170,7 +170,7 @@
               v-model="model.note"
               hide-details
               density="compact"
-              :style="$vuetify.display.mdAndDown ? '' : 'flex: 7 0 50px;'"
+              :style="$vuetify.display.mdAndDown ? '' : 'flex: 7 0 200px;'"
               variant="filled"
               :placeholder="$t('recipe.notes')"
               class=""
