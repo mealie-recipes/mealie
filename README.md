@@ -46,7 +46,7 @@ Mealie is a self hosted recipe manager, meal planner and shopping list with a Re
 
 ## Key Features
 - Recipe imports: Create recipes, by **importing from a URL** or entering data manually
-- Meal Planner: Use the **Meal Planner** to plan your what you'll cook for the next week
+- Meal Planner: Use the **Meal Planner** to plan what you'll cook for the next week.
 - Shopping List: Put the necessary ingredients on your **Shopping List**, organised into sections of your local supermarket
 - Cookbooks: Group recipes into **Cookbooks** based on your own criteria
 - Docker: Easy **Docker** deployment
