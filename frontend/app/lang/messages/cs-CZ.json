@@ -1362,7 +1362,11 @@
     "invalid-url": "Musí být platná URL adresa",
     "no-whitespace": "Mezery nejsou povoleny",
     "min-length": "Musí být alespoň {min} znaků",
-    "max-length": "Musí být maximálně {max} znak|Musí být na většině {max} znaků"
+    "max-length": "Musí být maximálně {max} znak|Musí být na většině {max} znaků",
+    "invalid-number": "Must Be A Valid Number",
+    "whole-number": "Must Be A Whole Number",
+    "min-value": "Must Be At Least {min}",
+    "max-value": "Must Be At Most {max}"
   },
   "announcements": {
     "announcements": "Oznámení",
