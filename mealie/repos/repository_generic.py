@@ -4,7 +4,7 @@ import random
 from collections.abc import Iterable
 from datetime import UTC, datetime
 from math import ceil
-from typing import Any
+from typing import Any, ClassVar
 
 from fastapi import HTTPException
 from pydantic import UUID4, BaseModel
@@ -43,6 +43,7 @@ class RepositoryGeneric[Schema: MealieModel, Model: SqlAlchemyBase]:
 
     _group_id: UUID4 | None = None
     _household_id: UUID4 | None = None
+    _order_by_aliases: ClassVar[dict[str, str]] = {}
 
     def __init__(
         self,
@@ -511,7 +512,7 @@ class RepositoryGeneric[Schema: MealieModel, Model: SqlAlchemyBase]:
                         order_dir = request_query.order_direction
 
                     order_attr = QueryFilterBuilder.get_order_attr(
-                        order_by,
+                        self._order_by_aliases.get(order_by, order_by),
                         self.model,
                         descending=order_dir is OrderDirection.desc,
                         column_aliases=self.column_aliases,

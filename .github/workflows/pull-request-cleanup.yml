@@ -1,0 +1,173 @@
+name: 'PR Cleanup: Close PRs that do not follow the guidelines'
+
+on:
+  schedule:
+    - cron: '15 * * * *'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Log which PRs would be closed without closing them
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+  issues: write
+  pull-requests: write
+
+concurrency:
+  group: ${{ github.workflow }}
+
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    if: github.repository == 'mealie-recipes/mealie'
+    steps:
+      - uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9
+        env:
+          DRY_RUN: ${{ inputs.dry_run || false }}
+        with:
+          script: |
+            const SKIP_LABELS = ["valid-pr", "l10n"];
+            const HOUR = 60 * 60 * 1000;
+            const TEMPLATE_GRACE = HOUR;
+            const DRAFT_LIMIT = 7 * 24 * HOUR;
+            // Older PRs were written against a template with fewer required sections.
+            const TEMPLATE_ENFORCED_FROM = Date.parse("2026-12-30T00:00:00Z");
+            const TITLE_PATTERN = /^(feat|fix|docs|chore|dev)(\([^)]+\))?!?: /;
+            const LOCALE_FILE = /^(frontend\/app\/lang|mealie\/lang\/messages|mealie\/repos\/seed\/resources\/[^/]+\/locales)\/(.+\/)?(?!en-US\.)[^/]+\.(json|ts)$/;
+
+            const dryRun = process.env.DRY_RUN === "true";
+            const repo = context.repo;
+            const guidelines = `https://github.com/${repo.owner}/${repo.repo}/blob/mealie-next/CONTRIBUTING.md`;
+            const templateUrl = `https://github.com/${repo.owner}/${repo.repo}/blob/mealie-next/.github/pull_request_template.md?plain=1`;
+
+            const MESSAGES = {
+              intro: `This PR was closed automatically because it doesn't follow our [contribution guidelines](${guidelines}):`,
+              staleDraft: "It has been a draft for more than 7 days. Drafts should be short-lived, so please only open a PR once the work is complete.",
+              missingSections: sections => `It doesn't follow our [PR template](${templateUrl}). Missing required sections: ${sections}.`,
+              badTitle: "The title doesn't start with one of the prefixes listed in the PR template, such as `feat: ` or `fix: `.",
+              localeFiles: "It edits locale files other than `en-US`. All other locales are managed through Crowdin.",
+              outro: "Once this is fixed, please open a new PR.",
+            };
+
+            async function getRequiredHeadings() {
+              const { data } = await github.rest.repos.getContent({
+                ...repo,
+                path: ".github/pull_request_template.md",
+              });
+              const headings = [];
+              let lastHeading = null;
+              for (const line of Buffer.from(data.content, "base64").toString("utf8").split("\n")) {
+                if (line.startsWith("## ")) {
+                  lastHeading = line.trim();
+                } else if (line.trim() === "_(REQUIRED)_" && lastHeading) {
+                  headings.push(lastHeading);
+                  lastHeading = null;
+                }
+              }
+              if (headings.length === 0) {
+                throw new Error("No required headings found in the PR template");
+              }
+              return headings;
+            }
+
+            async function isMaintainer(username) {
+              const { data } = await github.rest.repos.getCollaboratorPermissionLevel({ ...repo, username });
+              return ["admin", "write"].includes(data.permission);
+            }
+
+            // Time since the PR was opened, or since the latest of the given timeline events.
+            async function getAge(pr, eventNames) {
+              const events = await github.paginate(github.rest.issues.listEventsForTimeline, {
+                ...repo,
+                issue_number: pr.number,
+                per_page: 100,
+              });
+              const times = events
+                .filter(event => eventNames.includes(event.event))
+                .map(event => Date.parse(event.created_at));
+              return Date.now() - Math.max(Date.parse(pr.created_at), ...times);
+            }
+
+            async function getReasons(pr, requiredHeadings) {
+              const reasons = [];
+              const openFor = Date.now() - Date.parse(pr.created_at);
+
+              if (pr.draft && openFor >= DRAFT_LIMIT
+                && await getAge(pr, ["convert_to_draft", "reopened"]) >= DRAFT_LIMIT) {
+                reasons.push(MESSAGES.staleDraft);
+              }
+
+              if (Date.parse(pr.created_at) >= TEMPLATE_ENFORCED_FROM && openFor >= TEMPLATE_GRACE) {
+                const problems = [];
+                const missing = requiredHeadings.filter(heading => !(pr.body || "").includes(heading));
+                if (missing.length > 0) {
+                  const names = missing.map(heading => `"${heading.replace(/^## /, "").replace(/:$/, "")}"`);
+                  problems.push(MESSAGES.missingSections(names.join(", ")));
+                }
+                if (!TITLE_PATTERN.test(pr.title)) {
+                  problems.push(MESSAGES.badTitle);
+                }
+                if (problems.length > 0 && await getAge(pr, ["reopened"]) >= TEMPLATE_GRACE) {
+                  reasons.push(...problems);
+                }
+              }
+
+              const files = await github.paginate(github.rest.pulls.listFiles, {
+                ...repo,
+                pull_number: pr.number,
+                per_page: 100,
+              });
+              if (files.some(file => LOCALE_FILE.test(file.filename))) {
+                reasons.push(MESSAGES.localeFiles);
+              }
+
+              return reasons;
+            }
+
+            async function closePr(pr, reasons) {
+              const body = [
+                MESSAGES.intro,
+                "",
+                ...reasons.map(reason => `- ${reason}`),
+                "",
+                MESSAGES.outro,
+              ].join("\n");
+              await github.rest.issues.createComment({ ...repo, issue_number: pr.number, body });
+              await github.rest.pulls.update({ ...repo, pull_number: pr.number, state: "closed" });
+            }
+
+            const requiredHeadings = await getRequiredHeadings();
+            const prs = await github.paginate(github.rest.pulls.list, {
+              ...repo,
+              state: "open",
+              per_page: 100,
+            });
+
+            const failed = [];
+            for (const pr of prs) {
+              if (pr.user?.type === "Bot" || pr.labels.some(label => SKIP_LABELS.includes(label.name))) {
+                continue;
+              }
+              try {
+                if (pr.user && await isMaintainer(pr.user.login)) {
+                  continue;
+                }
+                const reasons = await getReasons(pr, requiredHeadings);
+                if (reasons.length === 0) {
+                  continue;
+                }
+                core.info(`${dryRun ? "Would close" : "Closing"} #${pr.number} (${pr.title})\n  ${reasons.join("\n  ")}`);
+                if (!dryRun) {
+                  await closePr(pr, reasons);
+                }
+              } catch (error) {
+                core.error(`#${pr.number}: ${error.message}`);
+                failed.push(pr.number);
+              }
+            }
+
+            if (failed.length > 0) {
+              core.setFailed(`Could not process: ${failed.map(number => `#${number}`).join(", ")}`);
+            }

@@ -58,12 +58,13 @@
       </div>
     </template>
     <template #[`item.dateAdded`]="{ item }">
-      {{ item.dateAdded ? $d(new Date(item.dateAdded)) : '' }}
+      {{ item.dateAdded ? $d(parseISO(item.dateAdded)) : '' }}
     </template>
   </v-data-table>
 </template>
 
 <script setup lang="ts">
+import { parseISO } from "date-fns";
 import UserAvatar from "../User/UserAvatar.vue";
 import RecipeChip from "./RecipeChips.vue";
 import type { CategoryOut, RecipeSummary, ToolOut } from "~/lib/api/types/recipe";

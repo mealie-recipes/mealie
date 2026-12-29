@@ -21,8 +21,8 @@ export interface FormSelectOption {
 export interface FormFieldNumberInputConfig {
   min?: number;
   max?: number;
-  precision?: number;
-  controlVariant?: "split" | "default" | "hidden" | "stacked";
+  integer?: boolean;
+  hideControls?: boolean;
 }
 
 export interface FormField {
