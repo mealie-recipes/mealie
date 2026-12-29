@@ -1362,7 +1362,11 @@
     "invalid-url": "必须是一个有效的链接",
     "no-whitespace": "不允许有空格",
     "min-length": "最少有...个字符",
-    "max-length": "最多有 ...个字符|最多有...个字符"
+    "max-length": "最多有 ...个字符|最多有...个字符",
+    "invalid-number": "Must Be A Valid Number",
+    "whole-number": "Must Be A Whole Number",
+    "min-value": "Must Be At Least {min}",
+    "max-value": "Must Be At Most {max}"
   },
   "announcements": {
     "announcements": "公告",
