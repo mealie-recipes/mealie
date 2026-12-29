@@ -1362,7 +1362,11 @@
     "invalid-url": "請輸入有效的網址",
     "no-whitespace": "不允許空白字元",
     "min-length": "至少需 {min} 個字元",
-    "max-length": "最多 {max} 個字元|最多 {max} 個字元"
+    "max-length": "最多 {max} 個字元|最多 {max} 個字元",
+    "invalid-number": "Must Be A Valid Number",
+    "whole-number": "Must Be A Whole Number",
+    "min-value": "Must Be At Least {min}",
+    "max-value": "Must Be At Most {max}"
   },
   "announcements": {
     "announcements": "公告",

@@ -11,8 +11,10 @@ from pydantic import UUID4, BaseModel
 from slugify import slugify
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm.util import identity_key
+from sqlalchemy.sql import operators
 
 from mealie.core.exceptions import NoEntryFound
+from mealie.db.models._model_utils.datetime import NaiveDateTime
 from mealie.db.models.household import Household, HouseholdToRecipe
 from mealie.db.models.recipe.category import Category
 from mealie.db.models.recipe.ingredient import RecipeIngredientModel, RecipeIngredientSubstitutionModel
@@ -32,6 +34,19 @@ from mealie.services.query_filter.builder import QueryFilterBuilder
 from ..db.models._model_base import SqlAlchemyBase
 from ._recipe_suggestions import RecipeSuggestionMixin
 from .repository_generic import HouseholdRepositoryGeneric
+
+
+class LastMadeType(NaiveDateTime):
+    """Null checks on a coalesced last_made look at the value beneath the fallback date"""
+
+    cache_ok = True
+
+    class comparator_factory(sa.types.TypeDecorator.Comparator):
+        def operate(self, op, *other, **kwargs):
+            if op in (operators.is_, operators.is_not):
+                value, _fallback = self.expr.clauses
+                return op(value, *other, **kwargs)
+            return super().operate(op, *other, **kwargs)
 
 
 class RepositoryRecipes(RecipeSuggestionMixin, HouseholdRepositoryGeneric[RecipeOut, RecipeModel]):
@@ -76,7 +91,9 @@ class RepositoryRecipes(RecipeSuggestionMixin, HouseholdRepositoryGeneric[Recipe
             .correlate(self.model)
             .scalar_subquery()
         )
-        return sa.func.coalesce(last_made_subquery, datetime(year=1900, month=1, day=1, tzinfo=UTC))
+        return sa.func.coalesce(
+            last_made_subquery, datetime(year=1900, month=1, day=1, tzinfo=UTC), type_=LastMadeType()
+        )
 
     def _get_rating_col_alias(self) -> sa.ColumnElement:
         """Computed rating which uses the user's rating if it exists, otherwise falling back to the recipe's rating"""
