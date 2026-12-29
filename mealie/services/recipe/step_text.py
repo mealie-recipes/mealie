@@ -40,11 +40,7 @@ def _parse_portion(numerator: str, denominator: str | None) -> float | None:
 
 def _format_amount(ingredient: RecipeIngredient, portion: float) -> str:
     quantity = ingredient.quantity * portion if ingredient.quantity else ingredient.quantity
-    amount = ingredient.model_copy(update={"quantity": quantity, "note": ""})._format_display()
-    if not ingredient.food and ingredient.referenced_recipe:
-        amount = f"{amount} {ingredient.referenced_recipe.name}".strip()
-
-    return amount
+    return ingredient.model_copy(update={"quantity": quantity, "note": ""})._format_display()
 
 
 def render_step_text(step: RecipeStep, ingredients: list[RecipeIngredient]) -> str:
