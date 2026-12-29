@@ -11,27 +11,25 @@
     <v-container class="ma-0 pa-0">
       <v-row>
         <v-col cols="3">
-          <v-number-input
+          <BaseNumberInput
             :model-value="recipe.recipeServings"
             :min="0"
-            :precision="null"
             density="compact"
             :label="$t('recipe.servings')"
             variant="underlined"
-            control-variant="hidden"
-            @update:model-value="recipe.recipeServings = $event"
+            hide-controls
+            @update:model-value="recipe.recipeServings = $event ?? 0"
           />
         </v-col>
         <v-col cols="3">
-          <v-number-input
+          <BaseNumberInput
             :model-value="recipe.recipeYieldQuantity"
             :min="0"
-            :precision="null"
             density="compact"
             :label="$t('recipe.yield')"
             variant="underlined"
-            control-variant="hidden"
-            @update:model-value="recipe.recipeYieldQuantity = $event"
+            hide-controls
+            @update:model-value="recipe.recipeYieldQuantity = $event ?? 0"
           />
         </v-col>
         <v-col cols="6">

@@ -1362,7 +1362,11 @@
     "invalid-url": "Линкът трябва да е валиден",
     "no-whitespace": "Не са позволени интервали",
     "min-length": "Трябва да съдържа поне {min} знака",
-    "max-length": "Трябва да бъде най-много {max} символа|Трябва да бъде най-много {max} символа"
+    "max-length": "Трябва да бъде най-много {max} символа|Трябва да бъде най-много {max} символа",
+    "invalid-number": "Must Be A Valid Number",
+    "whole-number": "Must Be A Whole Number",
+    "min-value": "Must Be At Least {min}",
+    "max-value": "Must Be At Most {max}"
   },
   "announcements": {
     "announcements": "Съобщения",

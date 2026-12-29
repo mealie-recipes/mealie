@@ -14,6 +14,7 @@ from mealie.db.models.users.user_to_recipe import UserToRecipe
 from mealie.db.models.users.users import AuthMethod, LongLiveToken
 from mealie.schema._mealie import MealieModel
 from mealie.schema._mealie.mealie_model import MealieOutModel
+from mealie.schema._mealie.validators import validate_locale
 from mealie.schema.group.ai_providers import AIProviderSettingsOut
 from mealie.schema.group.group_preferences import GroupPreferencesOut
 from mealie.schema.household.webhook import WebhookCreate, WebhookOut
@@ -121,6 +122,7 @@ class UserBase(MealieModel):
     group: str | None = None
     household: str | None = None
     advanced: bool = False
+    locale: str | None = None
 
     # Announcements
     show_announcements: bool = True
@@ -164,6 +166,12 @@ class UserBase(MealieModel):
             return v.name
         except AttributeError:
             return v
+
+    @field_validator("locale")
+    def valid_locale(cls, v):
+        if v is not None and not validate_locale(v):
+            raise ValueError("invalid locale")
+        return v
 
 
 class UserIn(UserBase):
@@ -212,6 +220,7 @@ class PrivateUser(UserOut):
     locked_at: datetime | None = None
     tokens_valid_after: datetime | None = None
     external_avatar_hash: str | None = None
+    oidc_subject: str | None = None
     model_config = ConfigDict(from_attributes=True)
 
     @field_validator("login_attemps", mode="before")

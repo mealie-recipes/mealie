@@ -1,16 +1,18 @@
 import re as re
 from collections.abc import Iterable, Sequence
 from datetime import UTC, datetime
-from typing import Self
+from typing import ClassVar, Self
 from uuid import UUID
 
 import sqlalchemy as sa
 from fastapi import HTTPException
 from humps import decamelize
-from pydantic import UUID4
+from pydantic import UUID4, BaseModel
 from slugify import slugify
 from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm.util import identity_key
 
+from mealie.core.exceptions import NoEntryFound
 from mealie.db.models.household import Household, HouseholdToRecipe
 from mealie.db.models.recipe.category import Category
 from mealie.db.models.recipe.ingredient import RecipeIngredientModel, RecipeIngredientSubstitutionModel
@@ -33,6 +35,7 @@ from .repository_generic import HouseholdRepositoryGeneric
 
 
 class RepositoryRecipes(RecipeSuggestionMixin, HouseholdRepositoryGeneric[RecipeOut, RecipeModel]):
+    _order_by_aliases: ClassVar[dict[str, str]] = {"name": "name_normalized"}
     user_id: UUID4 | None = None
     _last_made_household_id: UUID4 | None = None
 
@@ -118,6 +121,43 @@ class RepositoryRecipes(RecipeSuggestionMixin, HouseholdRepositoryGeneric[Recipe
                 getattr(component, "attribute_name", None) == "last_made" for component in builder.filter_components
             ):
                 raise HTTPException(400, "last_made is only available for authenticated household queries")
+
+    def create(self, document: RecipeDraft) -> RecipeOut:  # type: ignore[override]
+        if not document.name:
+            raise ValueError("A recipe needs a name before it is saved")
+
+        max_retries = 10
+        original_name = document.name
+        name_suffix = 0
+
+        for i in range(1, max_retries + 1):
+            try:
+                return super().create(document)
+            except IntegrityError:
+                self.session.rollback()
+                if i >= max_retries:
+                    raise
+
+                # Existing names must not consume retries reserved for failed writes.
+                # Slugs are unique across the group, including other households.
+                while True:
+                    name_suffix += 1
+                    suffix = f"-{name_suffix}"
+                    base_slug = create_recipe_slug(original_name, max_length=250 - len(suffix)).rstrip("-")
+                    document.name = f"{original_name} ({name_suffix})"
+                    document.slug = f"{base_slug}{suffix}"
+                    exists = self.session.scalar(
+                        sa.select(
+                            sa.exists().where(
+                                self.model.group_id == document.group_id,
+                                self.model.slug == document.slug,
+                            )
+                        )
+                    )
+                    if not exists:
+                        break
+
+        raise RuntimeError(f"Failed to create recipe '{original_name}' after {max_retries} attempts")
 
     def _delete_recipe(self, recipe: RecipeModel) -> RecipeOut:
         recipe_as_model = self.schema.model_validate(recipe)
@@ -256,12 +296,14 @@ class RepositoryRecipes(RecipeSuggestionMixin, HouseholdRepositoryGeneric[Recipe
                     "slug": existing.slug,
                 }
 
-            new_obj = model(session=self.session, name=normalized_name, group_id=self.group_id)
-            self.session.add(new_obj)
             try:
-                self.session.flush()
+                # A concurrent insert must only roll back this organizer, retaining the recipe lock
+                # and any organizers already created in the outer transaction.
+                with self.session.begin_nested():
+                    new_obj = model(session=self.session, name=normalized_name, group_id=self.group_id)
+                    self.session.add(new_obj)
+                    self.session.flush()
             except IntegrityError:
-                self.session.rollback()
                 if attempt >= max_attempts:
                     raise
                 continue
@@ -275,17 +317,77 @@ class RepositoryRecipes(RecipeSuggestionMixin, HouseholdRepositoryGeneric[Recipe
 
         raise RuntimeError(f"Failed to resolve organizer '{name}' after {max_attempts} attempts")
 
-    def _resolve_organizers_in_data(self, data: dict) -> None:
-        """Resolve tags/categories/tools in place by group-scoped id or by name (creating if needed).
+    def _lock_and_load(self, match_value: str | int | UUID4, match_key: str | None = None) -> RecipeModel:
+        """Lock one recipe row and load its committed state.
 
-        A client-supplied id from another group is never trusted as-is. Callers must run this
-        before `RecipeModel` auto_init, which otherwise inserts unknown organizers and can hit the
-        slug uniqueness constraint as a misleading "Recipe already exists" (#8589).
+        An update deletes the child rows in the session and inserts new rows. Two concurrent updates load
+        the same child rows, so the second update deletes zero rows and inserts duplicates. A lock forces
+        the second update to wait until the first update commits. A reload with populate_existing then
+        refreshes the recipe row and its relations from committed state.
         """
+        key = match_key or self.primary_key
+        fltr = self._filter_builder(**{key: match_value})
+        recipe_id = self.session.execute(sa.select(RecipeModel.id).filter_by(**fltr)).scalar_one_or_none()
+        if recipe_id is None:
+            raise NoEntryFound("Recipe not found.")
+
+        if self.session.get_bind().dialect.name == "sqlite":
+            # SQLite has no row locks; a no-op write acquires the database write lock until commit.
+            update_stmt = (
+                sa.update(RecipeModel)
+                .where(RecipeModel.id == recipe_id)
+                .values(update_at=RecipeModel.update_at)
+                .execution_options(synchronize_session=False)
+            )
+            matched = self.session.execute(update_stmt).rowcount > 0
+        else:
+            select_stmt = sa.select(RecipeModel.id).where(RecipeModel.id == recipe_id).with_for_update()
+            matched = self.session.execute(select_stmt).scalar_one_or_none() is not None
+
+        if not matched:
+            raise NoEntryFound("Recipe not found.")
+
+        existing = self.session.identity_map.get(identity_key(RecipeModel, (recipe_id,)))
+        if existing is not None:
+            self.session.expire(existing)
+
+        entry = (
+            self.session.execute(
+                self._query().filter_by(**self._filter_builder(id=recipe_id)).execution_options(populate_existing=True)
+            )
+            .unique()
+            .scalars()
+            .one_or_none()
+        )
+        if entry is None:
+            raise NoEntryFound("Recipe not found.")
+        return entry
+
+    def _update_locked(self, entry: RecipeModel, new_data: dict) -> RecipeOut:
+        if new_name := new_data.get("name"):
+            new_data["slug"] = entry.slug if new_name == entry.name else create_recipe_slug(new_name)
+
+        # Never let a payload move the row onto another recipe, or out of this group.
+        new_data["id"] = entry.id
+        new_data["group_id"] = entry.group_id
+
+        # Ownership may be reassigned by the payload (validated by RecipeService);
+        # a missing or null owner/household keeps the stored one, so payloads that
+        # omit them can't cause integrity errors.
+        for field in ("user_id", "household_id"):
+            if new_data.get(field) is None:
+                new_data[field] = getattr(entry, field)
+
+        # If slug is still missing after name-based recalculation, fall back to existing slug.
+        if not new_data.get("slug"):
+            new_data["slug"] = entry.slug
+
+        # Resolve organizers by id (validated to belong to this group) or by name, creating them
+        # in the group if needed. A client-supplied id from another group is never trusted as-is.
         organizer_models = {"tags": Tag, "recipe_category": Category, "tools": Tool}
         for field, model in organizer_models.items():
             resolved = []
-            for organizer in data.get(field) or []:
+            for organizer in new_data.get(field) or []:
                 existing = None
                 organizer_id = organizer.get("id")
                 if organizer_id:
@@ -310,78 +412,27 @@ class RepositoryRecipes(RecipeSuggestionMixin, HouseholdRepositoryGeneric[Recipe
                     )
                 elif organizer.get("name"):
                     resolved.append(self._resolve_organizer(model, organizer["name"]))
-            data[field] = resolved
-
-    def create(self, document: RecipeDraft) -> RecipeOut:  # type: ignore[override]
-        if not document.name:
-            raise ValueError("A recipe needs a name before it is saved")
-
-        max_retries = 10
-        original_name = document.name
-        name_suffix = 0
-
-        for i in range(1, max_retries + 1):
-            try:
-                data = document.model_dump()
-                self._resolve_organizers_in_data(data)
-                new_document = self.model(session=self.session, **data)
-                self.session.add(new_document)
-                self.session.commit()
-                self.session.refresh(new_document)
-                return self.schema.model_validate(new_document)
-            except IntegrityError:
-                self.session.rollback()
-                if i >= max_retries:
-                    raise
-
-                # Existing names must not consume retries reserved for failed writes.
-                # Slugs are unique across the group, including other households.
-                while True:
-                    name_suffix += 1
-                    suffix = f"-{name_suffix}"
-                    base_slug = create_recipe_slug(original_name, max_length=250 - len(suffix)).rstrip("-")
-                    document.name = f"{original_name} ({name_suffix})"
-                    document.slug = f"{base_slug}{suffix}"
-                    exists = self.session.scalar(
-                        sa.select(
-                            sa.exists().where(
-                                self.model.group_id == document.group_id,
-                                self.model.slug == document.slug,
-                            )
-                        )
-                    )
-                    if not exists:
-                        break
-
-        raise RuntimeError(f"Failed to create recipe '{original_name}' after {max_retries} attempts")
-
-    def update(self, match_value: str | int | UUID4, new_data: dict | RecipeOut | RecipeDraft) -> RecipeOut:  # type: ignore[override]
-        new_data = new_data if isinstance(new_data, dict) else new_data.model_dump()
-        entry = self._query_one(match_value=match_value)
-
-        if new_name := new_data.get("name"):
-            new_data["slug"] = entry.slug if new_name == entry.name else create_recipe_slug(new_name)
-
-        # Never let a payload move the row onto another recipe, or out of this group.
-        new_data["id"] = entry.id
-        new_data["group_id"] = entry.group_id
-
-        # Ownership may be reassigned by the payload (validated by RecipeService);
-        # a missing or null owner/household keeps the stored one, so payloads that
-        # omit them can't cause integrity errors.
-        for field in ("user_id", "household_id"):
-            if new_data.get(field) is None:
-                new_data[field] = getattr(entry, field)
-
-        # If slug is still missing after name-based recalculation, fall back to existing slug.
-        if not new_data.get("slug"):
-            new_data["slug"] = entry.slug
-
-        self._resolve_organizers_in_data(new_data)
+            new_data[field] = resolved
 
         entry.update(session=self.session, **new_data)
         self.session.commit()
         return self.schema.model_validate(entry)
+
+    def patch(
+        self, match_value: str | int | UUID4, new_data: dict | BaseModel, match_key: str | None = None
+    ) -> RecipeOut:
+        new_data = new_data if isinstance(new_data, dict) else new_data.model_dump()
+        entry = self._lock_and_load(match_value, match_key=match_key)
+        entry_as_dict = self.schema.model_validate(entry).model_dump()
+        entry_as_dict.update(new_data)
+        return self._update_locked(entry, entry_as_dict)
+
+    def update(  # type: ignore[override]
+        self, match_value: str | int | UUID4, new_data: dict | RecipeOut | RecipeDraft, match_key: str | None = None
+    ) -> RecipeOut:
+        new_data = new_data if isinstance(new_data, dict) else new_data.model_dump()
+        entry = self._lock_and_load(match_value, match_key=match_key)
+        return self._update_locked(entry, new_data)
 
     def page_all(  # type: ignore
         self,

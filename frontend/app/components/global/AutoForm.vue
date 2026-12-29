@@ -97,22 +97,21 @@
             />
 
             <!-- Number Input -->
-            <v-number-input
+            <BaseNumberInput
               v-else-if="inputField.type === fieldTypes.NUMBER"
               v-model="model[inputField.varName]"
               variant="underlined"
-              :control-variant="inputField.numberInputConfig?.controlVariant"
+              :hide-controls="inputField.numberInputConfig?.hideControls"
               density="comfortable"
               :label="inputField.label"
               :name="inputField.varName"
               :min="inputField.numberInputConfig?.min"
               :max="inputField.numberInputConfig?.max"
-              :precision="inputField.numberInputConfig?.precision"
+              :integer="inputField.numberInputConfig?.integer"
               :hint="inputField.hint"
-              :hide-details="!inputField.hint"
+              :hide-details="inputField.hint ? false : 'auto'"
               :persistent-hint="!!inputField.hint"
               :rules="!(inputField.disableUpdate && updateMode) ? inputField.rules || [] : []"
-              validate-on="input"
             />
 
             <!-- Option Select -->

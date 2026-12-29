@@ -59,13 +59,14 @@
             />
           </v-col>
         </v-row>
-        <v-number-input
+        <BaseNumberInput
           v-if="hasTimes"
           v-model="duration"
           :label="$t('meal-plan.calendar-feed-duration')"
+          integer
           :min="1"
           :max="24 * 60"
-          control-variant="hidden"
+          hide-controls
           class="mt-4"
         />
 

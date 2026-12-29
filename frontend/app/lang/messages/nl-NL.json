@@ -1362,7 +1362,11 @@
     "invalid-url": "Moet een geldige URL zijn",
     "no-whitespace": "Geen spaties toegestaan",
     "min-length": "Moet minimaal {min} tekens bevatten",
-    "max-length": "Moet maximaal {max} tekens bevatten|Moet maximaal {max} tekens bevatten"
+    "max-length": "Moet maximaal {max} tekens bevatten|Moet maximaal {max} tekens bevatten",
+    "invalid-number": "Must Be A Valid Number",
+    "whole-number": "Must Be A Whole Number",
+    "min-value": "Must Be At Least {min}",
+    "max-value": "Must Be At Most {max}"
   },
   "announcements": {
     "announcements": "Aankondigingen",

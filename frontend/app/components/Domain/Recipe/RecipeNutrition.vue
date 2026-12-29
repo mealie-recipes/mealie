@@ -13,15 +13,12 @@
           v-for="(item, key, index) in modelValue"
           :key="index"
         >
-          <v-number-input
+          <BaseNumberInput
             :model-value="parseNutritionValue(modelValue[key])"
             :label="labels[key].label"
             :suffix="labels[key].suffix"
             density="compact"
-            autocomplete="off"
             variant="underlined"
-            inset
-            :precision="null"
             :min="0"
             @update:model-value="updateValue(key, $event)"
           />

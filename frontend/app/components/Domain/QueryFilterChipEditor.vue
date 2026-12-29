@@ -18,13 +18,15 @@
         hide-details
         @update:model-value="setOperator"
       />
-      <QueryFilterFieldValueInput
-        v-if="!isNullOperator(field.relationalOperatorValue)"
-        :field="field"
-        @update:value="field = { ...field, value: $event }"
-        @update:values="field = { ...field, values: $event }"
-        @update:organizers="setOrganizers"
-      />
+      <v-form ref="form" @submit.prevent>
+        <QueryFilterFieldValueInput
+          v-if="!isNullOperator(field.relationalOperatorValue)"
+          :field="field"
+          @update:value="field = { ...field, value: $event }"
+          @update:values="field = { ...field, values: $event }"
+          @update:organizers="setOrganizers"
+        />
+      </v-form>
     </v-card-text>
     <v-card-actions>
       <v-btn
@@ -38,7 +40,7 @@
       <v-btn
         color="primary"
         variant="text"
-        @click="emit('done')"
+        @click="done"
       >
         {{ $t("general.done") }}
       </v-btn>
@@ -50,6 +52,7 @@
 import QueryFilterFieldValueInput from "~/components/Domain/QueryFilterFieldValueInput.vue";
 import { type Field, type OrganizerBase, useQueryFilterBuilder } from "~/composables/use-query-filter-builder";
 import type { RelationalKeyword, RelationalOperator } from "~/lib/api/types/non-generated";
+import type { VForm } from "~/types/auto-forms";
 
 const field = defineModel<Field>("field", { required: true });
 
@@ -59,6 +62,14 @@ const emit = defineEmits<{
 }>();
 
 const { isNullOperator, updateRelationalOperator } = useQueryFilterBuilder();
+
+const form = ref<VForm | null>(null);
+
+async function done() {
+  if ((await form.value?.validate())?.valid) {
+    emit("done");
+  }
+}
 
 function setOperator(value: RelationalKeyword | RelationalOperator) {
   const updated = { ...field.value };
