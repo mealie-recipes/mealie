@@ -82,7 +82,6 @@ const emit = defineEmits<{
   (e: "uploaded", payload: File | File[] | unknown | null): void;
 }>();
 
-const selectedFiles = ref<File[]>([]);
 const uploader = ref<HTMLInputElement | null>(null);
 const isSelecting = ref(false);
 
@@ -93,28 +92,27 @@ const effIcon = props.icon ? props.icon : $globals.icons.upload;
 const defaultText = i18n.t("general.upload");
 
 const api = useUserApi();
-async function upload() {
-  if (selectedFiles.value.length === 0) {
+async function onFileChanged(e: Event) {
+  const files = (e.target as HTMLInputElement).files;
+  if (!files?.[0]) {
     return;
   }
 
-  isSelecting.value = true;
-
+  const file = files[0];
   if (!props.post) {
-    emit(UPLOAD_EVENT, props.multiple ? selectedFiles.value : selectedFiles.value[0]);
-    isSelecting.value = false;
+    emit(UPLOAD_EVENT, props.multiple ? Array.from(files) : file);
     return;
   }
 
-  if (props.multiple && selectedFiles.value.length > 1) {
+  if (props.multiple && files.length > 1) {
     console.warn("Multiple file uploads are not supported by the API.");
     return;
   }
 
-  const file = selectedFiles.value[0];
   const formData = new FormData();
   formData.append(props.fileName, file);
 
+  isSelecting.value = true;
   try {
     const response = await api.upload.file(props.url, formData);
     if (response) {
@@ -125,28 +123,12 @@ async function upload() {
     console.error(e);
     emit(UPLOAD_EVENT, null);
   }
-
-  isSelecting.value = false;
-}
-
-function onFileChanged(e: Event) {
-  const target = e.target as HTMLInputElement;
-
-  if (target.files !== null && target.files.length > 0) {
-    selectedFiles.value = Array.from(target.files);
-    upload();
+  finally {
+    isSelecting.value = false;
   }
 }
 
 function onButtonClick() {
-  isSelecting.value = true;
-  window.addEventListener(
-    "focus",
-    () => {
-      isSelecting.value = false;
-    },
-    { once: true },
-  );
   uploader.value?.click();
 }
 </script>
