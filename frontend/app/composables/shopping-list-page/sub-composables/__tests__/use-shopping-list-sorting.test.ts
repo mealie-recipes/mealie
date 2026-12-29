@@ -86,6 +86,11 @@ describe("use-shopping-list-sorting", () => {
         ],
       });
     });
+    test("groups items with a missing label under no label", () => {
+      const item = { ...MOCK_ITEM, labelId: "missing", label: null };
+      const result = updateItemsByLabel({ ...MOCK_SHOPPING_LIST, listItems: [MOCK_ITEM, item] });
+      expect(result).toEqual({ [t("shopping-list.no-label")]: [MOCK_ITEM, item] });
+    });
     test("ignores checked items", () => {
       const sortedList = {
         ...MOCK_SHOPPING_LIST, listItems: [

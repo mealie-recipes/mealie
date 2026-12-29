@@ -89,13 +89,8 @@ export function useShoppingListSorting() {
         return;
       }
 
-      if (item.labelId) {
-        if (item.label && item.label.name in items) {
-          items[item.label.name]?.push(item);
-        }
-        else if (item.label) {
-          items[item.label.name] = [item];
-        }
+      if (item.label) {
+        (items[item.label.name] ??= []).push(item);
       }
       else {
         noLabel.push(item);
