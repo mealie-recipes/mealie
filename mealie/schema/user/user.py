@@ -117,7 +117,7 @@ class UserBase(MealieModel):
     username: str | None = None
     full_name: str | None = None
     # Users who sign in through an IdP that has no email address for them have no email.
-    email: Annotated[str, StringConstraints(to_lower=True, strip_whitespace=True)] | None = None
+    email: Annotated[str, StringConstraints(to_lower=True, strip_whitespace=True)] | None
     auth_method: AuthMethod = AuthMethod.MEALIE
     admin: bool = False
     group: str | None = None
@@ -178,6 +178,7 @@ class UserBase(MealieModel):
 class UserIn(UserBase):
     username: str
     full_name: str
+    email: Annotated[str, StringConstraints(to_lower=True, strip_whitespace=True)]
     password: str
 
 
