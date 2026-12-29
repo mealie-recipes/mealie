@@ -135,7 +135,7 @@ export interface PrivateUser {
   id: string;
   username: string | null;
   fullName: string | null;
-  email: string;
+  email: string | null;
   authMethod: AuthMethod;
   admin: boolean;
   group: string;
@@ -210,7 +210,7 @@ export interface UserBase {
   id?: string | null;
   username?: string | null;
   fullName?: string | null;
-  email: string;
+  email: string | null;
   authMethod?: AuthMethod;
   admin?: boolean;
   group?: string | null;
@@ -247,7 +247,7 @@ export interface UserOut {
   id: string;
   username: string | null;
   fullName: string | null;
-  email: string;
+  email: string | null;
   authMethod: AuthMethod;
   admin: boolean;
   group: string;
