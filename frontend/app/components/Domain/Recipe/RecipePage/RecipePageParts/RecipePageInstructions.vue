@@ -400,14 +400,22 @@
                   @click="$emit('click-instruction-field', `${index}.text`)"
                 >
                   <MarkdownEditor
+                    :ref="(editor) => setEditorRef(step.id, editor)"
                     v-model="instructionList[index]['text']"
                     v-model:preview="previewStates[index]"
+                    :preview-source="renderStepText(step, recipe.recipeIngredient, scale)"
                     class="mb-2"
                     :display-preview="false"
                     :textarea="{
                       hint: $t('recipe.attach-images-hint'),
                       persistentHint: true,
                     }"
+                  />
+                  <RecipePageInsertAmountMenu
+                    v-if="!previewStates[index]"
+                    :ingredients="recipe.recipeIngredient"
+                    :scale="scale"
+                    @insert="insertAmount(step, $event)"
                   />
                   <div
                     v-if="step.ingredientReferences && step.ingredientReferences.length"
@@ -501,7 +509,7 @@
                       <v-col>
                         <SafeMarkdown
                           class="markdown"
-                          :source="step.text"
+                          :source="renderStepText(step, recipe.recipeIngredient, scale)"
                         />
                       </v-col>
                     </v-row>
@@ -532,8 +540,11 @@ import DropZone from "~/components/global/DropZone.vue";
 import { alert } from "~/composables/use-toast";
 import RecipeIngredients from "~/components/Domain/Recipe/RecipeIngredients.vue";
 import RecipeIngredientHtml from "~/components/Domain/Recipe/RecipeIngredientHtml.vue";
-import { mergeSteps, undoStepMerge, type StepMerge } from "~/lib/recipe/instruction-merge";
+import { mergeReferences, mergeSteps, undoStepMerge, type StepMerge } from "~/lib/recipe/instruction-merge";
 import CookTime from "./CookTime.vue";
+import RecipePageInsertAmountMenu from "./RecipePageInsertAmountMenu.vue";
+import { useStepText } from "~/composables/recipes";
+import type MarkdownEditor from "~/components/global/MarkdownEditor.vue";
 
 const instructionList = defineModel<RecipeStep[]>("modelValue", { required: true, default: () => [] });
 const assets = defineModel<RecipeAsset[]>("assets", { required: true, default: () => [] });
@@ -558,6 +569,7 @@ const emit = defineEmits(["click-instruction-field", "update:assets"]);
 const i18n = useI18n();
 const { isCookMode, toggleCookMode, isEditForm } = usePageState(props.recipe.slug);
 const { extractIngredientReferences } = useExtractIngredientReferences();
+const { renderStepText } = useStepText();
 
 const dialog = ref(false);
 const disabledSteps = ref<number[]>([]);
@@ -771,6 +783,29 @@ function autoSetReferences() {
     activeRefs.value,
     activeText.value,
   ).forEach(ingredient => activeRefs.value.push(ingredient));
+}
+
+type StepEditor = InstanceType<typeof MarkdownEditor>;
+const stepEditors = new Map<string, StepEditor>();
+
+function setEditorRef(stepId: string | null | undefined, editor: unknown) {
+  if (!stepId) {
+    return;
+  }
+
+  if (editor) {
+    stepEditors.set(stepId, editor as StepEditor);
+  }
+  else {
+    stepEditors.delete(stepId);
+  }
+}
+
+function insertAmount(step: RecipeStep, { ingredient, placeholder }: { ingredient: RecipeIngredient; placeholder: string }) {
+  stepEditors.get(step.id ?? "")?.insertText(placeholder);
+
+  step.ingredientReferences = mergeReferences(step.ingredientReferences, [{ referenceId: ingredient.referenceId }]);
+  updateCookModeVisibility();
 }
 
 const noteLookup = computed(() => {

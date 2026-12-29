@@ -1,0 +1,170 @@
+{
+  "ingredients": [
+    {
+      "referenceId": "00000000-0000-4000-8000-000000000001",
+      "quantity": 200,
+      "unit": {
+        "name": "gram",
+        "abbreviation": "g",
+        "useAbbreviation": true,
+        "fraction": false
+      },
+      "food": {
+        "name": "Sugar"
+      }
+    },
+    {
+      "referenceId": "00000000-0000-4000-8000-000000000002",
+      "quantity": 2,
+      "food": {
+        "name": "egg",
+        "pluralName": "eggs"
+      }
+    },
+    {
+      "referenceId": "00000000-0000-4000-8000-000000000003",
+      "quantity": null,
+      "food": {
+        "name": "salt"
+      }
+    },
+    {
+      "referenceId": "00000000-0000-4000-8000-000000000004",
+      "quantity": 100,
+      "unit": {
+        "name": "gram",
+        "abbreviation": "g",
+        "useAbbreviation": true,
+        "fraction": false
+      },
+      "food": {
+        "name": "butter"
+      },
+      "note": "cold"
+    },
+    {
+      "referenceId": "00000000-0000-4000-8000-000000000005",
+      "quantity": 30,
+      "unit": {
+        "name": "gram",
+        "abbreviation": "g",
+        "useAbbreviation": true,
+        "fraction": false
+      },
+      "food": {
+        "name": "butter"
+      },
+      "note": "soft"
+    },
+    {
+      "referenceId": "00000000-0000-4000-8000-000000000006",
+      "quantity": 500,
+      "unit": {
+        "name": "gram",
+        "abbreviation": "g",
+        "useAbbreviation": true,
+        "fraction": false
+      },
+      "food": {
+        "name": "flour: 00"
+      }
+    }
+  ],
+  "cases": [
+    {
+      "text": "Add {sugar}.",
+      "expected": "Add 200 g Sugar.",
+      "linked": []
+    },
+    {
+      "text": "Add {sugar:1/4}, then {sugar: 0.75}.",
+      "expected": "Add 50 g Sugar, then 150 g Sugar.",
+      "linked": []
+    },
+    {
+      "text": "Beat {eggs}.",
+      "expected": "Beat 2 eggs.",
+      "linked": []
+    },
+    {
+      "text": "Beat {EGG:1/2}.",
+      "expected": "Beat 1 egg.",
+      "linked": []
+    },
+    {
+      "text": "Season with {salt}.",
+      "expected": "Season with salt.",
+      "linked": []
+    },
+    {
+      "text": "Beat {butter, soft:1/2}",
+      "expected": "Beat 15 g butter",
+      "linked": []
+    },
+    {
+      "text": "Sift {flour: 00}",
+      "expected": "Sift 500 g flour: 00",
+      "linked": []
+    },
+    {
+      "text": "Sift {flour: 00:1/2}",
+      "expected": "Sift 250 g flour: 00",
+      "linked": []
+    },
+    {
+      "text": "Rub in {butter}",
+      "expected": "Rub in 100 g butter",
+      "linked": [
+        "00000000-0000-4000-8000-000000000004"
+      ]
+    },
+    {
+      "text": "Rub in {butter}",
+      "expected": "Rub in {butter}",
+      "linked": [
+        "00000000-0000-4000-8000-000000000004",
+        "00000000-0000-4000-8000-000000000005"
+      ]
+    },
+    {
+      "text": "No placeholders, {} and { too",
+      "expected": "No placeholders, {} and { too",
+      "linked": []
+    },
+    {
+      "text": "{oats}",
+      "expected": "{oats}",
+      "linked": []
+    },
+    {
+      "text": "{sugar:50}",
+      "expected": "{sugar:50}",
+      "linked": []
+    },
+    {
+      "text": "{sugar:0}",
+      "expected": "{sugar:0}",
+      "linked": []
+    },
+    {
+      "text": "{sugar:1/0}",
+      "expected": "{sugar:1/0}",
+      "linked": []
+    },
+    {
+      "text": "{sugar:rest}",
+      "expected": "{sugar:rest}",
+      "linked": []
+    },
+    {
+      "text": "{salt:1/2}",
+      "expected": "{salt:1/2}",
+      "linked": []
+    },
+    {
+      "text": "{butter}",
+      "expected": "{butter}",
+      "linked": []
+    }
+  ]
+}

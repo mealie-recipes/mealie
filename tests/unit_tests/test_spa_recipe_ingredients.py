@@ -7,6 +7,16 @@ from mealie.routes import spa
 from tests.utils.factories import build_recipe
 
 
+def _recipe_jsonld(monkeypatch: pytest.MonkeyPatch, **attrs) -> dict:
+    monkeypatch.setattr(spa, "__contents", "<html><head></head><body></body></html>")
+    recipe = build_recipe(name="Test recipe", **attrs)
+
+    soup = BeautifulSoup(spa.content_with_meta("home", recipe), "html.parser")
+    script = soup.find("script", type="application/ld+json")
+    assert script is not None
+    return json.loads(script.text)
+
+
 @pytest.mark.parametrize(
     "ingredient, expected",
     [
@@ -49,10 +59,13 @@ from tests.utils.factories import build_recipe
     ],
 )
 def test_recipe_ingredient_jsonld(ingredient: dict, expected: str, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(spa, "__contents", "<html><head></head><body></body></html>")
-    recipe = build_recipe(name="Test recipe", recipe_ingredient=[ingredient])
+    assert _recipe_jsonld(monkeypatch, recipe_ingredient=[ingredient])["recipeIngredient"] == [expected]
 
-    soup = BeautifulSoup(spa.content_with_meta("home", recipe), "html.parser")
-    script = soup.find("script", type="application/ld+json")
-    assert script is not None
-    assert json.loads(script.text)["recipeIngredient"] == [expected]
+
+def test_recipe_instructions_jsonld_shows_ingredient_amounts(monkeypatch: pytest.MonkeyPatch) -> None:
+    jsonld = _recipe_jsonld(
+        monkeypatch,
+        recipe_ingredient=[{"quantity": 4, "food": {"name": "egg", "pluralName": "eggs"}}],
+        recipe_instructions=[{"text": "Beat {egg:1/2}"}],
+    )
+    assert jsonld["recipeInstructions"] == ["Beat 2 eggs"]

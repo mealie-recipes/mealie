@@ -7,7 +7,7 @@ export interface StepMerge {
   sourceStep: RecipeStep;
 }
 
-function mergeReferences<T extends { referenceId?: string | null }>(target: T[] = [], source: T[] = []): T[] {
+export function mergeReferences<T extends { referenceId?: string | null }>(target: T[] = [], source: T[] = []): T[] {
   const targetIds = new Set(target.map(ref => ref.referenceId));
   return [...target, ...source.filter(ref => !targetIds.has(ref.referenceId))];
 }

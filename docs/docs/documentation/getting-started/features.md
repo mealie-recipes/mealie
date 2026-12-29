@@ -21,6 +21,20 @@ Everything you provide is read and combined into a single recipe, so you can pai
 
 [Creation Demo](https://demo.mealie.io/g/home/r/create/url){ .md-button .md-button--primary .align-right }
 
+### Showing Ingredient Amounts in Steps
+
+A step can show the amount of an ingredient, and the amount changes when you change the serving size. In the step editor, select **Insert Amount** and pick an ingredient, or type its name in braces:
+
+| You write | A recipe with 200 g sugar shows |
+| --- | --- |
+| `Add {sugar}` | Add 200 g sugar |
+| `Add {sugar:1/4}` | Add 50 g sugar |
+| `Add {sugar:0.75}` | Add 150 g sugar |
+
+- The ingredient must be parsed, so that it has a food or a linked recipe.
+- If two ingredients have the same name, Mealie uses the one that is linked to the step. You can also add the ingredient's note, as in `{butter, softened}`.
+- If Mealie can't find one matching ingredient, the text stays as you typed it.
+
 ### Importing Recipes
 
 Mealie supports importing recipes from a few other sources besides websites. Currently the following sources are supported:

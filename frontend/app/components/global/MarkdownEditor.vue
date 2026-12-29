@@ -17,6 +17,7 @@
     </div>
     <v-textarea
       v-if="!previewState"
+      ref="textareaRef"
       v-bind="textarea"
       v-model="modelValue"
       :class="label == '' ? '' : 'mt-5'"
@@ -28,7 +29,7 @@
     />
     <SafeMarkdown
       v-else
-      :source="modelValue"
+      :source="previewSource ?? modelValue"
     />
   </div>
 </template>
@@ -41,6 +42,10 @@ const props = defineProps({
   },
   preview: {
     type: Boolean,
+    default: undefined,
+  },
+  previewSource: {
+    type: String,
     default: undefined,
   },
   displayPreview: {
@@ -71,4 +76,19 @@ const previewState = computed({
     }
   },
 });
+
+const textareaRef = useTemplateRef<HTMLTextAreaElement>("textareaRef");
+
+async function insertText(text: string) {
+  const current = modelValue.value ?? "";
+  const start = textareaRef.value?.selectionStart ?? current.length;
+  const end = textareaRef.value?.selectionEnd ?? start;
+  modelValue.value = current.slice(0, start) + text + current.slice(end);
+
+  await nextTick();
+  textareaRef.value?.focus();
+  textareaRef.value?.setSelectionRange(start + text.length, start + text.length);
+}
+
+defineExpose({ insertText });
 </script>

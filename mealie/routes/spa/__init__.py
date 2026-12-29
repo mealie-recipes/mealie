@@ -20,6 +20,7 @@ from mealie.repos.repository_factory import AllRepositories
 from mealie.routes.spa.manifest import serve_manifest
 from mealie.schema.recipe.recipe import RecipeOut
 from mealie.schema.user.user import PrivateUser
+from mealie.services.recipe.step_text import render_step_text
 
 
 @dataclass
@@ -181,7 +182,9 @@ def content_with_meta(group_slug: str, recipe: RecipeOut) -> str:
         "totalTime": iso_duration(recipe.total_time_seconds),
         "recipeYield": recipe.recipe_yield_display,
         "recipeIngredient": ingredients,
-        "recipeInstructions": [i.text for i in recipe.recipe_instructions] if recipe.recipe_instructions else [],
+        "recipeInstructions": [
+            render_step_text(step, recipe.recipe_ingredient) for step in recipe.recipe_instructions or []
+        ],
         "recipeCategory": [c.name for c in recipe.recipe_category] if recipe.recipe_category else [],
         "keywords": [t.name for t in recipe.tags] if recipe.tags else [],
         "nutrition": nutrition,

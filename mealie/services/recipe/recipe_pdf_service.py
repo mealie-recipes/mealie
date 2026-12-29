@@ -17,6 +17,7 @@ from mealie.schema.cookbook.cookbook import CookBookOut
 from mealie.schema.recipe import RecipeOut
 from mealie.schema.recipe.recipe_image_types import RecipeImageTypes
 from mealie.schema.response.pagination import OrderDirection, PaginationQuery
+from mealie.services.recipe.step_text import render_step_text
 from mealie.services.scraper.cleaner import pretty_print_timedelta
 
 FONT_DIR = Path(__file__).parents[2] / "assets" / "fonts"
@@ -452,7 +453,7 @@ class RecipePdfRenderer:
             pdf.multi_cell(
                 text_width,
                 5.4,
-                self._strip_step_number(step.text, number),
+                self._strip_step_number(render_step_text(step, recipe.recipe_ingredient), number),
                 align=Align.L,
                 new_x=XPos.LMARGIN,
                 new_y=YPos.NEXT,
