@@ -8,6 +8,8 @@ const USE_SAFE_COMPONENTS = "Render HTML with <SafeMarkdown> (markdown) or <Safe
 const HTML_PROPS = "/^(innerHTML|outerHTML|srcdoc)$/";
 const HTML_CALLS = "/^(insertAdjacentHTML|createContextualFragment|setHTMLUnsafe|parseHTMLUnsafe)$/";
 
+const USE_BASE_NUMBER_INPUT = "Use <BaseNumberInput>, which accepts decimal commas and fractions and validates what was typed.";
+
 const SANITIZER_PACKAGES = ["dompurify", "isomorphic-dompurify", "marked"];
 // A sanitizer package or any of its subpaths, but not packages like marked-highlight.
 const SANITIZER_SPECIFIER = `/^(${SANITIZER_PACKAGES.join("|")})($|[^\\w-])/`;
@@ -89,6 +91,16 @@ export default withNuxt(
       "vue/no-restricted-v-bind": ["error", {
         argument: `${HTML_PROPS}i`,
         message: USE_SAFE_COMPONENTS,
+      }],
+      "vue/no-restricted-html-elements": ["error", {
+        element: ["v-number-input", "VNumberInput"],
+        message: USE_BASE_NUMBER_INPUT,
+      }],
+      "vue/no-restricted-static-attribute": ["error", {
+        key: "type",
+        value: "number",
+        element: "/^(input|v-text-field|VTextField)$/",
+        message: USE_BASE_NUMBER_INPUT,
       }],
       "vue/component-api-style": ["error", ["script-setup"]],
       "no-restricted-syntax": ["error", ...RAW_HTML_SYNTAX],
