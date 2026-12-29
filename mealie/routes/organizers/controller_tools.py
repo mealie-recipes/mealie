@@ -75,9 +75,9 @@ class RecipeToolController(BaseUserController):
         existing = self.mixins.get_one(item_id)
         own_household_only = _only_own_household_on_hand(existing, data, self.user.household_slug)
 
-        # nosemgrep: mealie-permission-flag-in-handler -- a user without the organize
-        # permission may still change their own household on hand, so the handler has to
-        # decide this one and cannot leave it to a route dependency.
+        # A user without the organize permission may still change their own household
+        # on hand, so this route cannot leave the decision to a dependency.
+        # nosemgrep: mealie-permission-flag-in-handler
         if not self.user.can_organize and not own_household_only:
             raise forbidden(self.t("exceptions.permission-denied"))
 
