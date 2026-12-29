@@ -1275,6 +1275,159 @@ def test_shopping_lists_remove_recipe(
     assert len(as_json["recipeReferences"]) == 0
 
 
+def _create_nested_recipes(user: TestUser, sauce_quantity: float = 1) -> tuple[RecipeOut, RecipeOut, RecipeOut]:
+    """Creates pasta -> sauce -> oil. Pasta and oil both use garlic, so they share an item on the list."""
+
+    def create(ingredients: list[RecipeIngredient]) -> RecipeOut:
+        return user.repos.recipes.create(
+            RecipeDraft(
+                name=random_string(10),
+                user_id=user.user_id,
+                group_id=user.group_id,
+                recipe_ingredient=ingredients,
+            )
+        )
+
+    oil = create([RecipeIngredient(note="garlic", quantity=2)])
+    sauce = create([RecipeIngredient(note="milk", quantity=1), RecipeIngredient(referenced_recipe=oil, quantity=2)])
+    pasta = create(
+        [
+            RecipeIngredient(note="flour", quantity=100),
+            RecipeIngredient(note="garlic", quantity=1),
+            RecipeIngredient(referenced_recipe=sauce, quantity=sauce_quantity),
+        ]
+    )
+    return pasta, sauce, oil
+
+
+class _NestedRecipeList:
+    def __init__(self, api_client: TestClient, user: TestUser, list_id) -> None:
+        self.api_client = api_client
+        self.user = user
+        self.list_id = list_id
+
+    def add(self, *recipes: RecipeOut, own_ingredients_only: bool = False) -> None:
+        """The dialog in the UI sends each nested recipe as a separate entry with only its own ingredients"""
+        params = [ShoppingListAddRecipeParamsBulk(recipe_id=recipe.id) for recipe in recipes]
+        if own_ingredients_only:
+            for param, recipe in zip(params, recipes, strict=True):
+                param.recipe_ingredients = [ing for ing in recipe.recipe_ingredient if not ing.referenced_recipe]
+
+        response = self.api_client.post(
+            api_routes.households_shopping_lists_item_id_recipe(self.list_id),
+            json=utils.jsonify([param.model_dump() for param in params]),
+            headers=self.user.token,
+        )
+        utils.assert_deserialize(response, 200)
+
+    def remove(self, recipe: RecipeOut, quantity: float = 1) -> None:
+        response = self.api_client.post(
+            api_routes.households_shopping_lists_item_id_recipe_recipe_id_delete(self.list_id, recipe.id),
+            json={"recipeDecrementQuantity": quantity},
+            headers=self.user.token,
+        )
+        utils.assert_deserialize(response, 200)
+
+    def quantities(self) -> dict[str, float]:
+        response = self.api_client.get(
+            api_routes.households_shopping_lists_item_id(self.list_id), headers=self.user.token
+        )
+        return {item["note"]: item["quantity"] for item in utils.assert_deserialize(response, 200)["listItems"]}
+
+
+@pytest.fixture()
+def nested_recipe_list(
+    api_client: TestClient, unique_user: TestUser, shopping_lists: list[ShoppingListOut]
+) -> _NestedRecipeList:
+    return _NestedRecipeList(api_client, unique_user, random.choice(shopping_lists).id)
+
+
+def test_shopping_lists_remove_recipe_with_nested_recipes(unique_user: TestUser, nested_recipe_list: _NestedRecipeList):
+    """https://github.com/mealie-recipes/mealie/issues/9536"""
+    pasta, _, _ = _create_nested_recipes(unique_user)
+
+    nested_recipe_list.add(pasta)
+    nested_recipe_list.add(pasta)
+    assert nested_recipe_list.quantities() == {"flour": 200, "garlic": 10, "milk": 2}
+
+    nested_recipe_list.remove(pasta)
+    assert nested_recipe_list.quantities() == {"flour": 100, "garlic": 5, "milk": 1}
+
+    nested_recipe_list.remove(pasta)
+    assert nested_recipe_list.quantities() == {}
+
+
+@pytest.mark.parametrize("own_ingredients_only", [True, False])
+def test_shopping_lists_remove_recipe_keeps_nested_recipe_added_separately(
+    unique_user: TestUser, nested_recipe_list: _NestedRecipeList, own_ingredients_only: bool
+):
+    pasta, sauce, oil = _create_nested_recipes(unique_user)
+    separate_recipes = [sauce, oil] if own_ingredients_only else [sauce]
+
+    nested_recipe_list.add(*separate_recipes, own_ingredients_only=own_ingredients_only)
+    expected = nested_recipe_list.quantities()
+
+    # the "+" and "-" buttons on the shopping list page
+    nested_recipe_list.add(pasta)
+    nested_recipe_list.remove(pasta)
+    assert nested_recipe_list.quantities() == expected
+
+    # the dialog, when the user clears the ingredients of the nested recipes
+    nested_recipe_list.add(pasta, own_ingredients_only=True)
+    nested_recipe_list.remove(pasta)
+    assert nested_recipe_list.quantities() == expected
+
+
+def test_shopping_lists_remove_recipe_added_from_dialog(unique_user: TestUser, nested_recipe_list: _NestedRecipeList):
+    pasta, sauce, oil = _create_nested_recipes(unique_user)
+
+    # the dialog puts the nested recipes on the list in their own right, so they stay when the user removes the parent
+    nested_recipe_list.add(pasta, sauce, oil, own_ingredients_only=True)
+    nested_recipe_list.add(pasta)
+    nested_recipe_list.remove(pasta)
+    assert nested_recipe_list.quantities() == {"flour": 100, "garlic": 3, "milk": 1}
+
+    nested_recipe_list.remove(pasta)
+    assert nested_recipe_list.quantities() == {"garlic": 2, "milk": 1}
+
+
+def test_shopping_lists_remove_recipe_keeps_nested_recipe_of_other_recipe(
+    unique_user: TestUser, nested_recipe_list: _NestedRecipeList
+):
+    pasta, sauce, _ = _create_nested_recipes(unique_user)
+    lasagna = unique_user.repos.recipes.create(
+        RecipeDraft(
+            name=random_string(10),
+            user_id=unique_user.user_id,
+            group_id=unique_user.group_id,
+            recipe_ingredient=[
+                RecipeIngredient(note="cheese", quantity=1),
+                RecipeIngredient(referenced_recipe=sauce, quantity=1),
+            ],
+        )
+    )
+
+    nested_recipe_list.add(lasagna)
+    nested_recipe_list.add(pasta)
+
+    # more than the list has, which must not remove the sauce of the other recipe
+    nested_recipe_list.remove(pasta, quantity=5)
+    assert nested_recipe_list.quantities() == {"cheese": 1, "garlic": 4, "milk": 1}
+
+
+def test_shopping_lists_remove_recipe_with_fractional_nested_recipe(
+    unique_user: TestUser, nested_recipe_list: _NestedRecipeList
+):
+    pasta, _, _ = _create_nested_recipes(unique_user, sauce_quantity=0.1)
+
+    for _ in range(3):
+        nested_recipe_list.add(pasta)
+    for _ in range(3):
+        nested_recipe_list.remove(pasta)
+
+    assert nested_recipe_list.quantities() == {}
+
+
 def test_shopping_lists_remove_recipe_multiple_quantity(
     api_client: TestClient,
     unique_user: TestUser,
