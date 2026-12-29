@@ -2,8 +2,6 @@ import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 
-from slugify import slugify
-
 from mealie.schema.reports.reports import ReportEntryCreate
 
 from ._migration_base import BaseMigrator
@@ -16,10 +14,6 @@ class NextcloudDir:
     name: str
     recipe: dict
     image: Path | None = None
-
-    @property
-    def slug(self):
-        return slugify(self.recipe.get("name"))
 
     @classmethod
     def from_dir(cls, dir: Path):
@@ -71,12 +65,13 @@ class NextcloudMigrator(BaseMigrator):
 
             base_dir = self.get_zip_base_path(Path(tmpdir))
             potential_recipe_dirs = glob_walker(base_dir, glob_str="**/[!.]*.json", return_parent=True)
-            nextcloud_dirs = {y.slug: y for x in potential_recipe_dirs if (y := NextcloudDir.from_dir(x))}
+            # a directory is listed once for each JSON file it contains
+            nextcloud_dirs = [y for x in dict.fromkeys(potential_recipe_dirs) if (y := NextcloudDir.from_dir(x))]
 
             # kept in step with `all_recipes`, so each result can be paired with its source directory
             imported_dirs: list[NextcloudDir] = []
             all_recipes = []
-            for _, nc_dir in nextcloud_dirs.items():
+            for nc_dir in nextcloud_dirs:
                 try:
                     recipe = self.clean_recipe_dictionary(nc_dir.recipe)
                     all_recipes.append(recipe)
