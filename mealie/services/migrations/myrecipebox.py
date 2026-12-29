@@ -16,6 +16,7 @@ nutrition_map = {
     "fat": "fatContent",
     "saturatedfat": "saturatedFatContent",
     "transfat": "transFatContent",
+    "cholesterol": "cholesterolContent",
     "sodium": "sodiumContent",
     "fiber": "fiberContent",
     "sugar": "sugarContent",
