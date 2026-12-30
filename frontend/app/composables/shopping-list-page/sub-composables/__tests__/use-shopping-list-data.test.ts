@@ -108,6 +108,21 @@ describe("use-shopping-list-data", () => {
       loadingCounter.value -= 1;
       expect(mockUpdate).not.toHaveBeenCalled();
     });
+    test("shows the newest answer when an earlier refresh takes longer to save", async () => {
+      let finishSave = (_: unknown) => {};
+      updateMany.mockImplementationOnce(() => new Promise(resolve => finishSave = resolve));
+      shoppingListItemActions.updateItem(MOCK_ITEM);
+      const slowSave = refresh(mockUpdate);
+      await vi.waitFor(() => expect(updateMany).toHaveBeenCalled());
+
+      shoppingListItemActions.__testing__.clearQueueItems("all");
+      await refresh(mockUpdate);
+      const newest = { ...MOCK_SHOPPING_LIST, name: "after both changes" };
+      getOne.mockResolvedValueOnce({ data: newest });
+      finishSave({ error: null });
+      await slowSave;
+      expect(shoppingList.value).toEqual(newest);
+    });
     test("doesn't show an older answer that arrives after a newer refresh", async () => {
       let answerPoll = (_: unknown) => {};
       getOne.mockImplementationOnce(() => new Promise(resolve => answerPoll = resolve));
