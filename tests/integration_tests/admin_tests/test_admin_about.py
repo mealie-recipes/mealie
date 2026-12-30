@@ -134,3 +134,44 @@ def test_public_about_get_app_info_branding_missing_file_falls_back(api_client: 
     response = api_client.get(api_routes.app_about)
     assert response.json()["brandingLogoUrl"] is None
     assert api_client.get(api_routes.app_about_branding_logo).status_code == 404
+
+
+def test_public_about_serves_custom_css(api_client: TestClient, monkeypatch: pytest.MonkeyPatch, tmp_path: Path):
+    css = "body { color: green; }"
+    css_file = tmp_path / "custom.css"
+    css_file.write_text(css, encoding="utf-8")
+    monkeypatch.setattr(get_app_settings(), "CUSTOM_CSS_PATH", css_file)
+
+    response = api_client.get(api_routes.app_about)
+    assert response.status_code == 200
+    url = response.json()["customCssUrl"]
+    assert url == api_routes.app_about_custom_css
+
+    stylesheet = api_client.get(url)
+    assert stylesheet.status_code == 200
+    assert stylesheet.headers["content-type"].startswith("text/css")
+    assert stylesheet.headers["cache-control"] == "no-cache"
+    assert stylesheet.headers["x-content-type-options"] == "nosniff"
+    assert stylesheet.text == css
+
+    css_file.write_text("body { color: blue; }", encoding="utf-8")
+    assert api_client.get(url).text == "body { color: blue; }"
+
+
+@pytest.mark.parametrize("kind", ["unset", "missing", "directory", "wrong_suffix"])
+def test_public_about_ignores_invalid_custom_css(
+    api_client: TestClient, monkeypatch: pytest.MonkeyPatch, tmp_path: Path, kind: str
+):
+    wrong_suffix = tmp_path / "custom.txt"
+    wrong_suffix.write_text("body {}", encoding="utf-8")
+    directory = tmp_path / "directory.css"
+    directory.mkdir()
+    path = {"unset": None, "missing": tmp_path / "missing.css", "directory": directory, "wrong_suffix": wrong_suffix}[
+        kind
+    ]
+    monkeypatch.setattr(get_app_settings(), "CUSTOM_CSS_PATH", path)
+
+    response = api_client.get(api_routes.app_about)
+    assert response.status_code == 200
+    assert response.json()["customCssUrl"] is None
+    assert api_client.get(api_routes.app_about_custom_css).status_code == 404
