@@ -1005,7 +1005,10 @@
     "reset-link-invalid": "This reset link expired or is not valid. Request a new link.",
     "changes-reflected-immediately": "Changes to this user will be reflected immediately.",
     "default-activity": "Default Activity",
-    "default-activity-hint": "Select which page you'd like to navigate to upon logging in from this device"
+    "default-activity-hint": "Select which page you'd like to navigate to upon logging in from this device",
+    "new-shopping-list-name": "New Shopping List Name",
+    "new-shopping-list-name-hint": "The name a new shopping list starts with on this device. You can change it before you create the list",
+    "new-shopping-list-name-blank": "Blank"
   },
   "language-dialog": {
     "translated": "translated",

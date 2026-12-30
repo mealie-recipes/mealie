@@ -17,6 +17,7 @@
           v-model.trim="state.createName"
           autofocus
           :label="$t('shopping-list.new-list')"
+          @focus="$event.target.select()"
         />
       </v-card-text>
     </BaseDialog>
@@ -79,7 +80,7 @@
       <BaseButton
         create
         class="my-0"
-        @click="state.createDialog = true"
+        @click="openCreateDialog"
       />
     </v-container>
 
@@ -133,6 +134,7 @@
 import type { ShoppingListOut } from "~/lib/api/types/household";
 import { useUserApi } from "~/composables/api";
 import { useAsyncKey } from "~/composables/use-utils";
+import { useNewShoppingListName } from "~/composables/shopping-list-page/use-new-shopping-list-name";
 import { useShoppingListPreferences } from "~/composables/use-users/preferences";
 import type { UserOut } from "~/lib/api/types/user";
 
@@ -153,6 +155,7 @@ useSeoMeta({
 const overrideDisableRedirect = ref(false);
 const disableRedirect = computed(() => route.query.disableRedirect === "true" || overrideDisableRedirect.value);
 const preferences = useShoppingListPreferences();
+const { getNewListName } = useNewShoppingListName();
 
 const state = reactive({
   createName: "",
@@ -211,6 +214,11 @@ async function fetchShoppingLists() {
 
 async function refresh() {
   shoppingLists.value = await fetchShoppingLists();
+}
+
+function openCreateDialog() {
+  state.createName = getNewListName(shoppingLists.value ?? []);
+  state.createDialog = true;
 }
 
 async function createOne() {

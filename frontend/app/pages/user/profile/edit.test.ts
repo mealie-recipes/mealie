@@ -17,6 +17,7 @@ vi.mock("~/composables/api", () => ({
 }));
 vi.mock("~/composables/use-users/preferences", () => ({
   useUserActivityPreferences: () => ref({ defaultActivity: "recipes" }),
+  useShoppingListPreferences: () => ref({ viewAllLists: false, newListName: "blank" }),
 }));
 vi.mock("~/composables/use-default-activity", () => ({
   default: () => ({

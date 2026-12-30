@@ -1,6 +1,7 @@
 import type { ShoppingListSummary } from "~/lib/api/types/household";
 import { alert } from "~/composables/use-toast";
 import { useUserApi } from "../api";
+import { useNewShoppingListName } from "./use-new-shopping-list-name";
 
 export function useAddToShoppingListDialog() {
   const api = useUserApi();
@@ -44,12 +45,19 @@ export function useAddToShoppingListDialog() {
 export function useNewShoppingListForm() {
   const api = useUserApi();
   const i18n = useI18n();
+  const { getNewListName } = useNewShoppingListName();
 
   const form = reactive({
     show: false,
     name: "",
     loading: false,
   });
+
+  /** Shows the form, with a name that none of the given lists have. */
+  function show(lists: ShoppingListSummary[]) {
+    form.name = getNewListName(lists);
+    form.show = true;
+  }
 
   function reset() {
     form.show = false;
@@ -78,6 +86,7 @@ export function useNewShoppingListForm() {
 
   return {
     form,
+    show,
     reset,
     create,
   };
