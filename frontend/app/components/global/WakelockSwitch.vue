@@ -13,7 +13,7 @@
 </template>
 
 <script setup lang="ts">
-import { useWakeLock } from "@vueuse/core";
+import { useEventListener, useWakeLock } from "@vueuse/core";
 import { useUserExperiencePreferences } from "~/composables/use-users/preferences";
 
 const { isSupported: wakeIsSupported, isActive, request, release } = useWakeLock();
@@ -35,10 +35,23 @@ const wakeLock = computed({
     handleLock();
   },
 });
+// Safari refuses the lock until the user has clicked or tapped the page
+let wasRefused = false;
+let isUnmounted = false;
 async function lockScreen() {
   if (wakeIsSupported) {
     console.debug("Wake Lock Requested");
-    await request("screen");
+    try {
+      await request("screen");
+      // the lock may arrive after the user has left the page
+      if (isUnmounted) {
+        await release();
+      }
+    }
+    catch (error) {
+      console.debug("Wake Lock Refused", error);
+      wasRefused = true;
+    }
   }
 }
 async function unlockScreen() {
@@ -47,6 +60,16 @@ async function unlockScreen() {
     await release();
   }
 }
+useEventListener(window, "click", () => {
+  if (wasRefused) {
+    wasRefused = false;
+    // wait until the click is handled, since it may turn the switch off
+    setTimeout(handleLock);
+  }
+});
 onMounted(() => handleLock());
-onUnmounted(() => unlockScreen());
+onUnmounted(() => {
+  isUnmounted = true;
+  unlockScreen();
+});
 </script>
