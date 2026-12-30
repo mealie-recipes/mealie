@@ -59,6 +59,7 @@ describe("use-shopping-list-data", () => {
     isOnline.value = true;
     isIdle.value = false;
     mockUpdate.mockClear();
+    getOne.mockClear();
     mockClearInterval.mockClear();
     consoleError.mockClear();
   });
@@ -106,6 +107,21 @@ describe("use-shopping-list-data", () => {
       await refresh(mockUpdate);
       loadingCounter.value -= 1;
       expect(mockUpdate).not.toHaveBeenCalled();
+    });
+    test("doesn't show an older answer that arrives after a newer refresh", async () => {
+      let answerPoll = (_: unknown) => {};
+      getOne.mockImplementationOnce(() => new Promise(resolve => answerPoll = resolve));
+      const poll = refresh(mockUpdate);
+      await vi.waitFor(() => expect(getOne).toHaveBeenCalled());
+
+      await refresh(mockUpdate);
+      answerPoll({ data: { ...MOCK_SHOPPING_LIST, name: "before the change" } });
+      await poll;
+      expect(shoppingList.value).toEqual(list);
+      expect(mockUpdate).toHaveBeenCalledTimes(1);
+
+      await refresh(mockUpdate);
+      expect(shoppingList.value).toEqual(MOCK_SHOPPING_LIST);
     });
   });
   describe("polling", () => {
