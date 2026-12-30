@@ -299,7 +299,11 @@ async def oauth_login(request: Request):
             detail="Could not initialize OAuth client",
         )
     client = oauth.create_client("oidc")
-    response: RedirectResponse = await client.authorize_redirect(request, oidc_login_redirect_url(request))
+    response: RedirectResponse = await client.authorize_redirect(
+        request,
+        oidc_login_redirect_url(request),
+        **settings.OIDC_AUTH_PARAMS,
+    )
     return response
 
 

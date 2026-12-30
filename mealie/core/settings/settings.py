@@ -8,7 +8,7 @@ from typing import Annotated, Literal, NamedTuple
 from urllib.parse import urlparse
 
 from dateutil.tz import tzlocal
-from pydantic import PlainSerializer, field_validator
+from pydantic import Field, PlainSerializer, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from mealie.core.settings.branding import Branding
@@ -446,6 +446,8 @@ class AppSettings(AppLoggingSettings):
     OIDC_NAME_CLAIM: str = "name"
     OIDC_GROUPS_CLAIM: str | None = "groups"
     OIDC_SCOPES_OVERRIDE: str | None = None
+    OIDC_AUTH_PARAMS: dict[str, str] = Field(default_factory=dict)
+    """Additional parameters to send with the OIDC authorization request, configured as a JSON object."""
     OIDC_TLS_CACERTFILE: str | None = None
     OIDC_VERIFY_X509_STRICT: bool = True
     OIDC_CLIENT_TIMEOUT: float | Literal["None", "default"] = "default"
