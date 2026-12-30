@@ -71,6 +71,8 @@ def download_video(url: str, temp_path: Path) -> TranscribedAudio:
         "subtitleslangs": SUBTITLE_LANGS,
         "skip_download": False,
         "ignoreerrors": True,
+        # yt-dlp only enables Deno by default; the Docker image ships QuickJS
+        "js_runtimes": {"deno": {}, "quickjs": {}},
         "postprocessors": [
             {
                 "key": "FFmpegExtractAudio",

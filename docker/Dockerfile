@@ -140,6 +140,8 @@ RUN apt-get update \
     iproute2 \
     libldap-common \
     libldap2 \
+    # JavaScript runtime for yt-dlp
+    quickjs \
     unzip \
     && rm -rf /var/lib/apt/lists/*
 
