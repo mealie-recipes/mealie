@@ -1363,10 +1363,10 @@
     "no-whitespace": "Mellemrum er ikke tilladt",
     "min-length": "Der skal mindst være {min} tegn",
     "max-length": "Må højst være {max} tegn|Må højst være {max} tegn",
-    "invalid-number": "Must Be A Valid Number",
-    "whole-number": "Must Be A Whole Number",
-    "min-value": "Must Be At Least {min}",
-    "max-value": "Must Be At Most {max}"
+    "invalid-number": "Skal være et tal",
+    "whole-number": "Skal være et heltal",
+    "min-value": "Skal mindst være {min}",
+    "max-value": "Må højst være {max}"
   },
   "announcements": {
     "announcements": "Meddelelser",
