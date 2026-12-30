@@ -60,6 +60,7 @@
               item-title="name"
               :placeholder="$t('recipe.choose-unit')"
               clearable
+              autocapitalize="none"
               :menu-props="{ attach: props.menuAttachTarget, maxHeight: '250px' }"
               enterkeyhint="next"
               @keyup.enter="handleUnitEnter"
@@ -113,6 +114,7 @@
               item-title="name"
               :placeholder="$t('recipe.choose-food')"
               clearable
+              autocapitalize="none"
               :menu-props="{ attach: props.menuAttachTarget, maxHeight: '250px' }"
               enterkeyhint="next"
               @keyup.enter="handleFoodEnter"
@@ -176,6 +178,7 @@
               variant="filled"
               :placeholder="$t('recipe.notes')"
               class=""
+              autocapitalize="none"
               @click="$emit('clickIngredientField', 'note')"
             />
           </div>
