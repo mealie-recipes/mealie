@@ -134,6 +134,7 @@
 
 <script setup lang="ts">
 import { useClipboard, useShare, whenever } from "@vueuse/core";
+import { endOfDay } from "date-fns";
 import { renderSVG } from "uqr";
 import type { RecipeShareTokenOut } from "~/lib/api/types/recipe";
 import { useUserApi } from "~/composables/api";
@@ -180,10 +181,10 @@ const firstDayOfWeek = computed(() => {
 const userApi = useUserApi();
 
 async function createNewToken() {
-  // Convert expiration date to timestamp
+  // the user only selects the date, so the link expires at the end of that day local time
   const { data } = await userApi.recipes.share.createOne({
     recipeId: props.recipeId,
-    expiresAt: expirationDate.value.toISOString(),
+    expiresAt: endOfDay(expirationDate.value).toISOString(),
   });
 
   if (data) {

@@ -477,6 +477,163 @@ def test_claims_without_subject_do_not_match_unlinked_users(session: Session, un
     assert user.oidc_subject is None
 
 
+def test_empty_email_allowed_when_user_claim_is_not_email(monkeypatch: MonkeyPatch, session: Session):
+    """An IdP that gives users no email can still sign them in with another user claim (#6897)."""
+    monkeypatch.setenv("OIDC_USER_CLAIM", "preferred_username")
+    monkeypatch.setenv("OIDC_REQUIRES_EMAIL_VERIFICATION", "true")
+    get_app_settings.cache_clear()
+
+    username = random_string()
+    data = {
+        "preferred_username": username,
+        "email": "",
+        "name": random_string(),
+    }
+    auth_provider = OpenIDProvider(session, data)
+
+    assert auth_provider.authenticate() is not None
+
+    db = get_repositories(session, group_id=None, household_id=None)
+    user = db.users.get_one(username, "username")
+    assert user is not None
+    assert user.email is None
+
+
+def test_missing_email_allowed_when_user_claim_is_not_email(monkeypatch: MonkeyPatch, session: Session):
+    monkeypatch.setenv("OIDC_USER_CLAIM", "preferred_username")
+    monkeypatch.setenv("OIDC_REQUIRES_EMAIL_VERIFICATION", "true")
+    get_app_settings.cache_clear()
+
+    username = random_string()
+    data = {
+        "preferred_username": username,
+        "name": random_string(),
+    }
+    auth_provider = OpenIDProvider(session, data)
+
+    assert auth_provider.authenticate() is not None
+
+    # The same user signs in again and is matched by username.
+    assert OpenIDProvider(session, data).authenticate() is not None
+
+    db = get_repositories(session, group_id=None, household_id=None)
+    assert db.users.get_one(username, "username") is not None
+
+
+def test_several_users_without_email_can_be_created(monkeypatch: MonkeyPatch, session: Session):
+    monkeypatch.setenv("OIDC_USER_CLAIM", "preferred_username")
+    get_app_settings.cache_clear()
+
+    db = get_repositories(session, group_id=None, household_id=None)
+    for _ in range(2):
+        username = random_string()
+        data = {
+            "preferred_username": username,
+            "email": "",
+            "name": random_string(),
+        }
+        assert OpenIDProvider(session, data).authenticate() is not None
+        assert db.users.get_one(username, "username") is not None
+
+
+def test_empty_email_still_rejected_when_user_claim_is_email(monkeypatch: MonkeyPatch):
+    monkeypatch.setenv("OIDC_USER_CLAIM", "email")
+    get_app_settings.cache_clear()
+
+    data = {
+        "preferred_username": random_string(),
+        "email": "",
+        "name": random_string(),
+    }
+    auth_provider = OpenIDProvider(None, data)
+
+    with pytest.raises(MissingClaimException):
+        auth_provider.authenticate()
+
+
+def test_unverified_email_still_rejected_when_user_claim_is_not_email(monkeypatch: MonkeyPatch, session: Session):
+    monkeypatch.setenv("OIDC_USER_CLAIM", "preferred_username")
+    monkeypatch.setenv("OIDC_REQUIRES_EMAIL_VERIFICATION", "true")
+    get_app_settings.cache_clear()
+
+    data = {
+        "preferred_username": random_string(),
+        "email": random_email(),
+        "email_verified": False,
+        "name": random_string(),
+    }
+    auth_provider = OpenIDProvider(session, data)
+
+    with pytest.raises(MissingClaimException):
+        auth_provider.authenticate()
+
+
+def test_user_without_email_does_not_match_an_account_by_email(monkeypatch: MonkeyPatch, unique_user: TestUser):
+    """Without an email from the IdP, a user claim equal to another account's email must not match it."""
+    monkeypatch.setenv("OIDC_USER_CLAIM", "preferred_username")
+    monkeypatch.setenv("OIDC_REQUIRES_EMAIL_VERIFICATION", "true")
+    get_app_settings.cache_clear()
+
+    db = get_repositories(unique_user.repos.session, group_id=None, household_id=None)
+    data = {
+        "preferred_username": unique_user.email,
+        "email": "",
+        "name": random_string(),
+    }
+
+    assert OpenIDProvider(db.session, data).authenticate() is not None
+
+    # A new account was created for the claim instead of signing in to the existing account.
+    created = db.users.get_one(unique_user.email, "username")
+    assert created is not None
+    assert str(created.id) != str(unique_user.user_id)
+
+    # Remove the account, since its username is the existing user's email.
+    db.users.delete(created.id)
+
+
+@pytest.mark.parametrize("email_claim", [{}, {"email": ""}, {"email": None}])
+def test_user_without_email_logs_in_again_by_subject(monkeypatch: MonkeyPatch, session: Session, email_claim: dict):
+    monkeypatch.setenv("OIDC_USER_CLAIM", "preferred_username")
+    monkeypatch.setenv("OIDC_REQUIRES_EMAIL_VERIFICATION", "true")
+    get_app_settings.cache_clear()
+
+    claims = {"sub": random_string(), "preferred_username": random_string(), "name": random_string()} | email_claim
+    created = _login(session, claims)
+    assert created
+    assert created.email is None
+
+    user = _login(session, claims | {"preferred_username": random_string()})
+    assert user
+    assert user.id == created.id
+    assert user.email is None
+
+
+def test_existing_user_without_email_can_be_updated(monkeypatch: MonkeyPatch, session: Session):
+    monkeypatch.setenv("OIDC_USER_CLAIM", "preferred_username")
+    monkeypatch.setenv("OIDC_ADMIN_GROUP", "mealie_admin")
+    get_app_settings.cache_clear()
+
+    username = random_string()
+    data = {
+        "preferred_username": username,
+        "email": "",
+        "name": random_string(),
+        "groups": ["mealie_admin"],
+    }
+    assert OpenIDProvider(session, data).authenticate() is not None
+
+    # The admin group changed, so the next login updates the stored user.
+    data["groups"] = ["mealie_user"]
+    assert OpenIDProvider(session, data).authenticate() is not None
+
+    db = get_repositories(session, group_id=None, household_id=None)
+    user = db.users.get_one(username, "username")
+    assert user is not None
+    assert not user.admin
+    assert user.email is None
+
+
 def test_claims_logging(monkeypatch: MonkeyPatch, caplog, session: Session):
     monkeypatch.setenv("OIDC_REQUIRES_EMAIL_VERIFICATION", "true")
     get_app_settings.cache_clear()
