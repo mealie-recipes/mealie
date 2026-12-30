@@ -56,6 +56,7 @@ export interface AppInfo {
   allowedIframeHosts?: string[];
   brandingName?: string;
   brandingLogoUrl?: string | null;
+  shareHost?: string | null;
 }
 export interface AppStartupInfo {
   isFirstLogin: boolean;
