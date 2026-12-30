@@ -51,9 +51,8 @@ describe("profile email validation", () => {
 
   afterEach(() => vi.unstubAllGlobals());
 
-  async function submitWithEmail(email: string) {
-    vi.stubGlobal("useMealieAuth", () => ({ user: ref(mockUser(email)), getSession: mocks.getSession }));
-    const wrapper = mount(ProfileEditPage, {
+  function mountPage() {
+    return mount(ProfileEditPage, {
       global: {
         plugins: [
           createVuetify({ components }),
@@ -72,6 +71,11 @@ describe("profile email validation", () => {
         mocks: { $appInfo: { allowPasswordLogin: true }, $globals: { icons: {} } },
       },
     });
+  }
+
+  async function submitWithEmail(email: string) {
+    vi.stubGlobal("useMealieAuth", () => ({ user: ref(mockUser(email)), getSession: mocks.getSession }));
+    const wrapper = mountPage();
     try {
       await (wrapper.vm as unknown as { updateUser: () => Promise<void> }).updateUser();
       await flushPromises();
@@ -94,5 +98,89 @@ describe("profile email validation", () => {
       "a5f4e3d2-0000-4000-8000-000000000001",
       expect.objectContaining({ email: "user@example.com" }),
     );
+  });
+
+  test.each([null, "", undefined])("saves the profile of a user without an email (%s)", async (email) => {
+    vi.stubGlobal("useMealieAuth", () => ({
+      user: ref({ ...mockUser(""), email, authMethod: "OIDC" }),
+      getSession: mocks.getSession,
+    }));
+    const wrapper = mountPage();
+    try {
+      const inputs = wrapper.findAll("input");
+      await inputs[0]!.setValue("new-username");
+      await inputs[1]!.setValue("New Name");
+      await (wrapper.vm as unknown as { updateUser: () => Promise<void> }).updateUser();
+      await flushPromises();
+
+      expect(mocks.updateOne).toHaveBeenCalledWith(
+        "a5f4e3d2-0000-4000-8000-000000000001",
+        expect.objectContaining({ username: "new-username", fullName: "New Name", email: null }),
+      );
+    }
+    finally {
+      wrapper.unmount();
+    }
+  });
+
+  test.each(["", null])("sends null when a user without an email clears a newly typed one (%s)", async (cleared) => {
+    vi.stubGlobal("useMealieAuth", () => ({
+      user: ref({ ...mockUser(""), email: null, authMethod: "OIDC" }),
+      getSession: mocks.getSession,
+    }));
+    const wrapper = mountPage();
+    try {
+      const emailInput = wrapper.findAllComponents(components.VTextField)
+        .find(field => field.props("label") === messages.user.email)!;
+      emailInput.vm.$emit("update:modelValue", "temporary@example.com");
+      await flushPromises();
+      emailInput.vm.$emit("update:modelValue", cleared);
+      await flushPromises();
+      await (wrapper.vm as unknown as { updateUser: () => Promise<void> }).updateUser();
+      await flushPromises();
+
+      expect(mocks.updateOne).toHaveBeenCalledWith(
+        "a5f4e3d2-0000-4000-8000-000000000001",
+        expect.objectContaining({ email: null }),
+      );
+    }
+    finally {
+      wrapper.unmount();
+    }
+  });
+
+  test.each([
+    [null, "not-an-email", false],
+    ["", "   ", false],
+    [null, "new@example.com", true],
+    ["user@example.com", "", false],
+    ["user@example.com", null, false],
+  ])("validates a changed email (saved: %s, entered: %s)", async (saved, entered, valid) => {
+    vi.stubGlobal("useMealieAuth", () => ({
+      user: ref({ ...mockUser(""), email: saved, authMethod: saved ? "Mealie" : "OIDC" }),
+      getSession: mocks.getSession,
+    }));
+    const wrapper = mountPage();
+    try {
+      const emailInput = wrapper.findAllComponents(components.VTextField)
+        .find(field => field.props("label") === messages.user.email)!;
+      emailInput.vm.$emit("update:modelValue", entered);
+      await flushPromises();
+      await (wrapper.vm as unknown as { updateUser: () => Promise<void> }).updateUser();
+      await flushPromises();
+
+      if (valid) {
+        expect(mocks.updateOne).toHaveBeenCalledWith(
+          "a5f4e3d2-0000-4000-8000-000000000001",
+          expect.objectContaining({ email: entered }),
+        );
+      }
+      else {
+        expect(mocks.updateOne).not.toHaveBeenCalled();
+      }
+    }
+    finally {
+      wrapper.unmount();
+    }
   });
 });

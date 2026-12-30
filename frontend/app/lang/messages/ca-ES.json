@@ -1362,7 +1362,11 @@
     "invalid-url": "La URL ha de ser vàlida",
     "no-whitespace": "No es permeten espais en blanc",
     "min-length": "Ha de tenir almenys {min} caràcters",
-    "max-length": "Ha de tenir com a màxim {max} caràcter|Ha de tenir com a màxim {max} caràcters"
+    "max-length": "Ha de tenir com a màxim {max} caràcter|Ha de tenir com a màxim {max} caràcters",
+    "invalid-number": "Ha de ser un nombre vàlid",
+    "whole-number": "Ha de ser un nombre enter",
+    "min-value": "Ha de ser com a mínim {min}",
+    "max-value": "Ha de ser com a màxim {max}"
   },
   "announcements": {
     "announcements": "Anuncis",

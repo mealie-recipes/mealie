@@ -1362,7 +1362,11 @@
     "invalid-url": "Doit être une URL valide",
     "no-whitespace": "Aucun espace n'est autorisé",
     "min-length": "Doit contenir au moins {min} caractères",
-    "max-length": "Doit comporter au maximum {max} caractère|Doit comporter au maximum {max} caractères"
+    "max-length": "Doit comporter au maximum {max} caractère|Doit comporter au maximum {max} caractères",
+    "invalid-number": "Must Be A Valid Number",
+    "whole-number": "Must Be A Whole Number",
+    "min-value": "Must Be At Least {min}",
+    "max-value": "Must Be At Most {max}"
   },
   "announcements": {
     "announcements": "Annonces",
