@@ -30,11 +30,15 @@ async function mountSwitch() {
   return wrapper;
 }
 
-async function clickPage() {
-  document.body.click();
-  // the switch answers a click after the browser has handled it
+/** The switch answers an event after the browser has handled it */
+async function settle() {
   await new Promise(resolve => setTimeout(resolve));
   await flushPromises();
+}
+
+async function clickPage() {
+  document.body.click();
+  await settle();
 }
 
 const isScreenLocked = () => locks.some(lock => !lock.released);
@@ -77,6 +81,33 @@ describe("WakelockSwitch", () => {
     expect(requestLock).toHaveBeenCalledTimes(3);
   });
 
+  test("asks again when the clicked element stops the click", async () => {
+    requestLock.mockImplementationOnce(refuse);
+    await mountSwitch();
+    const ingredient = document.body.appendChild(document.createElement("button"));
+    ingredient.addEventListener("click", event => event.stopPropagation());
+
+    ingredient.click();
+    await settle();
+    ingredient.remove();
+    expect(isScreenLocked()).toBe(true);
+  });
+
+  test("asks again after the browser refused a page that was opened in the background", async () => {
+    const visibility = vi.spyOn(document, "visibilityState", "get").mockReturnValue("hidden");
+    await mountSwitch();
+    expect(requestLock).not.toHaveBeenCalled();
+
+    requestLock.mockImplementationOnce(refuse);
+    visibility.mockRestore();
+    document.dispatchEvent(new Event("visibilitychange"));
+    await settle();
+    expect(requestLock).toHaveBeenCalledTimes(1);
+
+    await clickPage();
+    expect(isScreenLocked()).toBe(true);
+  });
+
   test("doesn't ask again when the click turns the switch off", async () => {
     requestLock.mockImplementationOnce(refuse);
     const wrapper = await mountSwitch();
@@ -85,6 +116,19 @@ describe("WakelockSwitch", () => {
     await clickPage();
     expect(wrapper.find("input").element.checked).toBe(false);
     expect(requestLock).toHaveBeenCalledTimes(1);
+  });
+
+  test("doesn't keep the screen awake when the lock arrives after the switch is turned off", async () => {
+    let grant = () => {};
+    const grantLock = requestLock.getMockImplementation()!;
+    requestLock.mockImplementationOnce(() => new Promise(resolve => grant = () => resolve(grantLock())));
+    const wrapper = await mountSwitch();
+
+    wrapper.find("input").element.click();
+    grant();
+    await settle();
+    expect(locks).toHaveLength(1);
+    expect(isScreenLocked()).toBe(false);
   });
 
   test("doesn't keep the screen awake when the click leaves the page", async () => {

@@ -35,22 +35,28 @@ const wakeLock = computed({
     handleLock();
   },
 });
-// Safari refuses the lock until the user has clicked or tapped the page
-let wasRefused = false;
+let shouldAskAgain = false;
 let isUnmounted = false;
 async function lockScreen() {
   if (wakeIsSupported) {
+    // useWakeLock would ask by itself once the page is visible, and nothing would handle a refusal
+    if (document.visibilityState !== "visible") {
+      shouldAskAgain = true;
+      return;
+    }
+
     console.debug("Wake Lock Requested");
     try {
       await request("screen");
-      // the lock may arrive after the user has left the page
-      if (isUnmounted) {
+      // the lock may arrive after the user has turned the switch off or left the page
+      if (isUnmounted || !userExperiencePreferences.value.lockScreen) {
         await release();
       }
     }
     catch (error) {
+      // Safari refuses the lock until the user has clicked or tapped the page
       console.debug("Wake Lock Refused", error);
-      wasRefused = true;
+      shouldAskAgain = true;
     }
   }
 }
@@ -60,13 +66,16 @@ async function unlockScreen() {
     await release();
   }
 }
-useEventListener(window, "click", () => {
-  if (wasRefused) {
-    wasRefused = false;
+function askAgain() {
+  if (shouldAskAgain) {
+    shouldAskAgain = false;
     // wait until the click is handled, since it may turn the switch off
     setTimeout(handleLock);
   }
-});
+}
+// some elements stop the click before it bubbles up to the window
+useEventListener(window, "click", askAgain, { capture: true });
+useEventListener(document, "visibilitychange", askAgain);
 onMounted(() => handleLock());
 onUnmounted(() => {
   isUnmounted = true;
