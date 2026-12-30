@@ -361,6 +361,58 @@ def test_shopping_lists_add_nested_recipe_ingredients(
     assert refs[0]["recipeQuantity"] == 1
 
 
+@pytest.mark.parametrize("linked_recipe_first", [True, False])
+def test_shopping_lists_add_nested_recipe_keeps_reference_for_each_recipe(
+    api_client: TestClient,
+    unique_user: TestUser,
+    shopping_lists: list[ShoppingListOut],
+    linked_recipe_first: bool,
+):
+    """A food that a recipe shares with its linked recipe has a separate reference for each recipe."""
+    shopping_list = random.choice(shopping_lists)
+    database = unique_user.repos
+    food = database.ingredient_foods.create(IngredientFoodSave(name=random_string(10), group_id=unique_user.group_id))
+
+    linked_recipe: RecipeOut = database.recipes.create(
+        RecipeDraft(
+            name=random_string(10),
+            user_id=unique_user.user_id,
+            group_id=unique_user.group_id,
+            recipe_ingredient=[RecipeIngredient(food=food, quantity=1)],
+        )
+    )
+
+    ingredients = [
+        RecipeIngredient(referenced_recipe=linked_recipe, quantity=2),
+        RecipeIngredient(food=food, quantity=3),
+    ]
+    if not linked_recipe_first:
+        ingredients.reverse()
+
+    recipe: RecipeOut = database.recipes.create(
+        RecipeDraft(
+            name=random_string(10),
+            user_id=unique_user.user_id,
+            group_id=unique_user.group_id,
+            recipe_ingredient=ingredients,
+        )
+    )
+
+    response = api_client.post(
+        api_routes.households_shopping_lists_item_id_recipe(shopping_list.id),
+        json=utils.jsonify([ShoppingListAddRecipeParamsBulk(recipe_id=recipe.id).model_dump()]),
+        headers=unique_user.token,
+    )
+    shopping_list_data = utils.assert_deserialize(response, 200)
+
+    assert len(shopping_list_data["listItems"]) == 1
+    item = shopping_list_data["listItems"][0]
+    assert item["quantity"] == 5
+
+    refs = {ref["recipeId"]: (ref["recipeQuantity"], ref["recipeScale"]) for ref in item["recipeReferences"]}
+    assert refs == {str(recipe.id): (3, 1), str(linked_recipe.id): (1, 2)}
+
+
 @pytest.mark.parametrize("is_private_household", [True, False])
 @pytest.mark.parametrize("household_lock_recipe_edits", [True, False])
 def test_shopping_lists_add_cross_household_recipe(
