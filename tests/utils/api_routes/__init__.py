@@ -512,6 +512,11 @@ def media_recipes_recipe_id_images_timeline_timeline_event_id_file_name(recipe_i
     return f"{prefix}/media/recipes/{recipe_id}/images/timeline/{timeline_event_id}/{file_name}"
 
 
+def media_recipes_recipe_id_video(recipe_id):
+    """`/api/media/recipes/{recipe_id}/video`"""
+    return f"{prefix}/media/recipes/{recipe_id}/video"
+
+
 def media_users_user_id_file_name(user_id, file_name):
     """`/api/media/users/{user_id}/{file_name}`"""
     return f"{prefix}/media/users/{user_id}/{file_name}"
@@ -605,6 +610,11 @@ def recipes_slug_image(slug):
 def recipes_slug_last_made(slug):
     """`/api/recipes/{slug}/last-made`"""
     return f"{prefix}/recipes/{slug}/last-made"
+
+
+def recipes_slug_video(slug):
+    """`/api/recipes/{slug}/video`"""
+    return f"{prefix}/recipes/{slug}/video"
 
 
 def recipes_timeline_events_item_id(item_id):

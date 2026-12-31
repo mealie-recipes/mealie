@@ -407,6 +407,7 @@ export interface RecipeDraft {
   name?: string | null;
   slug?: string;
   image?: unknown;
+  video?: string | null;
   recipeServings?: number;
   recipeYieldQuantity?: number;
   recipeYield?: string | null;

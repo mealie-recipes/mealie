@@ -23,6 +23,10 @@ export const useStaticRoutes = () => {
     )}`;
   }
 
+  function recipeVideo(recipeId: string, version: string | unknown = "") {
+    return `${prefix}/media/recipes/${recipeId}/video?version=${UnknownToString(version)}`;
+  }
+
   function recipeTimelineEventImage(recipeId: string, timelineEventId: string) {
     return `${prefix}/media/recipes/${recipeId}/images/timeline/${timelineEventId}/original.webp`;
   }
@@ -43,6 +47,7 @@ export const useStaticRoutes = () => {
     recipeImage,
     recipeSmallImage,
     recipeTinyImage,
+    recipeVideo,
     recipeTimelineEventImage,
     recipeTimelineEventSmallImage,
     recipeTimelineEventTinyImage,

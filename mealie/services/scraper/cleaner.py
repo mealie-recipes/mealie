@@ -93,6 +93,8 @@ def clean(recipe_data: RecipeDraft | dict, translator: Translator, url=None) -> 
     recipe_data["recipeInstructions"] = clean_instructions(recipe_data.get("recipeInstructions", []))
 
     recipe_data["image"] = clean_image(recipe_data.get("image"))[0]
+    # schema.org uses `video` for a VideoObject or URL, while Mealie's `video` is the key of an uploaded file
+    recipe_data.pop("video", None)
     recipe_data["orgURL"] = url or recipe_data.get("orgURL")
     recipe_data["notes"] = clean_notes(recipe_data.get("notes"))
     recipe_data["rating"] = clean_int(recipe_data.get("rating"))

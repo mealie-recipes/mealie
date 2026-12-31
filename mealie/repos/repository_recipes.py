@@ -213,6 +213,18 @@ class RepositoryRecipes(RecipeSuggestionMixin, HouseholdRepositoryGeneric[Recipe
         entry.image = None
         self.session.commit()
 
+    def update_video(self, slug: str) -> str:
+        entry: RecipeModel = self._query_one(match_value=slug)
+        entry.video = cache.new_key()
+        self.session.commit()
+
+        return entry.video
+
+    def delete_video(self, slug: str) -> None:
+        entry: RecipeModel = self._query_one(match_value=slug)
+        entry.video = None
+        self.session.commit()
+
     def count_uncategorized(self, count=True, override_schema=None):
         return self._count_attribute(
             attribute_name=RecipeModel.recipe_category,

@@ -6,7 +6,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from shutil import copytree, rmtree
 from textwrap import dedent
-from typing import Any
+from typing import Any, BinaryIO
 from uuid import UUID, uuid4
 from zipfile import ZipFile
 
@@ -489,13 +489,13 @@ class RecipeService(RecipeServiceBase):
     ) -> RecipeOut:
         """Create a recipe from a pasted recipe dump produced by Mealie (see `parse_mealie_export`).
 
-        A paste carries no files, so its image key and asset entries would point at nothing, and
-        comments belong to the recipe they were written on. All three are dropped before
+        A paste carries no files, so its image key, video key and asset entries would point at
+        nothing, and comments belong to the recipe they were written on. All four are dropped before
         validation, so a hand-edited comment cannot fail the import.
 
         Raises `InvalidMealieExportError` with a translated message when the dump cannot be imported.
         """
-        recipe = {k: v for k, v in recipe.items() if k not in ("image", "assets", "comments")}
+        recipe = {k: v for k, v in recipe.items() if k not in ("image", "video", "assets", "comments")}
         try:
             cleaned = self.clean_recipe_dict(recipe)
             if not include_tags:
@@ -540,6 +540,9 @@ class RecipeService(RecipeServiceBase):
         if recipe_dict is None:
             raise exceptions.UnexpectedNone("No json data found in Zip")
 
+        # The archive holds no video file, so a video key would point at nothing
+        recipe_dict.pop("video", None)
+
         recipe_data = RecipeDraft(**self.clean_recipe_dict(recipe_dict))
         self._apply_household_visibility(recipe_data)
         recipe = self.create_one(recipe_data)
@@ -553,7 +556,9 @@ class RecipeService(RecipeServiceBase):
         """Duplicates a recipe and returns the new recipe."""
 
         old_recipe = self.get_one(old_slug_or_id)
-        new_recipe_data = old_recipe.model_dump(exclude={"id", "name", "slug", "image", "comments"}, round_trip=True)
+        new_recipe_data = old_recipe.model_dump(
+            exclude={"id", "name", "slug", "image", "video", "comments"}, round_trip=True
+        )
         draft = RecipeDraft.model_validate(new_recipe_data)
 
         # Asset images in steps directly link to the original recipe, so we
@@ -574,6 +579,7 @@ class RecipeService(RecipeServiceBase):
         draft.id = uuid4()
         draft.slug = create_recipe_slug(new_name)
         draft.image = cache.cache_key.new_key() if old_recipe.image else None
+        draft.video = cache.cache_key.new_key() if old_recipe.video else None
         draft.recipe_instructions = list(map(replace_recipe_step, old_recipe.recipe_instructions))
         draft.recipe_ingredient = list(map(copy_recipe_ingredient, old_recipe.recipe_ingredient))
 
@@ -705,16 +711,20 @@ class RecipeService(RecipeServiceBase):
         return new_data
 
     @staticmethod
-    def _preserve_omitted_image(recipe: RecipeOut, update_data: RecipeDraft) -> RecipeDraft:
-        """Keeps the stored image when the payload doesn't mention it.
+    def _preserve_omitted_media(recipe: RecipeOut, update_data: RecipeDraft) -> RecipeDraft:
+        """Keeps the stored image and video when the payload doesn't mention them.
 
         Updates are a full overwrite, so a client that round-trips a recipe without echoing
         `image` back would otherwise clear it. The image files stay on disk, leaving a recipe
         that has a picture but no longer says so - which reads to the frontend as "no image".
         The image is owned by the `/{slug}/image` endpoints; an update only carries it along.
+        The same applies to the video and the `/{slug}/video` endpoints.
         """
         if "image" not in update_data.model_fields_set:
             update_data.image = recipe.image
+
+        if "video" not in update_data.model_fields_set:
+            update_data.video = recipe.video
 
         return update_data
 
@@ -776,7 +786,7 @@ class RecipeService(RecipeServiceBase):
         if not update_data.name:
             raise exceptions.MissingRequiredData("Recipe name is required")
 
-        update_data = self._preserve_omitted_image(recipe, update_data)
+        update_data = self._preserve_omitted_media(recipe, update_data)
         update_data = self._remove_non_existent_ingredient_references(update_data)
         update_data = self._remove_non_existent_note_references(update_data)
         update_data = self._resolve_ingredient_sub_recipes(update_data)
@@ -806,6 +816,26 @@ class RecipeService(RecipeServiceBase):
 
         self.group_recipes.delete_image(slug)
         return None
+
+    def update_recipe_video(self, slug: str, video: BinaryIO) -> str:
+        recipe = self.get_one(slug)
+        if not self.can_update([recipe.slug]):
+            raise exceptions.PermissionDenied("You do not have permission to edit this recipe.")
+
+        data_service = RecipeDataService(recipe.id)
+        data_service.write_video(video)
+
+        return self.group_recipes.update_video(slug)
+
+    def delete_recipe_video(self, slug: str) -> None:
+        recipe = self.get_one(slug)
+        if not self.can_update([recipe.slug]):
+            raise exceptions.PermissionDenied("You do not have permission to edit this recipe.")
+
+        data_service = RecipeDataService(recipe.id)
+        data_service.delete_video()
+
+        self.group_recipes.delete_video(slug)
 
     def patch_one(self, slug_or_id: str | UUID, patch_data: RecipeDraft) -> RecipeOut:
         recipe = self._pre_update_check(slug_or_id, patch_data)

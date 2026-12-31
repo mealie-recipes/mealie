@@ -84,6 +84,7 @@ class RecipeModel(SqlAlchemyBase, BaseMixins):
     description: FilterableColumn[str | None] = mapped_column(sa.String)
 
     image: FilterableColumn[str | None] = mapped_column(sa.String)
+    video: FilterableColumn[str | None] = mapped_column(sa.String)
 
     # Time Related Properties
     total_time: FilterableColumn[str | None] = mapped_column(sa.String)

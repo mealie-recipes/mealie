@@ -101,7 +101,7 @@ def body_indicates_challenge(content: bytes) -> bool:
     return any(marker in sample for marker in _CHALLENGE_BODY_MARKERS)
 
 
-def _build_transport(impersonate: str, proxy: str | None = None) -> AsyncSafeTransport:
+def _build_transport(impersonate: str, proxy: str | None = None, timeout: int = SCRAPER_TIMEOUT) -> AsyncSafeTransport:
     settings = get_app_settings()
     kwargs: dict = {
         "impersonate": impersonate,
@@ -111,6 +111,8 @@ def _build_transport(impersonate: str, proxy: str | None = None) -> AsyncSafeTra
         "verify": False,
         "allow_hosts": settings.http_allow_list,
         "deny_hosts": settings.http_disallow_list,
+        # curl enforces this on the whole transfer, so a longer `timeout` has to reach the transport too
+        "timeout": timeout,
     }
     if proxy:
         # The transport still validates the target host, but it cannot pin the connection: curl
@@ -132,7 +134,7 @@ async def _read_capped(resp: httpx.Response, timeout: int, max_bytes: int | None
         if declared_length and declared_length.isdigit() and int(declared_length) > max_bytes:
             raise ResponseTooLargeError(f"declared content-length {declared_length} exceeds {max_bytes} bytes")
 
-    content = b""
+    content = bytearray()
     start_time = time.monotonic()
     async for chunk in resp.aiter_bytes(chunk_size=1024):
         content += chunk
@@ -141,7 +143,7 @@ async def _read_capped(resp: httpx.Response, timeout: int, max_bytes: int | None
         # Servers that omit or understate Content-Length are caught by the running total.
         if max_bytes is not None and len(content) > max_bytes:
             raise ResponseTooLargeError(f"response body exceeds {max_bytes} bytes")
-    return content
+    return bytes(content)
 
 
 async def _sleep_backoff(retry_after: str | None, deadline: float) -> None:
@@ -181,7 +183,7 @@ async def _attempt(
     - When both ``result`` is None and ``blocked`` is False, the response was a hard error that
       rotating won't fix, and the caller should stop.
     """
-    transport = _build_transport(impersonation, proxy)
+    transport = _build_transport(impersonation, proxy, timeout)
     async with AsyncClient(transport=transport) as client:
         async with client.stream(method, url, timeout=timeout, follow_redirects=True) as resp:
             status_code = resp.status_code

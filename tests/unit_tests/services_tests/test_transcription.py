@@ -4,6 +4,7 @@ import pytest
 import yt_dlp
 
 import mealie.services.openai.transcription as transcription_module
+from mealie.core.exceptions import VideoDownloadError
 from mealie.services.openai import transcription
 from mealie.services.recipe.import_workflow.compilers.transcription import TranscriptionCompiler
 
@@ -170,3 +171,9 @@ def test_download_video_falls_back_to_audio_only_format(settings_stub, fake_yt_d
 
     assert selected["vcodec"] == "none"
     assert selected["acodec"] != "none"
+
+
+def test_download_video_file_reports_missing_file(settings_stub, fake_yt_dlp, tmp_path):
+    """yt-dlp skips files over the size limit without raising"""
+    with pytest.raises(VideoDownloadError):
+        transcription_module.download_video_file("https://example.com/video", tmp_path, 100)

@@ -21,6 +21,10 @@ Everything you provide is read and combined into a single recipe, so you can pai
 
 [Creation Demo](https://demo.mealie.io/g/home/r/create/url){ .md-button .md-button--primary .align-right }
 
+### Recipe Images and Videos
+
+Each recipe can have an image, a cooking video, both, or neither. Use the **Image** and **Video** buttons in the recipe editor to upload a file or fetch one from a URL. Videos can be MP4, MOV, or WebM files, and a video URL can point to a file or to a site such as YouTube. Videos fetched from a URL can be up to 200 MB. When a recipe has both, swipe or use the arrows to switch between them.
+
 ### Importing Recipes
 
 Mealie supports importing recipes from a few other sources besides websites. Currently the following sources are supported:
@@ -295,7 +299,7 @@ There is a small management area for users, households, and groups.
 
 ### Backups
 
-The backups page provides a full system backup of your installation including all assets and images related to recipes. These are archived into a zip file and stored on the server but can also be downloaded through the UI. Due to some issues in the past, Mealie no longer performs automatic backups; **it is advised that during setup you also set up a backup strategy to ensure your data is not lost.**
+The backups page provides a full system backup of your installation including all assets, images, and videos related to recipes. These are archived into a zip file and stored on the server but can also be downloaded through the UI. Due to some issues in the past, Mealie no longer performs automatic backups; **it is advised that during setup you also set up a backup strategy to ensure your data is not lost.**
 
 
 [Backups Demo](https://demo.mealie.io/admin/backups){ .md-button .md-button--primary }

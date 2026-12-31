@@ -1,12 +1,12 @@
 <template>
   <div>
     <div class="d-flex justify-end flex-wrap align-stretch">
-      <RecipePageInfoCardImage
-        v-if="landscape && recipe.image"
+      <RecipePageInfoCardMedia
+        v-if="landscape && hasMedia"
         :recipe="recipe"
       />
       <v-card
-        :width="landscape || !recipe.image ? '100%' : '50%'"
+        :width="landscape || !hasMedia ? '100%' : '50%'"
         flat
         class="d-flex flex-column justify-center align-center"
       >
@@ -81,8 +81,8 @@
           </v-container>
         </v-card-text>
       </v-card>
-      <RecipePageInfoCardImage
-        v-if="!landscape && recipe.image"
+      <RecipePageInfoCardMedia
+        v-if="!landscape && hasMedia"
         :recipe="recipe"
         max-width="50%"
         class="my-auto"
@@ -97,7 +97,7 @@ import RecipeRating from "~/components/Domain/Recipe/RecipeRating.vue";
 import RecipeLastMade from "~/components/Domain/Recipe/RecipeLastMade.vue";
 import RecipeTimeCard from "~/components/Domain/Recipe/RecipeTimeCard.vue";
 import RecipeYield from "~/components/Domain/Recipe/RecipeYield.vue";
-import RecipePageInfoCardImage from "~/components/Domain/Recipe/RecipePage/RecipePageParts/RecipePageInfoCardImage.vue";
+import RecipePageInfoCardMedia from "~/components/Domain/Recipe/RecipePage/RecipePageParts/RecipePageInfoCardMedia.vue";
 import UserAvatar from "~/components/Domain/User/UserAvatar.vue";
 import { useUserStore } from "~/composables/store/use-user-store";
 import type { RecipeOut } from "~/lib/api/types/recipe";
@@ -118,6 +118,8 @@ const { isOwnGroup } = useLoggedInState();
 // group members aren't visible outside the group, so don't fetch them
 const users = isOwnGroup.value ? useUserStore().store : ref<UserSummary[]>([]);
 const owner = computed(() => users.value.find(u => u.id === props.recipe.userId));
+
+const hasMedia = computed(() => !!(props.recipe.image || props.recipe.video));
 
 const hasTime = computed(() => {
   const { prepTime, totalTime, performTime, prepTimeSeconds, totalTimeSeconds, performTimeSeconds } = props.recipe;

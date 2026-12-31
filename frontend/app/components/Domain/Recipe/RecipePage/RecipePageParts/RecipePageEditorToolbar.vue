@@ -8,6 +8,14 @@
       @refresh="refreshImage"
       @delete="deleteImage"
     />
+    <RecipeVideoUploadBtn
+      class="my-2 ml-1"
+      :slug="recipe.slug"
+      :uploading="uploadingVideo"
+      @upload="uploadVideo"
+      @refresh="refreshVideo"
+      @delete="deleteVideo"
+    />
     <RecipeSettingsMenu
       v-model="recipe.settings"
       class="my-2 mx-1"
@@ -60,6 +68,7 @@ import { usePageState, usePageUser } from "~/composables/recipe-page/shared-stat
 import type { RecipeOut } from "~/lib/api/types/recipe";
 import { useUserApi } from "~/composables/api";
 import RecipeImageUploadBtn from "~/components/Domain/Recipe/RecipeImageUploadBtn.vue";
+import RecipeVideoUploadBtn from "~/components/Domain/Recipe/RecipeVideoUploadBtn.vue";
 import RecipeSettingsMenu from "~/components/Domain/Recipe/RecipeSettingsMenu.vue";
 import { useUserStore } from "~/composables/store/use-user-store";
 import UserAvatar from "~/components/Domain/User/UserAvatar.vue";
@@ -160,5 +169,30 @@ async function deleteImage() {
   // The image is already deleted on the backend, just need to update the UI
   recipe.value.image = "";
   imageKey.value++;
+}
+
+const uploadingVideo = ref(false);
+
+async function uploadVideo(fileObject: File) {
+  if (!recipe.value || !recipe.value.slug) {
+    return;
+  }
+
+  uploadingVideo.value = true;
+  const { data } = await api.recipes.updateVideo(recipe.value.slug, fileObject);
+  uploadingVideo.value = false;
+
+  if (data?.video) {
+    recipe.value.video = data.video;
+  }
+}
+
+function refreshVideo(video: string) {
+  recipe.value.video = video;
+}
+
+function deleteVideo() {
+  // The video is already deleted on the backend, just need to update the UI
+  recipe.value.video = null;
 }
 </script>

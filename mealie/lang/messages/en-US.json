@@ -13,6 +13,7 @@
         "made-this-for-drink": "{name} made this for a drink",
         "made-this-for-dessert": "{name} made this for dessert",
         "recipe-image-deleted": "Recipe image deleted",
+        "recipe-video-deleted": "Recipe video deleted",
         "recipe-defaults": {
             "name": "New Recipe"
         },

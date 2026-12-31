@@ -115,6 +115,42 @@ def download_video(url: str, temp_path: Path) -> TranscribedAudio:
         raise exceptions.VideoDownloadError(f"Failed to download video: {e}") from e
 
 
+def download_video_file(url: str, temp_path: Path, max_bytes: int) -> Path:
+    """Downloads a video URL as a browser-playable file, up to 1080p. Expects a URL that passes `is_video_url`."""
+
+    import yt_dlp
+
+    ydl_opts = {
+        # H.264 with AAC plays in every browser, so other codecs are only a fallback
+        "format": (
+            "bestvideo[vcodec^=avc1][height<=1080]+bestaudio[ext=m4a]"
+            "/best[ext=mp4][height<=1080]/best[height<=1080]/best"
+        ),
+        "merge_output_format": "mp4",
+        "outtmpl": str(temp_path / "video.%(ext)s"),
+        "max_filesize": max_bytes,
+        "noplaylist": True,
+        "quiet": True,
+    }
+
+    settings = get_app_settings()
+    if settings.YTDLP_COOKIEFILE:
+        ydl_opts["cookiefile"] = settings.YTDLP_COOKIEFILE
+
+    try:
+        with yt_dlp.YoutubeDL(ydl_opts) as ydl:
+            ydl.extract_info(url, download=True)
+    except Exception as e:
+        raise exceptions.VideoDownloadError(f"Failed to download video: {e}") from e
+
+    # yt-dlp skips a file over `max_filesize` without raising, and may leave partial files behind
+    video = next((file for file in temp_path.glob("video.*") if file.suffix in (".mp4", ".webm", ".mov")), None)
+    if video is None:
+        raise exceptions.VideoDownloadError("No video was downloaded. It may be too large or unavailable.")
+
+    return video
+
+
 def read_subtitles(video_data: TranscribedAudio) -> str:
     """Reads the downloaded subtitle file, if there is one. Returns an empty string on failure."""
 

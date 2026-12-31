@@ -1,15 +1,26 @@
 import asyncio
 import shutil
 import tempfile
+from io import BytesIO
 from logging import Logger
 from pathlib import Path
+from typing import BinaryIO
 
 from pydantic import UUID4
 
+from mealie.core.exceptions import VideoDownloadError
 from mealie.pkgs import img, safehttp
 from mealie.schema.recipe.recipe import RecipeOut
 from mealie.schema.recipe.recipe_image_types import RecipeImageTypes
+from mealie.schema.recipe.recipe_video_types import RecipeVideoTypes
 from mealie.services._base_service import BaseService
+from mealie.services.openai import transcription
+
+VIDEO_MAX_DOWNLOAD_BYTES = 200 * 1024 * 1024
+VIDEO_DOWNLOAD_TIMEOUT = 120
+
+# Images and audio share the MP4 container, and only the brand tells them apart from videos
+NON_VIDEO_MP4_BRANDS = {b"avif", b"avis", b"heic", b"heix", b"mif1", b"msf1", b"M4A ", b"M4B "}
 
 
 async def gather_with_concurrency(n, *coros, ignore_exceptions=False):
@@ -51,6 +62,25 @@ class NotAnImageError(Exception):
     pass
 
 
+class NotAVideoError(Exception):
+    pass
+
+
+def detect_video_type(header: bytes) -> RecipeVideoTypes | None:
+    """Identifies the video container from the first bytes of a file, or `None` if it isn't a supported one."""
+    if header[4:8] == b"ftyp":
+        brand = header[8:12]
+        if brand in NON_VIDEO_MP4_BRANDS:
+            return None
+        return RecipeVideoTypes.mov if brand == b"qt  " else RecipeVideoTypes.mp4
+
+    # Matroska files share WebM's signature but name a different document type
+    if header.startswith(b"\x1a\x45\xdf\xa3") and b"webm" in header:
+        return RecipeVideoTypes.webm
+
+    return None
+
+
 class InvalidDomainError(Exception):
     pass
 
@@ -61,7 +91,7 @@ class RecipeDataService(BaseService):
     def __init__(self, recipe_id: UUID4, logger: Logger | None = None) -> None:
         """
         RecipeDataService is a service that consolidates the reading/writing actions related
-        to assets, and images for a recipe.
+        to assets, images, and videos for a recipe.
         """
         super().__init__()
 
@@ -72,9 +102,10 @@ class RecipeDataService(BaseService):
         self.dir_data = RecipeOut.directory_from_id(self.recipe_id)
         self.dir_image = self.dir_data.joinpath("images")
         self.dir_image_timeline = self.dir_image.joinpath("timeline")
+        self.dir_video = self.dir_data.joinpath("videos")
         self.dir_assets = self.dir_data.joinpath("assets")
 
-        for dir in [self.dir_image, self.dir_image_timeline, self.dir_assets]:
+        for dir in [self.dir_image, self.dir_image_timeline, self.dir_video, self.dir_assets]:
             dir.mkdir(parents=True, exist_ok=True)
 
     def delete_all_data(self) -> None:
@@ -113,6 +144,74 @@ class RecipeDataService(BaseService):
         for img_type in RecipeImageTypes:
             image_path = image_dir.joinpath(img_type.value)
             image_path.unlink(missing_ok=True)
+
+    def write_video(self, video: BinaryIO) -> Path:
+        """Stores the video as the recipe's only video. Raises `NotAVideoError` for unsupported files."""
+        # Staged like images, so a failed upload leaves the existing video in place
+        with tempfile.TemporaryDirectory(dir=self.dir_video) as staging_dir:
+            staged_video_path = Path(staging_dir) / "upload"
+            with staged_video_path.open("wb") as buffer:
+                shutil.copyfileobj(video, buffer)
+
+            with staged_video_path.open("rb") as buffer:
+                video_type = detect_video_type(buffer.read(64))
+
+            if video_type is None:
+                raise NotAVideoError("File is not a supported video")
+
+            final_video_path = self.dir_video.joinpath(video_type.value)
+            staged_video_path.replace(final_video_path)
+
+        for other_type in RecipeVideoTypes:
+            if other_type is not video_type:
+                self.dir_video.joinpath(other_type.value).unlink(missing_ok=True)
+
+        return final_video_path
+
+    def delete_video(self) -> None:
+        for video_type in RecipeVideoTypes:
+            self.dir_video.joinpath(video_type.value).unlink(missing_ok=True)
+
+    async def scrape_video(self, video_url: str) -> Path | None:
+        """Downloads the video at `video_url` into the recipe's video directory.
+
+        Accepts a direct link to a video file, or a page on a site yt-dlp supports, such as YouTube.
+        Returns the path the video was written to, or `None` if nothing could be downloaded.
+        """
+        self.logger.info(f"Video URL: {video_url}")
+
+        if await asyncio.to_thread(transcription.is_video_url, video_url):
+            with tempfile.TemporaryDirectory() as temp_dir:
+                try:
+                    downloaded = await asyncio.to_thread(
+                        transcription.download_video_file, video_url, Path(temp_dir), VIDEO_MAX_DOWNLOAD_BYTES
+                    )
+                except VideoDownloadError:
+                    self.logger.exception("Failed to download video")
+                    return None
+
+                with downloaded.open("rb") as video:
+                    return self.write_video(video)
+
+        try:
+            r = await safehttp.resilient_fetch(
+                video_url,
+                timeout=VIDEO_DOWNLOAD_TIMEOUT,
+                allow_flaresolverr=False,
+                max_bytes=VIDEO_MAX_DOWNLOAD_BYTES,
+            )
+        except safehttp.InvalidDomainError as e:
+            raise InvalidDomainError(str(e)) from e
+        except safehttp.ResponseTooLargeError:
+            raise
+        except Exception:
+            self.logger.exception("Fatal Video Request Exception")
+            return None
+
+        if r is None:
+            return None
+
+        return self.write_video(BytesIO(r.content))
 
     async def fetch_image(self, image_url: str, max_bytes: int | None = None) -> tuple[bytes, str] | None:
         """Downloads the image at `image_url` and returns its bytes and file extension.

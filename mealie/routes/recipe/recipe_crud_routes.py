@@ -45,9 +45,11 @@ from mealie.schema.recipe.recipe_asset import RecipeAsset
 from mealie.schema.recipe.recipe_organizers import CategoryDraft, TagDraft, ToolDraft
 from mealie.schema.recipe.recipe_scraper import ScrapeRecipeAI, ScrapeRecipeTest
 from mealie.schema.recipe.recipe_suggestion import RecipeSuggestionQuery, RecipeSuggestionResponse
+from mealie.schema.recipe.recipe_video_types import RecipeVideoTypes
 from mealie.schema.recipe.request_helpers import (
     RecipeDuplicate,
     UpdateImageResponse,
+    UpdateVideoResponse,
 )
 from mealie.schema.response import PaginationBase, PaginationQuery
 from mealie.schema.response.pagination import RecipeSearchQuery
@@ -71,8 +73,10 @@ from mealie.services.recipe.ai_recipe_service import AIProviderNotEnabledError, 
 from mealie.services.recipe.import_workflow.exceptions import NoRecipeDataError
 from mealie.services.recipe.mealie_export import InvalidMealieExportError, parse_mealie_export
 from mealie.services.recipe.recipe_data_service import (
+    VIDEO_MAX_DOWNLOAD_BYTES,
     InvalidDomainError,
     NotAnImageError,
+    NotAVideoError,
     RecipeDataService,
 )
 from mealie.services.scraper.recipe_bulk_scraper import RecipeBulkScraperService
@@ -919,6 +923,68 @@ class RecipeController(BaseRecipeController):
         try:
             self.service.delete_recipe_image(slug)
             return SuccessResponse.respond(message=self.t("recipe.recipe-image-deleted"))
+        except Exception as e:
+            self.handle_exceptions(e)
+            return None
+
+    @router.post("/{slug}/video", response_model=UpdateVideoResponse, tags=["Recipe: Images and Assets"])
+    async def scrape_video_url(self, slug: str, url: ScrapeRecipe):
+        """Download a video from a URL and store it as the recipe's video"""
+        try:
+            recipe = self.service.get_one(slug)
+        except exceptions.NoEntryFound as e:
+            raise not_found() from e
+
+        self._require_can_update(recipe.slug)
+        data_service = RecipeDataService(recipe.id)
+
+        try:
+            video_path = await data_service.scrape_video(url.url)
+        except NotAVideoError as e:
+            raise HTTPException(
+                status_code=400,
+                detail=ErrorResponse.respond("Url is not a supported video"),
+            ) from e
+        except InvalidDomainError as e:
+            raise HTTPException(
+                status_code=400,
+                detail=ErrorResponse.respond("Url is not from an allowed domain"),
+            ) from e
+        except safehttp.ResponseTooLargeError as e:
+            raise HTTPException(
+                status_code=400,
+                detail=ErrorResponse.respond(f"Video is larger than {VIDEO_MAX_DOWNLOAD_BYTES // (1024 * 1024)}MB"),
+            ) from e
+
+        if video_path is None:
+            raise HTTPException(
+                status_code=400,
+                detail=ErrorResponse.respond("Video could not be downloaded"),
+            )
+
+        # Only the video key is written, since the recipe may have been edited during the download
+        return UpdateVideoResponse(video=self.service.group_recipes.update_video(recipe.slug))
+
+    @router.put("/{slug}/video", response_model=UpdateVideoResponse, tags=["Recipe: Images and Assets"])
+    def update_recipe_video(self, slug: str, video: UploadFile = File(...)):
+        try:
+            new_version = self.service.update_recipe_video(slug, video.file)
+            return UpdateVideoResponse(video=new_version)
+        except NotAVideoError as e:
+            supported = ", ".join(video_type.name for video_type in RecipeVideoTypes)
+            raise HTTPException(
+                status_code=400,
+                detail=ErrorResponse.respond(f"Unsupported video file. Supported types: {supported}"),
+            ) from e
+        except Exception as e:
+            self.handle_exceptions(e)
+            return None
+
+    @router.delete("/{slug}/video", tags=["Recipe: Images and Assets"])
+    def delete_recipe_video(self, slug: str):
+        try:
+            self.service.delete_recipe_video(slug)
+            return SuccessResponse.respond(message=self.t("recipe.recipe-video-deleted"))
         except Exception as e:
             self.handle_exceptions(e)
             return None

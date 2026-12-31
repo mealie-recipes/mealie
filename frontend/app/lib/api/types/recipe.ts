@@ -334,6 +334,7 @@ export interface RecipeDraft {
   name?: string | null;
   slug?: string;
   image?: unknown;
+  video?: string | null;
   recipeServings?: number;
   recipeYieldQuantity?: number;
   recipeYield?: string | null;
@@ -472,6 +473,7 @@ export interface RecipeOut {
   dateUpdated: string | null;
   createdAt: string | null;
   updatedAt: string | null;
+  video: string | null;
   recipeIngredient: RecipeIngredient[];
   recipeInstructions: RecipeStep[];
   nutrition: Nutrition;
@@ -651,6 +653,9 @@ export interface UnitFoodBase {
 }
 export interface UpdateImageResponse {
   image: string;
+}
+export interface UpdateVideoResponse {
+  video: string;
 }
 export interface MealieOutModel {}
 export interface RequestQuery {

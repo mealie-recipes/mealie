@@ -13,6 +13,7 @@ import type {
   RecipeUrlBulkCreate,
   ParsedIngredient,
   UpdateImageResponse,
+  UpdateVideoResponse,
   RecipeLastMade,
   RecipeSuggestionQuery,
   RecipeSuggestionResponse,
@@ -51,6 +52,7 @@ const routes = {
 
   recipesRecipeSlug: (recipe_slug: string) => `${prefix}/recipes/${recipe_slug}`,
   recipesRecipeSlugImage: (recipe_slug: string) => `${prefix}/recipes/${recipe_slug}/image`,
+  recipesRecipeSlugVideo: (recipe_slug: string) => `${prefix}/recipes/${recipe_slug}/video`,
   recipesRecipeSlugAssets: (recipe_slug: string) => `${prefix}/recipes/${recipe_slug}/assets`,
   recipesRecipeSlugAssetsUrl: (recipe_slug: string) => `${prefix}/recipes/${recipe_slug}/assets/url`,
   recipesRecipeSlugExportsPdf: (recipe_slug: string) => `${prefix}/recipes/${recipe_slug}/exports/pdf`,
@@ -145,6 +147,21 @@ export class RecipeAPI extends BaseCRUDAPI<RecipeCreate, RecipeOut, RecipeDraft,
 
   deleteImage(slug: string) {
     return this.requests.delete<string>(routes.recipesRecipeSlugImage(slug));
+  }
+
+  updateVideo(slug: string, fileObject: File) {
+    const formData = new FormData();
+    formData.append("video", fileObject);
+
+    return this.requests.put<UpdateVideoResponse, FormData>(routes.recipesRecipeSlugVideo(slug), formData);
+  }
+
+  updateVideobyURL(slug: string, url: string) {
+    return this.requests.post<UpdateVideoResponse>(routes.recipesRecipeSlugVideo(slug), { url });
+  }
+
+  deleteVideo(slug: string) {
+    return this.requests.delete<string>(routes.recipesRecipeSlugVideo(slug));
   }
 
   async testCreateOneUrl(url: string, useOpenAI = false) {

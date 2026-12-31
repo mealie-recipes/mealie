@@ -105,6 +105,7 @@ class RecipeDraft(MealieModel):
     name: str | None = None
     slug: Annotated[str, Field(validate_default=True)] = ""
     image: Any | None = None
+    video: str | None = None
     recipe_servings: float = 0
     recipe_yield_quantity: float = 0
     recipe_yield: str | None = None
@@ -306,6 +307,8 @@ class RecipePagination(PaginationBase):
 class RecipeOut(RecipeSummary):
     """A saved recipe with all of its details."""
 
+    video: str | None = None
+
     recipe_ingredient: list[RecipeIngredient] = []
     recipe_instructions: list[RecipeStep] = []
     nutrition: Nutrition = Field(default_factory=Nutrition)
@@ -338,6 +341,10 @@ class RecipeOut(RecipeSummary):
     @classmethod
     def image_dir_from_id(cls, recipe_id: UUID4 | str) -> Path:
         return cls._get_dir(cls.directory_from_id(recipe_id).joinpath("images"))
+
+    @classmethod
+    def video_dir_from_id(cls, recipe_id: UUID4 | str) -> Path:
+        return cls._get_dir(cls.directory_from_id(recipe_id).joinpath("videos"))
 
     @classmethod
     def timeline_image_dir_from_id(cls, recipe_id: UUID4 | str, timeline_event_id: UUID4 | str) -> Path:

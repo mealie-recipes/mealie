@@ -34,6 +34,7 @@ vi.mock("~/components/Domain/Recipe/RecipeImageUploadBtn.vue", async () => {
     },
   };
 });
+vi.mock("~/components/Domain/Recipe/RecipeVideoUploadBtn.vue", () => ({ default: { render: () => null } }));
 vi.mock("~/components/Domain/Recipe/RecipeSettingsMenu.vue", () => ({ default: { render: () => null } }));
 vi.mock("~/components/Domain/User/UserAvatar.vue", () => ({ default: { render: () => null } }));
 
