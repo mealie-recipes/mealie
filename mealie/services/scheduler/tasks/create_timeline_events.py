@@ -108,9 +108,8 @@ def _create_mealplan_timeline_events_for_group(event_time: datetime, session: Se
     repos = get_repositories(session, group_id=group_id)
     households_data = repos.households.page_all(PaginationQuery(page=1, per_page=-1))
     for household in households_data.items:
-        if household.preferences is not None and not household.preferences.mealplan_auto_timeline_events:
-            continue
-        _create_mealplan_timeline_events_for_household(event_time, session, group_id, household.id)
+        if household.preferences and household.preferences.mealplan_auto_timeline_events:
+            _create_mealplan_timeline_events_for_household(event_time, session, group_id, household.id)
 
 
 def create_mealplan_timeline_events() -> None:

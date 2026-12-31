@@ -95,7 +95,9 @@ Each recipe on your meal plan has its own serving size, which you can adjust rig
 
 ### Automatic Recipe History
 
-By default, Mealie adds Recipe Timeline entries for that day's planned recipes and updates Last Made. To keep meal plans separate from recipe history, open **Settings** in the Meal Planner and turn off **Automatically Mark Planned Recipes as Made**. Only a household manager can change this switch, and it affects only that household.
+By default, meal plans do not change recipe history. To add that day's planned recipes to the Recipe Timeline and update Last Made, turn on **Automatically Mark Planned Recipes as Made** in **Meal Planner → Settings**. Only a household manager can change this switch, and it affects only that household.
+
+When you upgrade to a version with this switch, Mealie turns it on for households with at least one meal plan entry, including past entries. It stays off for new households and households without entries at upgrade. Adding an entry later does not turn it on.
 
 You can still use **I Made This** on a recipe. The switch does not change your meal plans or remove any existing timeline entries or Last Made dates.
 

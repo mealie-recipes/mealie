@@ -19,8 +19,21 @@ depends_on: str | tuple[str, ...] | None = None
 def upgrade() -> None:
     with op.batch_alter_table("household_preferences") as batch_op:
         batch_op.add_column(
-            sa.Column("mealplan_auto_timeline_events", sa.Boolean(), server_default=sa.true(), nullable=False)
+            sa.Column("mealplan_auto_timeline_events", sa.Boolean(), server_default=sa.false(), nullable=False)
         )
+
+    # Each meal plan entry belongs to its user's household.
+    op.execute(
+        sa.text("""
+        UPDATE household_preferences
+        SET mealplan_auto_timeline_events = TRUE
+        WHERE household_id IN (
+            SELECT users.household_id
+            FROM group_meal_plans
+            JOIN users ON users.id = group_meal_plans.user_id
+        )
+    """)
+    )
 
 
 def downgrade() -> None:

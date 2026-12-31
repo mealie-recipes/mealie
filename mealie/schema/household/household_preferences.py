@@ -16,7 +16,7 @@ class HouseholdPreferencesUpdate(MealieModel):
 
     lock_recipe_edits_from_other_households: bool = True
     first_day_of_week: int = 0
-    mealplan_auto_timeline_events: bool = True
+    mealplan_auto_timeline_events: bool = False
 
     # Recipe Defaults
     recipe_public: bool = True

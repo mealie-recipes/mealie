@@ -42,8 +42,8 @@ function mountSettings(manager = true) {
         "v-switch": {
           props: ["label", "modelValue", "disabled"],
           emits: ["update:modelValue"],
-          template: `<input type="checkbox" :aria-label="label" :checked="modelValue" :disabled="disabled"
-            @change="$emit('update:modelValue', $event.target.checked)">`,
+          template: `<div><input type="checkbox" :aria-label="label" :checked="modelValue" :disabled="disabled"
+            @change="$emit('update:modelValue', $event.target.checked)"><slot name="details" /></div>`,
         },
       },
     },
@@ -76,9 +76,9 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 describe("Meal Plan Settings", () => {
-  it("loads the saved state and leaves rules available to managers and members", async () => {
+  it("shows the switch off for a new household and leaves rules available to managers and members", async () => {
     mocks.getCurrentUserHousehold.mockImplementation(async () => ({
-      data: household(makeHouseholdPreferences({ mealplanAutoTimelineEvents: false })),
+      data: household(makeHouseholdPreferences()),
     }));
     const manager = mountSettings();
     const toggle = manager.get<HTMLInputElement>(`input[aria-label="${toggleName}"]`);
@@ -86,6 +86,8 @@ describe("Meal Plan Settings", () => {
     await flushPromises();
     expect(toggle.element.disabled).toBe(false);
     expect(toggle.element.checked).toBe(false);
+    expect(manager.text()).toContain("When this is on");
+    expect(manager.text()).toContain("You can always use I Made This");
     expect(manager.text()).toContain("New Rule");
     manager.unmount();
 

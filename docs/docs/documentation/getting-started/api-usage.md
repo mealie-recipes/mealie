@@ -43,7 +43,7 @@ New meal entries are placed after the last entry of the same meal type. If there
 
 ### Automatic Recipe History from Meal Plans
 
-`GET /api/households/preferences` returns `mealplanAutoTimelineEvents`. The Boolean defaults to `true` for new and existing households. When it is `false`, the daily meal plan task skips Recipe Timeline entries and `lastMade` updates for the household. Manual **I Made This** still works.
+`GET /api/households/preferences` returns `mealplanAutoTimelineEvents`. The Boolean defaults to `false`. When the upgrade adds this preference, Mealie sets it to `true` only for households with at least one meal plan entry, including past entries. When it is `false`, the daily meal plan task skips Recipe Timeline entries and `lastMade` updates for the household. Manual **I Made This** still works.
 
 To change this setting, a household manager sends `PUT /api/households/preferences`. Read the preferences first and send them back with the updated field so the other preferences keep their values. If the request omits `mealplanAutoTimelineEvents`, the API keeps its saved value. The same rule applies to the nested `preferences` object in `PUT /api/admin/households/{item_id}`. The field does not accept `null`.
 
