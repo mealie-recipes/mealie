@@ -5,8 +5,8 @@
     <AppHeader>
       <v-btn
         icon
-        @click.stop="toggleSidebar"
         :aria-label="$t('general.menu')"
+        @click.stop="toggleSidebar"
       >
         <v-icon> {{ $globals.icons.menu }}</v-icon>
       </v-btn>
