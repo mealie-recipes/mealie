@@ -24,7 +24,7 @@ dependencies = [
     "pydantic==2.14.4",
     "pyhumps==3.8.0",
     "python-dateutil==4.0.0",
-    "python-dotenv==1.2.4",
+    "python-dotenv==1.2.5",
     "python-ldap==3.4.8",
     "python-multipart==0.0.37",
     "python-slugify==9.2.1",
