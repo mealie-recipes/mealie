@@ -325,10 +325,11 @@ class _SampleSchema(OpenAIBase):
     answer: str
 
 
-def _make_provider() -> MagicMock:
+def _make_provider(request_body_params: dict[str, str] | None = None) -> MagicMock:
     provider = MagicMock()
     provider.name = "test-provider"
     provider.model = "test-model"
+    provider.request_body_params = request_body_params or {}
     return provider
 
 
@@ -401,6 +402,53 @@ async def test_get_response_sends_schema_as_response_format(settings_stub):
         {"role": "system", "content": "system prompt"},
         {"role": "user", "content": [{"type": "text", "text": "hello"}]},
     ]
+
+
+@pytest.mark.asyncio
+async def test_get_response_sends_no_extra_body_without_body_params(settings_stub):
+    svc = OpenAIService(_make_mock_repos())
+    completions = _FakeCompletions(parse_result=_make_body('{"answer": "hi"}'))
+    svc.get_client = MagicMock(return_value=_FakeClient(completions))
+
+    await svc.get_response("system prompt", "hello", response_schema=_SampleSchema, provider=_make_provider())
+
+    assert completions.parse_calls[0]["extra_body"] is None
+
+
+@pytest.mark.asyncio
+async def test_get_response_sends_body_params_as_extra_body(settings_stub):
+    svc = OpenAIService(_make_mock_repos())
+    completions = _FakeCompletions(parse_result=_make_body('{"answer": "hi"}'))
+    svc.get_client = MagicMock(return_value=_FakeClient(completions))
+    provider = _make_provider(request_body_params={"reasoning_effort": "none"})
+
+    await svc.get_response("system prompt", "hello", response_schema=_SampleSchema, provider=provider)
+
+    assert completions.parse_calls[0]["extra_body"] == {"reasoning_effort": "none"}
+
+
+def test_get_body_params_returns_none_without_body_params():
+    assert OpenAIService.get_body_params(_make_provider()) is None
+
+
+def test_get_body_params_decodes_json_values():
+    provider = _make_provider(
+        request_body_params={
+            "reasoning_effort": "none",
+            "max_tokens": "1024",
+            "stream_usage": "false",
+            "chat_template_kwargs": '{"enable_thinking": false}',
+            "note": "{not json",
+        }
+    )
+
+    assert OpenAIService.get_body_params(provider) == {
+        "reasoning_effort": "none",
+        "max_tokens": 1024,
+        "stream_usage": False,
+        "chat_template_kwargs": {"enable_thinking": False},
+        "note": "{not json",
+    }
 
 
 @pytest.mark.asyncio

@@ -22,6 +22,14 @@ Note that some models are capable of handling multiple features (e.g. `gpt-5` ca
 
 While Mealie has prompts for each AI task, you can customize them with your own instructions if you'd like. See [Custom prompts](#custom-prompts) below.
 
+### Advanced provider settings
+
+The **Advanced** section of a provider has three lists of key-value pairs. Mealie keeps the values hidden after you save them.
+
+- **Request Headers**: Mealie adds these HTTP headers to each request.
+- **Query Parameters**: Mealie adds these parameters to the request URL, for example `api-version` for Azure OpenAI.
+- **Body Parameters**: Mealie adds these fields to the JSON body of each chat request. Use them for provider options such as `reasoning_effort`. Mealie sends a value that is valid JSON (for example `false`, `1024` or `{"enable_thinking": false}`) as JSON, and other values as text.
+
 ## AI Features
 - The AI Ingredient Parser can be used as an alternative to the NLP and Brute Force parsers. Simply choose the AI parser while parsing ingredients (:octicons-tag-24: v1.7.0)
 - When importing a recipe via URL, if the default recipe scraper is unable to read the recipe data from a webpage, the webpage contents will be parsed by AI (:octicons-tag-24: v1.9.0)

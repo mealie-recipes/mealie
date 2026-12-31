@@ -58,6 +58,9 @@ export interface AIProviderCreate {
   requestParams?: {
     [k: string]: string;
   };
+  requestBodyParams?: {
+    [k: string]: string;
+  };
 }
 export interface AIProviderOut {
   name: string;
@@ -68,6 +71,9 @@ export interface AIProviderOut {
     [k: string]: string;
   };
   requestParams: {
+    [k: string]: string;
+  };
+  requestBodyParams: {
     [k: string]: string;
   };
   id: string;
@@ -107,6 +113,9 @@ export interface AIProviderUpdate {
     [k: string]: string;
   };
   requestParams?: {
+    [k: string]: string;
+  };
+  requestBodyParams?: {
     [k: string]: string;
   };
 }

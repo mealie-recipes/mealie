@@ -83,11 +83,25 @@
                 class="mb-4"
               />
               <v-divider class="mb-4" />
-              <div class="mb-2 text-subtitle-2">
+              <div class="text-subtitle-2">
                 {{ $t('group.ai-provider-settings.request-params') }}
+              </div>
+              <div class="mb-2 text-caption text-medium-emphasis">
+                {{ $t('group.ai-provider-settings.request-params-description') }}
               </div>
               <BaseKeyValueEditor
                 v-model="formData.requestParams"
+                class="mb-4"
+              />
+              <v-divider class="mb-4" />
+              <div class="text-subtitle-2">
+                {{ $t('group.ai-provider-settings.request-body-params') }}
+              </div>
+              <div class="mb-2 text-caption text-medium-emphasis">
+                {{ $t('group.ai-provider-settings.request-body-params-description') }}
+              </div>
+              <BaseKeyValueEditor
+                v-model="formData.requestBodyParams"
               />
             </v-expansion-panel-text>
           </v-expansion-panel>
@@ -157,6 +171,7 @@ const defaultForm = () => ({
   timeout: 300,
   requestHeaders: {} as Record<string, string>,
   requestParams: {} as Record<string, string>,
+  requestBodyParams: {} as Record<string, string>,
 });
 
 const formData = reactive(defaultForm());
@@ -173,6 +188,7 @@ const apiKeyRequired = computed(() => !isEdit.value || baseUrlChanged.value);
 const hiddenValuesNeedReentry = computed(() => baseUrlChanged.value && [
   ...Object.values(formData.requestHeaders),
   ...Object.values(formData.requestParams),
+  ...Object.values(formData.requestBodyParams),
 ].includes(REDACTED_VALUE));
 
 const apiKeyHint = computed(() => {
@@ -245,6 +261,7 @@ watch(
       formData.timeout = data.timeout ?? 300;
       formData.requestHeaders = { ...(data.requestHeaders ?? {}) };
       formData.requestParams = { ...(data.requestParams ?? {}) };
+      formData.requestBodyParams = { ...(data.requestBodyParams ?? {}) };
     }
   },
   { immediate: true },
@@ -262,6 +279,7 @@ function handleSubmit() {
       timeout: formData.timeout,
       requestHeaders: Object.keys(formData.requestHeaders).length ? formData.requestHeaders : undefined,
       requestParams: Object.keys(formData.requestParams).length ? formData.requestParams : undefined,
+      requestBodyParams: Object.keys(formData.requestBodyParams).length ? formData.requestBodyParams : undefined,
     };
     if (formData.apiKey) {
       payload.apiKey = formData.apiKey;
@@ -277,6 +295,7 @@ function handleSubmit() {
       timeout: formData.timeout,
       requestHeaders: Object.keys(formData.requestHeaders).length ? formData.requestHeaders : undefined,
       requestParams: Object.keys(formData.requestParams).length ? formData.requestParams : undefined,
+      requestBodyParams: Object.keys(formData.requestBodyParams).length ? formData.requestBodyParams : undefined,
     };
     emit("create", createPayload as AIProviderCreate);
   }
@@ -306,6 +325,7 @@ async function handleTest() {
         timeout: formData.timeout,
         requestHeaders: Object.keys(formData.requestHeaders).length ? formData.requestHeaders : undefined,
         requestParams: Object.keys(formData.requestParams).length ? formData.requestParams : undefined,
+        requestBodyParams: Object.keys(formData.requestBodyParams).length ? formData.requestBodyParams : undefined,
       };
       if (formData.apiKey) {
         overrides.apiKey = formData.apiKey;
@@ -321,6 +341,7 @@ async function handleTest() {
         timeout: formData.timeout,
         requestHeaders: Object.keys(formData.requestHeaders).length ? formData.requestHeaders : undefined,
         requestParams: Object.keys(formData.requestParams).length ? formData.requestParams : undefined,
+        requestBodyParams: Object.keys(formData.requestBodyParams).length ? formData.requestBodyParams : undefined,
       } as AIProviderCreate));
     }
 

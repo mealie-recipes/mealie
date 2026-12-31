@@ -60,6 +60,7 @@ class GroupAIProviderController(BaseUserController):
             timeout=data.timeout,
             request_headers=data.request_headers,
             request_params=data.request_params,
+            request_body_params=data.request_body_params,
         )
         return await OpenAIService(self.repos).test_connection(provider)
 
