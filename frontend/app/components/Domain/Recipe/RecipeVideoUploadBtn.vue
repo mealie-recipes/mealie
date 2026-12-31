@@ -47,6 +47,17 @@
               :post="false"
               @uploaded="uploadVideo"
             />
+            <v-btn
+              class="ml-2"
+              color="primary"
+              :loading="reading"
+              @click="pasteFromClipboard"
+            >
+              <v-icon start>
+                {{ $globals.icons.contentPaste }}
+              </v-icon>
+              {{ $t("general.paste") }}
+            </v-btn>
             <BaseButton
               class="ml-2"
               delete
@@ -84,6 +95,7 @@
 
 <script setup lang="ts">
 import { useUserApi } from "~/composables/api";
+import { alert } from "~/composables/use-toast";
 
 const UPLOAD_EVENT = "upload";
 const DELETE_EVENT = "delete";
@@ -100,6 +112,8 @@ const emit = defineEmits<{
 const i18n = useI18n();
 const api = useUserApi();
 
+const reading = ref(false);
+
 const url = ref("");
 const loading = ref(false);
 const menu = ref(false);
@@ -108,6 +122,35 @@ const dialogDeleteVideo = ref(false);
 function uploadVideo(fileObject: File) {
   emit(UPLOAD_EVENT, fileObject);
   menu.value = false;
+}
+
+// Browsers don't give pages access to video files on the clipboard, so this reads a link instead
+async function readLink(): Promise<string | null> {
+  let text: string;
+  try {
+    text = (await navigator.clipboard.readText()).trim();
+  }
+  catch {
+    alert.warning(i18n.t("recipe.clipboard-unavailable"));
+    return null;
+  }
+
+  if (!/^https?:\/\/\S+$/i.test(text)) {
+    alert.warning(i18n.t("recipe.paste-no-link-found"));
+    return null;
+  }
+
+  return text;
+}
+
+async function pasteFromClipboard() {
+  reading.value = true;
+  const link = await readLink();
+  reading.value = false;
+
+  if (link) {
+    url.value = link;
+  }
 }
 
 async function deleteVideo() {
@@ -139,7 +182,7 @@ async function getVideoFromURL() {
 }
 
 const messages = computed(() =>
-  props.slug ? [i18n.t("recipe.video-url-hint")] : [i18n.t("recipe.save-recipe-before-use")],
+  props.slug ? [""] : [i18n.t("recipe.save-recipe-before-use")],
 );
 </script>
 
