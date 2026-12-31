@@ -7,6 +7,7 @@ import { useShoppingListCopy } from "~/composables/shopping-list-page/sub-compos
 import { useShoppingListCrud } from "~/composables/shopping-list-page/sub-composables/use-shopping-list-crud";
 import { useShoppingListRecipes } from "~/composables/shopping-list-page/sub-composables/use-shopping-list-recipes";
 import { useShoppingListSearch } from "~/composables/shopping-list-page/sub-composables/use-shopping-list-search";
+import { useShoppingListMealPlanDates } from "~/composables/shopping-list-page/sub-composables/use-shopping-list-meal-plan-dates";
 
 /**
  * Main composable that orchestrates all shopping list page functionality
@@ -97,6 +98,11 @@ export function useShoppingListPage(listId: string) {
     loadingCounter,
     recipeReferenceLoading,
     refresh,
+  );
+
+  // Upcoming meal plan dates of the recipes on the list
+  const { mealPlanDates } = useShoppingListMealPlanDates(
+    computed(() => Array.from(state.recipeMap.value.keys())),
   );
 
   // Handle item reordering by label
@@ -200,6 +206,7 @@ export function useShoppingListPage(listId: string) {
     ...labels,
     ...crud,
     ...recipes,
+    mealPlanDates,
 
     // Specialized functions
     updateIndexUncheckedByLabel,

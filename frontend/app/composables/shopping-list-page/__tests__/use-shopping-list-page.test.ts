@@ -35,6 +35,10 @@ vi.mock("../sub-composables/use-shopping-list-labels", () => ({
   useShoppingListLabels: () => ({ getLabelColor: vi.fn() }),
 }));
 
+vi.mock("../sub-composables/use-shopping-list-meal-plan-dates", () => ({
+  useShoppingListMealPlanDates: () => ({ mealPlanDates: computed(() => new Map()) }),
+}));
+
 const mockCopyListItems = vi.fn();
 vi.mock("../sub-composables/use-shopping-list-copy", () => ({
   useShoppingListCopy: () => ({ copyListItems: mockCopyListItems }),

@@ -236,6 +236,7 @@
                         :units="allUnits || []"
                         :foods="allFoods || []"
                         :recipes="recipeMap"
+                        :meal-plan-dates="mealPlanDates"
                         @checked="(item) => {
                           saveListItem(item);
                           itemCheckedToast(item);
@@ -456,6 +457,7 @@ const {
   loadingCounter,
   updateIndexUncheckedByLabel,
   recipeMap,
+  mealPlanDates,
   saveListItem,
   deleteListItem,
   listItems,

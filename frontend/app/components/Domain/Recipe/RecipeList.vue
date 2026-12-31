@@ -13,9 +13,23 @@
         :class="attrs.class.listItem"
       >
         <template
-          v-if="showDescription || (listItem && listItemDescriptions[index])"
+          v-if="showDescription || (listItem && listItemDescriptions[index]) || mealPlanDates?.get(recipe.id)"
           #subtitle
         >
+          <div
+            v-if="mealPlanDates?.get(recipe.id)"
+            class="d-flex align-center"
+          >
+            <v-icon
+              size="x-small"
+              start
+              :aria-label="$t('meal-plan.meal-planner')"
+              :aria-hidden="false"
+            >
+              {{ $globals.icons.calendar }}
+            </v-icon>
+            {{ mealPlanDates.get(recipe.id) }}
+          </div>
           <div v-if="showDescription">
             {{ recipe.description }}
           </div>
@@ -46,9 +60,12 @@ interface Props {
   tile?: boolean;
   showDescription?: boolean;
   disabled?: boolean;
+  /** Upcoming meal plan dates by recipe id, shown under the recipe name */
+  mealPlanDates?: Map<string, string>;
 }
 const props = withDefaults(defineProps<Props>(), {
   listItem: undefined,
+  mealPlanDates: undefined,
   tile: false,
   showDescription: false,
   disabled: false,
