@@ -6,6 +6,7 @@
       <v-btn
         icon
         @click.stop="toggleSidebar"
+        :aria-label="$t('general.menu')"
       >
         <v-icon> {{ $globals.icons.menu }}</v-icon>
       </v-btn>
