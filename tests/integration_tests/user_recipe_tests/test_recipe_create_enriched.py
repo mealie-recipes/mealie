@@ -68,13 +68,14 @@ def mock_ai(
     return requested_schemas
 
 
-def schema_recipe(name: str, keywords: str = "") -> str:
+def schema_recipe(name: str, keywords: str = "", tools: list[str] | None = None) -> str:
     return json.dumps(
         {
             "@context": "https://schema.org",
             "@type": "Recipe",
             "name": name,
             "keywords": keywords,
+            "tool": tools or [],
             "recipeIngredient": ["1 cup flour", "2 eggs"],
             "recipeInstructions": [{"@type": "HowToStep", "text": "Mix the flour and eggs."}],
         }
@@ -151,6 +152,31 @@ def test_pages_organizers_are_kept_when_ai_returns_none(
     recipe = import_recipe(api_client, unique_user, schema_recipe(random_string(), keywords="page-tag"), True)
 
     assert [tag["name"] for tag in recipe["tags"]] == ["Page-Tag"]
+
+
+def test_ai_tools_are_saved_when_the_page_has_none(
+    api_client: TestClient, unique_user: TestUser, monkeypatch: pytest.MonkeyPatch
+):
+    set_enrichment(unique_user, enabled=True)
+    tool_name = random_string()
+    mock_ai(monkeypatch, OpenAIOrganizers(tools=[tool_name]))
+
+    recipe = import_recipe(api_client, unique_user, schema_recipe(random_string()), True)
+
+    assert [tool["name"] for tool in recipe["tools"]] == [tool_name]
+
+
+def test_pages_tools_are_not_replaced_by_ai_tools(
+    api_client: TestClient, unique_user: TestUser, monkeypatch: pytest.MonkeyPatch
+):
+    set_enrichment(unique_user, enabled=True)
+    page_tools = [random_string(), random_string()]
+    # the AI isn't shown the page's own tools, so it can't be relied on to return them
+    mock_ai(monkeypatch, OpenAIOrganizers(tools=[random_string()]))
+
+    recipe = import_recipe(api_client, unique_user, schema_recipe(random_string(), tools=page_tools), True)
+
+    assert sorted(tool["name"] for tool in recipe["tools"]) == sorted(page_tools)
 
 
 def test_failed_enrichment_keeps_the_scraped_recipe(

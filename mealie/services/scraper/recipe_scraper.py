@@ -187,6 +187,7 @@ class RecipeScraper:
 
         The recipe is refined in place. Organizers are reported back through `extras`, replacing
         any the page declared, so the caller applies them the same way as with every other strategy.
+        Tools are the exception: the page's own are kept, since the AI isn't shown them.
         """
 
         ctx = WorkflowContext(
@@ -214,3 +215,5 @@ class RecipeScraper:
             extras.set_tags(tags)
         if categories := cleaner.clean_categories(ctx.organizer_names.categories):
             extras.set_categories(categories)
+        if not extras.has_tools and (tools := cleaner.clean_tools(ctx.organizer_names.tools)):
+            extras.set_tools(tools)
