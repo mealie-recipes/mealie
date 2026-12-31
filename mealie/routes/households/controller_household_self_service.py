@@ -54,7 +54,7 @@ class HouseholdSelfServiceController(BaseUserController):
 
     @router.put("/preferences", response_model=HouseholdPreferencesOut, dependencies=[require(Perm.HOUSEHOLD_MANAGE)])
     def update_household_preferences(self, new_pref: HouseholdPreferencesUpdate):
-        return self.repos.household_preferences.update(self.household_id, new_pref)
+        return self.repos.household_preferences.update(self.household_id, new_pref.as_update_dict())
 
     @router.put("/permissions", response_model=UserOut, dependencies=[require(Perm.GROUP_MANAGE)])
     def set_member_permissions(self, permissions: SetPermissions):

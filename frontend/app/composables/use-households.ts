@@ -9,18 +9,21 @@ export function resetHouseholdSelf() {
   loading.value = false;
 }
 
-export const useHouseholdSelf = function () {
+export const useHouseholdSelf = function ({ autoFetch = true } = {}) {
   const api = useUserApi();
   const auth = useMealieAuth();
 
   async function refreshHouseholdSelf() {
-    if (!auth.user.value) {
+    const user = auth.user.value;
+    if (!user) {
       householdSelfRef.value = null;
       return;
     }
     loading.value = true;
     const { data } = await api.households.getCurrentUserHousehold();
-    householdSelfRef.value = data;
+    if (auth.user.value?.id === user.id && auth.user.value.householdId === user.householdId) {
+      householdSelfRef.value = data;
+    }
     loading.value = false;
   }
 
@@ -53,7 +56,7 @@ export const useHouseholdSelf = function () {
     },
   };
 
-  const household = actions.get();
+  const household = autoFetch ? actions.get() : householdSelfRef;
 
   return { actions, household };
 };

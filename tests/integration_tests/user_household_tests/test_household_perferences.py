@@ -15,6 +15,7 @@ def test_get_preferences(api_client: TestClient, unique_user: TestUser) -> None:
 
     assert preferences["recipePublic"] in {True, False}
     assert preferences["recipeShowNutrition"] in {True, False}
+    assert preferences["mealplanAutoTimelineEvents"] is True
 
 
 def test_preferences_in_household(api_client: TestClient, unique_user: TestUser) -> None:
@@ -48,3 +49,56 @@ def test_update_preferences(api_client: TestClient, user_tuple: list[TestUser]) 
     assert preferences["recipePublic"] == new_data.recipe_public
     assert preferences["recipeShowNutrition"] == new_data.recipe_show_nutrition
     assert_ignore_keys(new_data.model_dump(by_alias=True), preferences, ["id", "householdId"])
+
+
+def test_mealplan_auto_timeline_preference_round_trip(api_client: TestClient, unique_user_fn_scoped: TestUser) -> None:
+    headers = unique_user_fn_scoped.token
+    response = api_client.get(api_routes.households_preferences, headers=headers)
+    assert response.status_code == 200
+    legacy_preferences = response.json()
+    assert legacy_preferences.pop("mealplanAutoTimelineEvents") is True
+
+    response = api_client.put(
+        api_routes.households_preferences,
+        json={**legacy_preferences, "mealplanAutoTimelineEvents": False},
+        headers=headers,
+    )
+    assert response.status_code == 200
+    assert response.json()["mealplanAutoTimelineEvents"] is False
+
+    legacy_preferences["firstDayOfWeek"] = 2
+    response = api_client.put(api_routes.households_preferences, json=legacy_preferences, headers=headers)
+    assert response.status_code == 200
+    assert response.json()["firstDayOfWeek"] == 2
+    assert response.json()["mealplanAutoTimelineEvents"] is False
+    assert (
+        api_client.get(api_routes.households_preferences, headers=headers).json()["mealplanAutoTimelineEvents"] is False
+    )
+    household = api_client.get(api_routes.households_self, headers=headers).json()
+    assert household["preferences"]["mealplanAutoTimelineEvents"] is False
+
+    response = api_client.put(
+        api_routes.households_preferences,
+        json={**legacy_preferences, "mealplanAutoTimelineEvents": None},
+        headers=headers,
+    )
+    assert response.status_code == 422
+
+    response = api_client.put(
+        api_routes.households_preferences,
+        json={**legacy_preferences, "mealplanAutoTimelineEvents": True},
+        headers=headers,
+    )
+    assert response.status_code == 200
+    assert (
+        api_client.get(api_routes.households_preferences, headers=headers).json()["mealplanAutoTimelineEvents"] is True
+    )
+
+
+def test_mealplan_auto_timeline_preference_requires_household_manage(
+    api_client: TestClient, unprivileged_user: TestUser
+) -> None:
+    response = api_client.put(
+        api_routes.households_preferences, json={"mealplanAutoTimelineEvents": False}, headers=unprivileged_user.token
+    )
+    assert response.status_code == 403
