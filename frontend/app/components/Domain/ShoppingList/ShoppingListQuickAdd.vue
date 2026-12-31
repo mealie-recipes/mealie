@@ -44,12 +44,14 @@
     </v-combobox>
 
     <template v-if="showDetails">
-      <ShoppingListItemDetails
-        v-model="listItem"
-        :labels="labels"
-        :units="units"
-        @save="submit()"
-      />
+      <v-form ref="detailsForm" class="d-flex flex-column ga-3" @submit.prevent>
+        <ShoppingListItemDetails
+          v-model="listItem"
+          :labels="labels"
+          :units="units"
+          @save="submit()"
+        />
+      </v-form>
       <div class="d-flex flex-wrap align-center ga-3">
         <BaseButton
           v-if="search?.trim() && !pickedFood && !resolveFood(search, foods)"
@@ -76,6 +78,7 @@ import { useSearch } from "~/composables/use-search";
 import type { IngredientFoodOut, ShoppingListItemOut } from "~/lib/api/types/household";
 import type { MultiPurposeLabelOut } from "~/lib/api/types/labels";
 import type { IngredientUnitOut } from "~/lib/api/types/recipe";
+import type { VForm } from "~/types/auto-forms";
 import ShoppingListItemDetails from "./ShoppingListItemDetails.vue";
 
 const listItem = defineModel<ShoppingListItemOut>({ required: true });
@@ -106,6 +109,7 @@ const { smAndDown } = useDisplay();
 const menuDirection = computed(() => smAndDown.value ? "top" : "bottom");
 
 const inputRef = ref<{ focus: () => void } | null>(null);
+const detailsForm = ref<VForm | null>(null);
 const selected = ref<IngredientFoodOut | string | null>(null);
 const tooltipOpen = ref(false);
 const tooltipText = ref("");
@@ -143,7 +147,11 @@ function onSelect() {
 
 // Free text is a food only on an exact match; anything else is kept verbatim as a note,
 // combined with anything typed in the note field
-function submit(createdFood?: IngredientFoodOut) {
+async function submit(createdFood?: IngredientFoodOut) {
+  if (detailsForm.value && !(await detailsForm.value.validate()).valid) {
+    return;
+  }
+
   const text = search.value?.trim() || "";
   const food = createdFood ?? pickedFood.value ?? resolveFood(text, props.foods);
   const note = food ? listItem.value.note : [text, listItem.value.note].filter(Boolean).join(", ");

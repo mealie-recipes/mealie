@@ -1362,7 +1362,11 @@
     "invalid-url": "Ange en giltig webbadress",
     "no-whitespace": "Blanksteg och andra blanktecken är inte tillåtna",
     "min-length": "Måste vara minst {min} tecken",
-    "max-length": "Får innehålla högst {max} tecken|Får innehålla högst {max} tecken"
+    "max-length": "Får innehålla högst {max} tecken|Får innehålla högst {max} tecken",
+    "invalid-number": "Måste vara ett giltigt tal",
+    "whole-number": "Måste vara ett heltal",
+    "min-value": "Måste vara minst {min}",
+    "max-value": "Får vara högst {max}"
   },
   "announcements": {
     "announcements": "Meddelanden",

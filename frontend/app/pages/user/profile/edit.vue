@@ -87,9 +87,9 @@
                     <v-text-field
                       v-model="userCopy.email"
                       :label="$t('user.email')"
-                      :rules="[validators.required, validators.email]"
+                      :rules="emailRules"
                       validate-on="blur"
-                      required
+                      :required="emailRequired"
                       density="comfortable"
                       variant="underlined"
                     />
@@ -271,18 +271,27 @@ const passwordsMatch = computed(() => password.newOne === password.newTwo && pas
 
 const userUpdate = ref<VForm | null>(null);
 
+// Users without a saved email (for example, OIDC users) can save their profile without adding one.
+const emailRequired = computed(() => !!user.value?.email);
+const emailRules = computed(() => {
+  if (emailRequired.value) {
+    return [validators.required, validators.email];
+  }
+  return [(v: string | null | undefined) => (v ? validators.email(v) : true)];
+});
+
 async function updateUser() {
   const { valid } = (await userUpdate.value?.validate()) ?? { valid: false };
   if (!valid) return;
 
   const userData = userCopy.value;
-  if (!userData?.id || !userData.email) return;
+  if (!userData?.id || (emailRequired.value && !userData.email)) return;
 
   const updatePayload: UserBase = {
     id: userData.id,
     username: userData.username,
     fullName: userData.fullName,
-    email: userData.email,
+    email: userData.email || null,
     authMethod: userData.authMethod,
     admin: userData.admin,
     group: userData.group,

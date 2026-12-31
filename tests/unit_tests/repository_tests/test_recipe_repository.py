@@ -696,6 +696,24 @@ def test_random_order_recipe_search(
     assert not all(i == random_ordered[0] for i in random_ordered)
 
 
+def test_order_by_recipe_name_ignores_accents(unique_db: AllRepositories, unique_ids: tuple[str, str, str]) -> None:
+    group_id, _, user_id = unique_ids
+    repo = unique_db.recipes
+    repo.create_many(
+        RecipeDraft(group_id=group_id, user_id=user_id, name=name, description=description)
+        for name, description in [("Zucchini", "main"), ("Apple-Pie", "dessert"), ("Überbackenes", "main")]
+    )
+
+    query = PaginationQuery(order_by="name", order_direction=OrderDirection.asc)
+    assert [recipe.name for recipe in repo.page_all(query).items] == ["Apple-Pie", "Überbackenes", "Zucchini"]
+
+    query = PaginationQuery(order_by="description:asc, name:desc")
+    assert [recipe.name for recipe in repo.page_all(query).items] == ["Apple-Pie", "Zucchini", "Überbackenes"]
+
+    query = PaginationQuery(order_by="name", query_filter='name="Apple-Pie"')
+    assert [recipe.name for recipe in repo.page_all(query).items] == ["Apple-Pie"]
+
+
 def test_order_by_last_made(unique_user: TestUser, h2_user: TestUser):
     dt_1 = datetime.now(UTC)
     dt_2 = dt_1 + timedelta(days=2)
@@ -792,6 +810,34 @@ def test_coalesce_last_made(unique_user: TestUser):
     )
     assert len(r.items) == 2
     assert [item.id for item in r.items] == [made_recipe.id, unmade_recipe.id]
+
+
+def test_last_made_has_value(unique_user: TestUser):
+    made_recipe, unmade_recipe = (
+        unique_user.repos.recipes.create(
+            RecipeDraft(user_id=unique_user.user_id, group_id=unique_user.group_id, name=random_string())
+        )
+        for _ in range(2)
+    )
+    unique_user.repos.household_recipes.create(
+        HouseholdRecipeCreate(
+            recipe_id=made_recipe.id, household_id=unique_user.household_id, last_made=datetime.now(UTC)
+        )
+    )
+
+    repos = get_repositories(
+        unique_user.repos.session, group_id=unique_user.group_id, household_id=None
+    ).recipes.by_user(unique_user.user_id)
+
+    for operator, expected_recipe in [("IS NOT", made_recipe), ("IS", unmade_recipe)]:
+        r = repos.page_all(
+            PaginationQuery(
+                page=1,
+                per_page=-1,
+                query_filter=f"id IN [{made_recipe.id}, {unmade_recipe.id}] AND lastMade {operator} NULL",
+            )
+        )
+        assert [item.id for item in r.items] == [expected_recipe.id]
 
 
 def test_order_by_rating(user_tuple: tuple[TestUser, TestUser]):

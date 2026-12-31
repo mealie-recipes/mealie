@@ -14,6 +14,7 @@ from mealie.db.models.users.user_to_recipe import UserToRecipe
 from mealie.db.models.users.users import AuthMethod, LongLiveToken
 from mealie.schema._mealie import MealieModel
 from mealie.schema._mealie.mealie_model import MealieOutModel
+from mealie.schema._mealie.validators import validate_locale
 from mealie.schema.group.ai_providers import AIProviderSettingsOut
 from mealie.schema.group.group_preferences import GroupPreferencesOut
 from mealie.schema.household.webhook import WebhookCreate, WebhookOut
@@ -115,12 +116,14 @@ class UserBase(MealieModel):
     id: UUID4 | None = None
     username: str | None = None
     full_name: str | None = None
-    email: Annotated[str, StringConstraints(to_lower=True, strip_whitespace=True)]
+    # Users who sign in through an IdP that has no email address for them have no email.
+    email: Annotated[str, StringConstraints(to_lower=True, strip_whitespace=True)] | None
     auth_method: AuthMethod = AuthMethod.MEALIE
     admin: bool = False
     group: str | None = None
     household: str | None = None
     advanced: bool = False
+    locale: str | None = None
 
     # Announcements
     show_announcements: bool = True
@@ -165,10 +168,17 @@ class UserBase(MealieModel):
         except AttributeError:
             return v
 
+    @field_validator("locale")
+    def valid_locale(cls, v):
+        if v is not None and not validate_locale(v):
+            raise ValueError("invalid locale")
+        return v
+
 
 class UserIn(UserBase):
     username: str
     full_name: str
+    email: Annotated[str, StringConstraints(to_lower=True, strip_whitespace=True)]
     password: str
 
 
@@ -212,6 +222,7 @@ class PrivateUser(UserOut):
     locked_at: datetime | None = None
     tokens_valid_after: datetime | None = None
     external_avatar_hash: str | None = None
+    oidc_subject: str | None = None
     model_config = ConfigDict(from_attributes=True)
 
     @field_validator("login_attemps", mode="before")

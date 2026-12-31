@@ -9,13 +9,15 @@ We use GitHub to host code, to track issues and feature requests, as well as acc
 Pull requests are the best way to propose changes to the codebase (we use [GitHub Flow](https://docs.github.com/en/get-started/using-github/github-flow)). We actively welcome your pull requests:
 
 1. Fork the repo and create your branch from `mealie-next`.
-2. Checkout the Discord, the PRs page, or the Projects page to get an idea of what's already being worked on.
-3. If you're interested on working on major changes please get in touch on discord and coordinate with other developers. No sense in doubling up on work if someones already on it.
-4. Once you've got an idea of what changes you want to make, create a draft PR as soon as you can to let us know what you're working on and how we can help!
+2. Search the open PRs, including drafts, before you start. **Do not open a PR if one already exists for the same thing.** Review, test, or comment on the existing PR instead. If it looks stalled, ask about it on the PR or on Discord rather than opening a new one.
+3. **Do not open a PR that modifies another open PR.** Leave your suggestions as a review on the original, or wait until it's merged.
+4. For new features and other major changes, start a [feature request discussion](https://github.com/mealie-recipes/mealie/discussions/new?category=feature-request) or talk to us on Discord before you write code. **New features need a maintainer's go-ahead before you open a PR.** We may close feature PRs that don't have one. Don't open a draft PR to share an idea or claim work.
 5. If you've changed APIs, update the documentation.
 6. Run tests, including `mise run py:check`.
-7. Issue that pull request! First make a draft PR, make sure that the automated GitHub tests all pass, then mark as ready for review. We follow Conventional Commits syntax; please title your PR as described in the PR template.
+7. Open your pull request once the work is complete, and fill out every required section of the PR template. You can open it as a draft while you get the automated tests passing, but drafts should be short-lived: mark it as ready for review or close it within a few days. We follow Conventional Commits syntax; please title your PR as described in the PR template.
 8. Be sure to add release notes to the pull request.
+
+We may close PRs that don't follow these guidelines, including PRs that skip the template or edit locale files other than `en-US.json`.
 
 ## Writing Style
 This guidance applies to all contributor prose. It includes pull request titles, pull request bodies, and commit messages.

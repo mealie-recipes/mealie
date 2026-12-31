@@ -1,16 +1,20 @@
 import re as re
 from collections.abc import Iterable, Sequence
 from datetime import UTC, datetime
-from typing import Self
+from typing import ClassVar, Self
 from uuid import UUID
 
 import sqlalchemy as sa
 from fastapi import HTTPException
 from humps import decamelize
-from pydantic import UUID4
+from pydantic import UUID4, BaseModel
 from slugify import slugify
 from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm.util import identity_key
+from sqlalchemy.sql import operators
 
+from mealie.core.exceptions import NoEntryFound
+from mealie.db.models._model_utils.datetime import NaiveDateTime
 from mealie.db.models.household import Household, HouseholdToRecipe
 from mealie.db.models.recipe.category import Category
 from mealie.db.models.recipe.ingredient import RecipeIngredientModel, RecipeIngredientSubstitutionModel
@@ -32,7 +36,21 @@ from ._recipe_suggestions import RecipeSuggestionMixin
 from .repository_generic import HouseholdRepositoryGeneric
 
 
+class LastMadeType(NaiveDateTime):
+    """Null checks on a coalesced last_made look at the value beneath the fallback date"""
+
+    cache_ok = True
+
+    class comparator_factory(sa.types.TypeDecorator.Comparator):
+        def operate(self, op, *other, **kwargs):
+            if op in (operators.is_, operators.is_not):
+                value, _fallback = self.expr.clauses
+                return op(value, *other, **kwargs)
+            return super().operate(op, *other, **kwargs)
+
+
 class RepositoryRecipes(RecipeSuggestionMixin, HouseholdRepositoryGeneric[RecipeOut, RecipeModel]):
+    _order_by_aliases: ClassVar[dict[str, str]] = {"name": "name_normalized"}
     user_id: UUID4 | None = None
     _last_made_household_id: UUID4 | None = None
 
@@ -73,7 +91,9 @@ class RepositoryRecipes(RecipeSuggestionMixin, HouseholdRepositoryGeneric[Recipe
             .correlate(self.model)
             .scalar_subquery()
         )
-        return sa.func.coalesce(last_made_subquery, datetime(year=1900, month=1, day=1, tzinfo=UTC))
+        return sa.func.coalesce(
+            last_made_subquery, datetime(year=1900, month=1, day=1, tzinfo=UTC), type_=LastMadeType()
+        )
 
     def _get_rating_col_alias(self) -> sa.ColumnElement:
         """Computed rating which uses the user's rating if it exists, otherwise falling back to the recipe's rating"""
@@ -293,12 +313,14 @@ class RepositoryRecipes(RecipeSuggestionMixin, HouseholdRepositoryGeneric[Recipe
                     "slug": existing.slug,
                 }
 
-            new_obj = model(session=self.session, name=normalized_name, group_id=self.group_id)
-            self.session.add(new_obj)
             try:
-                self.session.flush()
+                # A concurrent insert must only roll back this organizer, retaining the recipe lock
+                # and any organizers already created in the outer transaction.
+                with self.session.begin_nested():
+                    new_obj = model(session=self.session, name=normalized_name, group_id=self.group_id)
+                    self.session.add(new_obj)
+                    self.session.flush()
             except IntegrityError:
-                self.session.rollback()
                 if attempt >= max_attempts:
                     raise
                 continue
@@ -312,10 +334,53 @@ class RepositoryRecipes(RecipeSuggestionMixin, HouseholdRepositoryGeneric[Recipe
 
         raise RuntimeError(f"Failed to resolve organizer '{name}' after {max_attempts} attempts")
 
-    def update(self, match_value: str | int | UUID4, new_data: dict | RecipeOut | RecipeDraft) -> RecipeOut:  # type: ignore[override]
-        new_data = new_data if isinstance(new_data, dict) else new_data.model_dump()
-        entry = self._query_one(match_value=match_value)
+    def _lock_and_load(self, match_value: str | int | UUID4, match_key: str | None = None) -> RecipeModel:
+        """Lock one recipe row and load its committed state.
 
+        An update deletes the child rows in the session and inserts new rows. Two concurrent updates load
+        the same child rows, so the second update deletes zero rows and inserts duplicates. A lock forces
+        the second update to wait until the first update commits. A reload with populate_existing then
+        refreshes the recipe row and its relations from committed state.
+        """
+        key = match_key or self.primary_key
+        fltr = self._filter_builder(**{key: match_value})
+        recipe_id = self.session.execute(sa.select(RecipeModel.id).filter_by(**fltr)).scalar_one_or_none()
+        if recipe_id is None:
+            raise NoEntryFound("Recipe not found.")
+
+        if self.session.get_bind().dialect.name == "sqlite":
+            # SQLite has no row locks; a no-op write acquires the database write lock until commit.
+            update_stmt = (
+                sa.update(RecipeModel)
+                .where(RecipeModel.id == recipe_id)
+                .values(update_at=RecipeModel.update_at)
+                .execution_options(synchronize_session=False)
+            )
+            matched = self.session.execute(update_stmt).rowcount > 0
+        else:
+            select_stmt = sa.select(RecipeModel.id).where(RecipeModel.id == recipe_id).with_for_update()
+            matched = self.session.execute(select_stmt).scalar_one_or_none() is not None
+
+        if not matched:
+            raise NoEntryFound("Recipe not found.")
+
+        existing = self.session.identity_map.get(identity_key(RecipeModel, (recipe_id,)))
+        if existing is not None:
+            self.session.expire(existing)
+
+        entry = (
+            self.session.execute(
+                self._query().filter_by(**self._filter_builder(id=recipe_id)).execution_options(populate_existing=True)
+            )
+            .unique()
+            .scalars()
+            .one_or_none()
+        )
+        if entry is None:
+            raise NoEntryFound("Recipe not found.")
+        return entry
+
+    def _update_locked(self, entry: RecipeModel, new_data: dict) -> RecipeOut:
         if new_name := new_data.get("name"):
             new_data["slug"] = entry.slug if new_name == entry.name else create_recipe_slug(new_name)
 
@@ -369,6 +434,22 @@ class RepositoryRecipes(RecipeSuggestionMixin, HouseholdRepositoryGeneric[Recipe
         entry.update(session=self.session, **new_data)
         self.session.commit()
         return self.schema.model_validate(entry)
+
+    def patch(
+        self, match_value: str | int | UUID4, new_data: dict | BaseModel, match_key: str | None = None
+    ) -> RecipeOut:
+        new_data = new_data if isinstance(new_data, dict) else new_data.model_dump()
+        entry = self._lock_and_load(match_value, match_key=match_key)
+        entry_as_dict = self.schema.model_validate(entry).model_dump()
+        entry_as_dict.update(new_data)
+        return self._update_locked(entry, entry_as_dict)
+
+    def update(  # type: ignore[override]
+        self, match_value: str | int | UUID4, new_data: dict | RecipeOut | RecipeDraft, match_key: str | None = None
+    ) -> RecipeOut:
+        new_data = new_data if isinstance(new_data, dict) else new_data.model_dump()
+        entry = self._lock_and_load(match_value, match_key=match_key)
+        return self._update_locked(entry, new_data)
 
     def page_all(  # type: ignore
         self,

@@ -68,12 +68,12 @@ def post_group_webhooks(
         else:
             household_ids = [household_id]
 
-        for household_id in household_ids:
+        for target_household_id in household_ids:
             event_bus = EventBusService()
             event_bus.dispatch(
                 integration_id=INTERNAL_INTEGRATION_ID,
                 group_id=group_id,
-                household_id=household_id,
+                household_id=target_household_id,
                 event_type=event_type,
                 document_data=event_document_data,
             )

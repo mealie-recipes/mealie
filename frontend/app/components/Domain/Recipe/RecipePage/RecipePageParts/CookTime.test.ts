@@ -2,7 +2,8 @@ import { mount } from "@vue/test-utils";
 import { createI18n } from "vue-i18n";
 import { describe, expect, it } from "vitest";
 import { createVuetify } from "vuetify";
-import { VNumberInput } from "vuetify/components/VNumberInput";
+import { VBtn, VIcon, VTextField } from "vuetify/components";
+import BaseNumberInput from "@/components/global/BaseNumberInput.vue";
 import messages from "@/lang/messages/en-US.json";
 import CookTime from "./CookTime.vue";
 
@@ -11,7 +12,7 @@ function editor(value: number | null = null) {
     props: { modelValue: value, isEditMode: true },
     global: {
       plugins: [createVuetify(), createI18n({ legacy: false, locale: "en-US", messages: { "en-US": messages } })],
-      components: { VNumberInput },
+      components: { BaseNumberInput, VBtn, VIcon, VTextField },
     },
   });
 }
@@ -35,11 +36,10 @@ describe("instruction duration in minutes with seconds storage", () => {
     expect(wrapper.find("input").element.value).toBe("2");
     wrapper.unmount();
   });
-  it("blocks typing a minus sign", async () => {
-    const wrapper = editor();
-    const event = new KeyboardEvent("keypress", { key: "-", bubbles: true, cancelable: true });
-    wrapper.find("input").element.dispatchEvent(event);
-    expect(event.defaultPrevented).toBe(true);
+  it.each(["-1", "1.5", "35791395"])("doesn't save an invalid duration (%s)", async (text) => {
+    const wrapper = editor(120);
+    await wrapper.find("input").setValue(text);
+    expect(wrapper.emitted("update:modelValue")).toBeUndefined();
     wrapper.unmount();
   });
   it("clears the duration for 0 minutes but keeps showing 0", async () => {

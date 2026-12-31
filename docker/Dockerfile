@@ -5,7 +5,7 @@ FROM node:26@sha256:92161bd46fb90ae229ff170d73c37f231bb152f52d2264b72b8ac5d00c76
     AS frontend-builder
 
 # renovate: datasource=npm depName=pnpm
-RUN npm install --global pnpm@12.30.1
+RUN npm install --global pnpm@12.31.0
 
 WORKDIR /frontend
 

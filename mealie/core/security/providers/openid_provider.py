@@ -75,7 +75,14 @@ class OpenIDProvider(AuthProvider[UserInfo]):
         # (and log into) another account by claiming its email. When the email is
         # verified, matching an existing account is legitimate account linking.
         # Admins whose IdP does not emit the claim can opt out via this setting.
-        if settings.OIDC_REQUIRES_EMAIL_VERIFICATION and not claims.get("email_verified", False):
+        # The email is only required when it is the claim used to find the user. An IdP that does not
+        # give users an email address can still sign them in with another claim, such as preferred_username.
+        # Without an email there is no address to verify, so the verification check only applies when
+        # the claims include one.
+        email = claims.get("email")
+        has_email = isinstance(email, str) and bool(email.strip())
+
+        if settings.OIDC_REQUIRES_EMAIL_VERIFICATION and has_email and not claims.get("email_verified", False):
             self._logger.warning("[OIDC] email_verified claim is missing or false; refusing to authenticate")
             raise MissingClaimException()
 
@@ -105,7 +112,7 @@ class OpenIDProvider(AuthProvider[UserInfo]):
                 )
                 return None
 
-        user = self.try_get_user(claims.get(settings.OIDC_USER_CLAIM))
+        user = self._get_linked_user(has_email)
         if not user:
             if not settings.OIDC_SIGNUP_ENABLED:
                 self._logger.debug("[OIDC] No user found. Not creating a new user - new user creation is disabled.")
@@ -124,9 +131,12 @@ class OpenIDProvider(AuthProvider[UserInfo]):
                         "username": username,
                         "password": "OIDC",
                         "full_name": claims.get(settings.OIDC_NAME_CLAIM),
-                        "email": claims.get("email"),
+                        # Store a missing email as NULL. The column is unique, so an empty string
+                        # would stop a second user without an email from being created.
+                        "email": email.strip() if has_email else None,
                         "admin": is_admin,
                         "auth_method": AuthMethod.OIDC,
+                        "oidc_subject": self._subject,
                     }
                 )
                 self.session.commit()
@@ -148,11 +158,73 @@ class OpenIDProvider(AuthProvider[UserInfo]):
         self._update_profile_image_from_claim(user.id, claims)
         return self.get_access_token(user, settings.OIDC_REMEMBER_ME)
 
+    def _get_user(self, claim_value: str | None, has_email: bool) -> PrivateUser | None:
+        """
+        Finds the user for the configured user claim.
+
+        `try_get_user` also matches the claim value against stored email addresses. That fallback is only
+        safe when the IdP vouched for an email, so without an email the lookup only matches usernames.
+        """
+        if not claim_value or has_email:
+            return self.try_get_user(claim_value or "")
+
+        repos = get_repositories(self.session, group_id=None, household_id=None)
+        return repos.users.get_one(claim_value, "username", any_case=True)
+
+    @property
+    def _subject(self) -> str | None:
+        return self.data.get("sub") or None
+
+    def _get_linked_user(self, has_email: bool) -> PrivateUser | None:
+        """
+        Finds the user for the current claims.
+
+        The subject is the only claim that an IdP guarantees to be stable, so it takes priority. The user
+        claim links an account that has no subject yet, or whose subject changed with a move to another IdP.
+        """
+        repos = get_repositories(self.session, group_id=None, household_id=None)
+
+        if self._subject:
+            user = repos.users.get_one(self._subject, "oidc_subject")
+            if user:
+                return self._sync_email(user)
+
+        user = self._get_user(self.data.get(get_app_settings().OIDC_USER_CLAIM), has_email)
+        if user and self._subject and user.oidc_subject != self._subject:
+            self._logger.debug("[OIDC] Linking user %s to the subject claim", user.id)
+            user = repos.users.patch(user.id, {"oidc_subject": self._subject})
+
+        return user
+
+    def _sync_email(self, user: PrivateUser) -> PrivateUser:
+        """
+        Copies a changed email from the IdP to the user.
+
+        This applies only when the email is the user claim. With any other user claim, the email in Mealie can
+        differ from the email in the IdP on purpose.
+        """
+        email = self.data.get("email")
+        if not isinstance(email, str) or not email.strip():
+            return user
+
+        email = email.strip().lower()
+        if get_app_settings().OIDC_USER_CLAIM != "email" or email == user.email:
+            return user
+
+        repos = get_repositories(self.session, group_id=None, household_id=None)
+        if repos.users.get_one(email, "email", any_case=True):
+            self._logger.warning("[OIDC] Could not update the email of user %s: another user has that email", user.id)
+            return user
+
+        return repos.users.patch(user.id, {"email": email})
+
     @property
     def required_claims(self):
         settings = get_app_settings()
 
-        claims = {settings.OIDC_NAME_CLAIM, "email", settings.OIDC_USER_CLAIM}
+        claims = {settings.OIDC_NAME_CLAIM, settings.OIDC_USER_CLAIM}
+        if settings.OIDC_USER_CLAIM == "email":
+            claims.add("email")
         if settings.OIDC_REQUIRES_GROUP_CLAIM and not self.use_default_groups:
             claims.add(settings.OIDC_GROUPS_CLAIM)
         return claims
