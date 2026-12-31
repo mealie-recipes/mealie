@@ -93,6 +93,18 @@ Each recipe on your meal plan has its own serving size, which you can adjust rig
 
 [Meal Planner Demo](https://demo.mealie.io/household/mealplan/planner/view){ .md-button .md-button--primary }
 
+### Recurring Meals
+
+To repeat one meal, open it in the planner and select a rule under **Repeat**. You can repeat a meal every few days or weeks. If you plan a meal for a whole week, it can only repeat in weeks. Under **Ends**, select **On Date** to set the last date that can have a new meal.
+
+To repeat a full week, switch to **Weeks** and select **Repeat This Week** on that week. Mealie skips meals that already repeat.
+
+For example, you can plan four different weekly menus and serve them in the same order again. Set each of the four weeks to repeat every four weeks. The first menu returns in week five, the second in week six, and so on.
+
+When you edit or remove a recurring meal, select **This meal** or **This and following meals**. If you change the repeat rule, the change applies to this meal and later meals. If you select **Does Not Repeat**, this meal stays on the plan and Mealie removes later meals in the series. A change to later meals replaces earlier changes that you made to those meals one at a time. It does not change past meals.
+
+Mealie adds recurring meals up to eight weeks ahead and extends the plan each day. To end a series now, open **Meal Plan Settings** and select **Stop Repeating**. Mealie removes that series' meals from today on and keeps past meals.
+
 ### Planner Rules
 
 The meal planner has the concept of plan rules. These offer a flexible way to use your organizers to customize how a random recipe is inserted into your meal plan. You can set rules to restrict the pool of recipes based on the Tags and/or Categories of a recipe, or on its ingredients. Ingredients can be matched by their Food Label as well, so a "fish day" only takes one rule instead of a list of every fish you cook with. Additionally, since meal plans have a Breakfast, Lunch, Dinner, and Snack labels, you can specifically set a rule to be active for a **specific meal type** or even a **specific day of the week.**

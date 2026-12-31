@@ -5,7 +5,7 @@ from uuid import UUID
 from dateutil.tz import tzlocal
 from fastapi import APIRouter, Depends, HTTPException, Request
 
-from mealie.core.exceptions import MealPlanEntriesChanged, mealie_registered_exceptions
+from mealie.core.exceptions import InvalidMealPlanSeries, MealPlanEntriesChanged, mealie_registered_exceptions
 from mealie.repos.all_repositories import get_repositories
 from mealie.repos.repository_meals import RepositoryMeals
 from mealie.routes._base import controller
@@ -13,7 +13,7 @@ from mealie.routes._base.base_controllers import BaseCrudController
 from mealie.routes._base.mixins import HttpRepo
 from mealie.routes._base.permissions import not_found
 from mealie.schema import mapper
-from mealie.schema.meal_plan import PlanEntryCreate, PlanEntryOut, PlanEntrySave, PlanEntryUpdate
+from mealie.schema.meal_plan import PlanEntryCreate, PlanEntryOut, PlanEntrySave, PlanEntryUpdate, PlanSeriesScope
 from mealie.schema.meal_plan.new_meal import (
     PlanEntryPagination,
     PlanEntryReorderUpdate,
@@ -28,6 +28,7 @@ from mealie.services.event_bus_service.event_types import (
     EventOperation,
     EventTypes,
 )
+from mealie.services.household_services.meal_plan_series_service import MealPlanSeriesNotFound, MealPlanSeriesService
 from mealie.services.query_filter.builder import QueryFilterBuilder
 
 router = APIRouter(prefix="/households/mealplans", tags=["Households: Meal Plans"])
@@ -45,6 +46,10 @@ class GroupMealplanController(BaseCrudController):
     @cached_property
     def repo(self) -> RepositoryMeals:
         return self.repos.meals
+
+    @cached_property
+    def series_service(self) -> MealPlanSeriesService:
+        return MealPlanSeriesService(self.repos)
 
     @cached_property
     def group_recipes(self):
@@ -82,15 +87,8 @@ class GroupMealplanController(BaseCrudController):
             self.registered_exceptions,
         )
 
-    def _get_random_recipes_from_mealplan(
-        self, plan_date: date, entry_type: PlanEntryType, limit: int = 1, end_date: date | None = None
-    ) -> list[RecipeOut]:
-        """
-        Gets rules for a mealplan and returns a list of random recipes based on the rules.
-        May return zero recipes if no recipes match the filter criteria.
-
-        Recipes from all households are included unless the rules specify a household filter.
-        """
+    def _pick_random_recipe(self, plan_date: date, entry_type: PlanEntryType, end_date: date | None) -> RecipeOut:
+        """Pick a recipe from the group that matches the meal plan rules."""
 
         # date range entries (e.g. a week) aren't on a specific weekday, so only rules for all days apply to them
         day = PlanRulesDay.unset if end_date else PlanRulesDay.from_date(plan_date)
@@ -103,13 +101,15 @@ class GroupMealplanController(BaseCrudController):
         recipes_data = cross_household_recipes.page_all(
             pagination=PaginationQuery(
                 page=1,
-                per_page=limit,
+                per_page=1,
                 query_filter=qf_string,
                 order_by="random",
                 pagination_seed=self.repo._random_seed(),
             )
         )
-        return recipes_data.items
+        if not recipes_data.items:
+            raise not_found(self.t("mealplan.no-recipes-match-your-rules"))
+        return recipes_data.items[0]
 
     @router.get("", response_model=PlanEntryPagination)
     def get_all(
@@ -144,8 +144,14 @@ class GroupMealplanController(BaseCrudController):
     @router.post("", response_model=PlanEntryOut, status_code=201)
     def create_one(self, data: PlanEntryCreate):
         self._require_group_recipe(data.recipe_id)
-        data = mapper.cast(data, PlanEntrySave, group_id=self.group_id, user_id=self.user.id)
-        result = self.mixins.create_one(data)
+        save = mapper.cast(data, PlanEntrySave, group_id=self.group_id, user_id=self.user.id)
+        if data.repeat is None:
+            result = self.mixins.create_one(save)
+        else:
+            try:
+                result = self.series_service.create_entry(save, data.repeat)
+            except InvalidMealPlanSeries as error:
+                raise HTTPException(status_code=422, detail=str(error)) from error
 
         self.publish_event(
             event_type=EventTypes.mealplan_entry_created,
@@ -171,7 +177,7 @@ class GroupMealplanController(BaseCrudController):
         return self.repo.get_today(tz=local_tz)
 
     @router.post("/random", response_model=PlanEntryOut)
-    def create_random_meal(self, data: RandomPlanEntryCreate):
+    def create_random_meal(self, data: RandomPlanEntryCreate) -> PlanEntryOut:
         """
         `create_random_meal` is a route that provides the randomized functionality for meal planners.
         It operates by following the rules set out in the household's meal plan settings. If no settings
@@ -180,11 +186,7 @@ class GroupMealplanController(BaseCrudController):
         Refer to the meal plan settings routes for more information on how rules can be applied
         to the random meal selector.
         """
-        random_recipes = self._get_random_recipes_from_mealplan(data.date, data.entry_type, end_date=data.end_date)
-        if not random_recipes:
-            raise not_found(self.t("mealplan.no-recipes-match-your-rules"))
-
-        recipe = random_recipes[0]
+        recipe = self._pick_random_recipe(data.date, data.entry_type, data.end_date)
         result = self.mixins.create_one(
             PlanEntrySave(
                 date=data.date,
@@ -212,6 +214,14 @@ class GroupMealplanController(BaseCrudController):
             message=self._notification_message(EventOperation.create, result),
         )
 
+        return result
+
+    @router.post("/{item_id}/randomize", response_model=PlanEntryOut)
+    def randomize_meal(self, item_id: int) -> PlanEntryOut:
+        entry = self.mixins.get_one(item_id)
+        recipe = self._pick_random_recipe(entry.date, entry.entry_type, entry.end_date)
+        result = self.repo.update(entry.id, {"recipe_id": recipe.id, "recipe_scale": 1.0})
+        self._publish_update(result)
         return result
 
     @router.put("/reorder", status_code=204)
@@ -242,8 +252,18 @@ class GroupMealplanController(BaseCrudController):
     @router.put("/{item_id}", response_model=PlanEntryOut)
     def update_one(self, item_id: int, data: PlanEntryUpdate):
         self._require_group_recipe(data.recipe_id)
-        result = self.mixins.update_one(data, item_id)
+        entry = self.mixins.get_one(item_id)
+        try:
+            result = self.series_service.update_from(entry, data, data.scope)
+        except InvalidMealPlanSeries as error:
+            raise HTTPException(status_code=422, detail={"message": str(error)}) from error
+        except MealPlanSeriesNotFound as error:
+            raise not_found() from error
 
+        self._publish_update(result)
+        return result
+
+    def _publish_update(self, result: PlanEntryOut) -> None:
         self.publish_event(
             event_type=EventTypes.mealplan_entry_updated,
             document_data=EventMealplanData(
@@ -260,11 +280,15 @@ class GroupMealplanController(BaseCrudController):
             message=self._notification_message(EventOperation.update, result),
         )
 
-        return result
-
     @router.delete("/{item_id}", response_model=PlanEntryOut)
-    def delete_one(self, item_id: int):
-        result = self.mixins.delete_one(item_id)
+    def delete_one(self, item_id: int, scope: PlanSeriesScope = PlanSeriesScope.this):
+        result = self.mixins.get_one(item_id)
+        try:
+            self.series_service.delete_from(result, scope)
+        except InvalidMealPlanSeries as error:
+            raise HTTPException(status_code=422, detail={"message": str(error)}) from error
+        except MealPlanSeriesNotFound as error:
+            raise not_found() from error
 
         self.publish_event(
             event_type=EventTypes.mealplan_entry_deleted,

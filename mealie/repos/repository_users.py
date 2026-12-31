@@ -6,6 +6,7 @@ from sqlalchemy import select, update
 
 from mealie.assets import users as users_assets
 from mealie.core.config import get_app_settings
+from mealie.db.models.household import GroupMealPlanSeries
 from mealie.db.models.recipe.recipe import RecipeModel
 from mealie.db.models.users.user_to_recipe import UserToRecipe
 from mealie.schema.user.user import PrivateUser, UserRatingOut
@@ -51,7 +52,22 @@ class RepositoryUsers(GroupRepositoryGeneric[PrivateUser, User]):
                 # do not update the default user in demo mode
                 return user_to_update
 
-        return super().update(match_value, new_data)
+        values = new_data.copy() if isinstance(new_data, dict) else new_data.model_dump()
+        user = self._query_one(match_value)
+        previous_group = user.group_id
+        previous_household = user.household_id
+        user.update(session=self.session, **self._keep_scope(user, values))
+        if not user.group or user.group.id != previous_group or not user.household:
+            for series in user.meal_plan_series:
+                self.session.delete(series)
+        elif user.household.id != previous_household:
+            self.session.execute(
+                update(GroupMealPlanSeries)
+                .where(GroupMealPlanSeries.user_id == user.id)
+                .values(household_id=user.household.id)
+            )
+        self.session.commit()
+        return self.schema.model_validate(user)
 
     def delete(self, value: str | UUID4, match_key: str | None = None) -> PrivateUser:
         if settings.IS_DEMO:

@@ -44,14 +44,14 @@ run = ["uv sync --extra pgsql --group dev", "uv run pre-commit install"]
 [tasks."setup:ui"]
 description = "Install frontend dependencies"
 dir = "frontend"
-sources = ["frontend/package.json", "frontend/pnpm-lock.yaml"]
+sources = ["package.json", "pnpm-lock.yaml"]
 outputs = { auto = true }
 run = "pnpm install"
 
 [tasks."setup:e2e"]
 description = "Install e2e test dependencies and Playwright browsers"
 dir = "tests/e2e"
-sources = ["tests/e2e/package.json", "tests/e2e/playwright.config.ts", "tests/e2e/pnpm-lock.yaml"]
+sources = ["package.json", "playwright.config.ts", "pnpm-lock.yaml"]
 outputs = { auto = true }
 run = ["pnpm install", "pnpm run playwright install --with-deps"]
 

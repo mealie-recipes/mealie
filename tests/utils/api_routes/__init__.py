@@ -115,6 +115,12 @@ households_mealplans_reorder = "/api/households/mealplans/reorder"
 """`/api/households/mealplans/reorder`"""
 households_mealplans_rules = "/api/households/mealplans/rules"
 """`/api/households/mealplans/rules`"""
+households_mealplans_series = "/api/households/mealplans/series"
+"""`/api/households/mealplans/series`"""
+households_mealplans_series_repeat_week = "/api/households/mealplans/series/repeat-week"
+"""`/api/households/mealplans/series/repeat-week`"""
+households_mealplans_series_today = "/api/households/mealplans/series/today"
+"""`/api/households/mealplans/series/today`"""
 households_mealplans_today = "/api/households/mealplans/today"
 """`/api/households/mealplans/today`"""
 households_members = "/api/households/members"
@@ -437,9 +443,19 @@ def households_mealplans_item_id(item_id):
     return f"{prefix}/households/mealplans/{item_id}"
 
 
+def households_mealplans_item_id_randomize(item_id):
+    """`/api/households/mealplans/{item_id}/randomize`"""
+    return f"{prefix}/households/mealplans/{item_id}/randomize"
+
+
 def households_mealplans_rules_item_id(item_id):
     """`/api/households/mealplans/rules/{item_id}`"""
     return f"{prefix}/households/mealplans/rules/{item_id}"
+
+
+def households_mealplans_series_series_id_stop(series_id):
+    """`/api/households/mealplans/series/{series_id}/stop`"""
+    return f"{prefix}/households/mealplans/series/{series_id}/stop"
 
 
 def households_recipe_actions_item_id(item_id):

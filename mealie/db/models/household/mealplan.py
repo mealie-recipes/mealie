@@ -1,7 +1,19 @@
 import datetime
 from typing import TYPE_CHECKING
 
-from sqlalchemy import Column, Date, Float, ForeignKey, Integer, String, Table, UniqueConstraint, orm
+from sqlalchemy import (
+    Boolean,
+    CheckConstraint,
+    Column,
+    Date,
+    Float,
+    ForeignKey,
+    Integer,
+    String,
+    Table,
+    UniqueConstraint,
+    orm,
+)
 from sqlalchemy.ext.associationproxy import AssociationProxy, association_proxy
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -52,6 +64,38 @@ class GroupMealPlanRules(BaseMixins, SqlAlchemyBase):
         pass
 
 
+class GroupMealPlanSeries(SqlAlchemyBase, BaseMixins):
+    __tablename__ = "group_meal_plan_series"
+    __table_args__ = (CheckConstraint("interval >= 1", name="ck_meal_plan_series_interval"),)
+
+    id: FilterableColumn[GUID] = mapped_column(GUID, primary_key=True, default=GUID.generate)
+    group_id: FilterableColumn[GUID] = mapped_column(GUID, ForeignKey("groups.id", ondelete="CASCADE"), index=True)
+    household_id: FilterableColumn[GUID] = mapped_column(
+        GUID, ForeignKey("households.id", ondelete="CASCADE"), index=True
+    )
+    user_id: FilterableColumn[GUID] = mapped_column(GUID, ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    user: Mapped[User] = orm.relationship("User", back_populates="meal_plan_series")
+    start_date: FilterableColumn[datetime.date] = mapped_column(Date)
+    frequency: Mapped[str] = mapped_column(String)
+    interval: Mapped[int] = mapped_column(Integer)
+    until: FilterableColumn[datetime.date | None] = mapped_column(Date)
+    is_week_entry: Mapped[bool] = mapped_column(Boolean)
+    entry_type: Mapped[str] = mapped_column(String)
+    title: Mapped[str] = mapped_column(String)
+    text: Mapped[str] = mapped_column(String)
+    recipe_id: FilterableColumn[GUID | None] = mapped_column(
+        GUID, ForeignKey("recipes.id", ondelete="CASCADE"), index=True
+    )
+    recipe: Mapped[RecipeModel | None] = orm.relationship("RecipeModel", back_populates="meal_plan_series")
+    recipe_scale: Mapped[float] = mapped_column(Float, default=1.0)
+    generated_until: Mapped[datetime.date] = mapped_column(Date)
+    entries: Mapped[list[GroupMealPlan]] = orm.relationship("GroupMealPlan", back_populates="series")
+
+    @auto_init()
+    def __init__(self, **_) -> None:
+        pass
+
+
 class GroupMealPlan(SqlAlchemyBase, BaseMixins):
     __tablename__ = "group_meal_plans"
 
@@ -72,6 +116,14 @@ class GroupMealPlan(SqlAlchemyBase, BaseMixins):
     recipe_id: FilterableColumn[GUID | None] = mapped_column(GUID, ForeignKey("recipes.id"), index=True)
     recipe_scale: Mapped[float] = mapped_column(Float, nullable=False, default=1.0)
     recipe: Mapped[RecipeModel | None] = orm.relationship("RecipeModel", back_populates="meal_entries", uselist=False)
+
+    series_id: FilterableColumn[GUID | None] = mapped_column(
+        GUID,
+        ForeignKey("group_meal_plan_series.id", name="fk_group_meal_plans_series_id", ondelete="SET NULL"),
+        index=True,
+    )
+    series_date: FilterableColumn[datetime.date | None] = mapped_column(Date)
+    series: Mapped[GroupMealPlanSeries | None] = orm.relationship("GroupMealPlanSeries", back_populates="entries")
 
     @auto_init()
     def __init__(self, **_) -> None:

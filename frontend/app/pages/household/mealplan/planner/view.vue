@@ -7,6 +7,7 @@
       @create="actions.createOne($event)"
       @update="actions.updateOne($event)"
     />
+    <MealPlanSeriesScopeDialog v-model="deleteScopeOpen" mode="delete" @submit="confirmDelete" />
     <MealPlanLayout :mealplans="mealplans">
       <template #default="{ day }">
         <MealPlanDay :day="day.date" :end-date="day.endDate" :actions="actions" :recipes="day.recipes">
@@ -56,17 +57,18 @@
                               isPublic: false,
                             },
                           ]"
-                          @mealplan-remove="actions.deleteOne(mealplan.id)"
+                          @mealplan-remove="deleteMeal(mealplan)"
                           @mealplan-edit="editMeal(mealplan)"
                         >
                           <template v-if="!mealplan.recipe" #context-menu>
                             <MealPlanNoteMenu
-                              @mealplan-remove="actions.deleteOne(mealplan.id)"
+                              @mealplan-remove="deleteMeal(mealplan)"
                               @mealplan-edit="editMeal(mealplan)"
                             />
                           </template>
                         </RecipeCardMobile>
-                        <div v-if="mealplan.recipe || mealplan.endDate" class="d-flex flex-wrap align-center ga-2 pt-1">
+                        <div v-if="mealplan.recipe || mealplan.endDate || mealplan.series" class="d-flex flex-wrap align-center ga-2 pt-1">
+                          <MealPlanSeriesChip v-if="mealplan.series" :series="mealplan.series" />
                           <v-btn
                             v-if="mealplan.endDate"
                             color="primary"
@@ -95,14 +97,19 @@
 import { format } from "date-fns";
 import MealPlanNoteMenu from "~/components/Domain/Mealplan/MealPlanNoteMenu.vue";
 import MealPlanScaleControl from "~/components/Domain/Mealplan/MealPlanScaleControl.vue";
+import MealPlanSeriesChip from "~/components/Domain/Mealplan/MealPlanSeriesChip.vue";
+import MealPlanSeriesScopeDialog from "~/components/Domain/Mealplan/MealPlanSeriesScopeDialog.vue";
 import RecipeCardMobile from "~/components/Domain/Recipe/RecipeCardMobile.vue";
 import type { MealsByDate } from "~/composables/use-group-mealplan";
+import { useDeleteMealPlanEntry } from "~/composables/use-meal-plan-series";
 import type { PlanEntryOut } from "~/lib/api/types/meal-plan";
 
 const props = defineProps<{
   mealplans: MealsByDate[];
   actions: ReturnType<typeof useMealplans>["actions"];
 }>();
+
+const { deleteScopeOpen, deleteMeal, confirmDelete } = useDeleteMealPlanEntry((id, scope) => props.actions.deleteOne(id, scope));
 
 const dialog = reactive({
   open: false,

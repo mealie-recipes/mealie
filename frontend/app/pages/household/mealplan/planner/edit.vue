@@ -7,6 +7,7 @@
       @create="actions.createOne($event)"
       @update="actions.updateOne($event)"
     />
+    <MealPlanSeriesScopeDialog v-model="deleteScopeOpen" mode="delete" @submit="confirmDelete" />
     <MealPlanLayout :mealplans="mealplans">
       <template #default="{ plan, index, day }">
         <MealPlanDay :day="day.date" :end-date="day.endDate" :recipes="day.recipes" :actions="actions" inline-actions>
@@ -57,7 +58,7 @@
                   </v-list-item-subtitle>
                 </v-list-item>
                 <v-divider class="mx-2" />
-                <div class="py-2 px-2 d-flex" style="align-items: center">
+                <div class="py-2 px-2 d-flex flex-wrap align-center ga-1">
                   <v-btn size="small" icon variant="text" :class="{ handle: !$vuetify.display.smAndUp }">
                     <v-icon>
                       {{ $globals.icons.arrowUpDown }}
@@ -89,6 +90,7 @@
                       </v-list-item>
                     </v-list>
                   </v-menu>
+                  <MealPlanSeriesChip v-if="mealplan.series" :series="mealplan.series" />
                   <v-chip
                     v-if="mealplan.recipe && (mealplan.recipeScale ?? 1) !== 1"
                     class="ml-2"
@@ -105,11 +107,18 @@
                     variant="text"
                     icon
                     :title="$t('meal-plan.randomize-recipe')"
-                    @click="randomizeMeal(mealplan)"
+                    @click="randomizeMeal(mealplan.id)"
                   >
                     <v-icon>{{ $globals.icons.diceMultiple }}</v-icon>
                   </v-btn>
-                  <v-btn :class="{ 'ml-auto': !mealplan.recipe || !mealplan.entryType }" size="small" variant="text" icon @click="actions.deleteOne(mealplan.id)">
+                  <v-btn
+                    :class="{ 'ml-auto': !mealplan.recipe || !mealplan.entryType }"
+                    size="small"
+                    variant="text"
+                    icon
+                    :aria-label="$t('meal-plan.remove-from-plan')"
+                    @click="deleteMeal(mealplan)"
+                  >
                     <v-icon>{{ $globals.icons.delete }}</v-icon>
                   </v-btn>
                 </div>
@@ -127,10 +136,13 @@ import { format } from "date-fns";
 import type { SortableEvent } from "sortablejs";
 import { VueDraggable } from "vue-draggable-plus";
 import GroupMealPlanEntryDialog from "~/components/Domain/Household/GroupMealPlanEntryDialog.vue";
+import MealPlanSeriesChip from "~/components/Domain/Mealplan/MealPlanSeriesChip.vue";
+import MealPlanSeriesScopeDialog from "~/components/Domain/Mealplan/MealPlanSeriesScopeDialog.vue";
 import RecipeCardLineItem from "~/components/Domain/Recipe/RecipeCardLineItem.vue";
 import { useUserApi } from "~/composables/api";
 import type { MealsByDate, useMealplans } from "~/composables/use-group-mealplan";
 import { getEntryTypeText, usePlanTypeOptions } from "~/composables/use-group-mealplan";
+import { useDeleteMealPlanEntry } from "~/composables/use-meal-plan-series";
 import type { PlanEntryOut } from "~/lib/api/types/meal-plan";
 
 const props = defineProps<{
@@ -138,6 +150,7 @@ const props = defineProps<{
   actions: ReturnType<typeof useMealplans>["actions"];
 }>();
 
+const { deleteScopeOpen, deleteMeal, confirmDelete } = useDeleteMealPlanEntry((id, scope) => props.actions.deleteOne(id, scope));
 const api = useUserApi();
 const planTypeOptions = usePlanTypeOptions();
 
@@ -176,7 +189,7 @@ async function onMoveCallback(evt: SortableEvent) {
   if (!fromDay || !toDay) return;
 
   const affectedDays = fromMealsByIndex === toMealsByIndex ? [toDay] : [fromDay, toDay];
-  const movedMeal = mealplansByDate[planKey(toDay)][evt.newIndex as number];
+  const movedMeal = evt.newIndex === undefined ? undefined : mealplansByDate[planKey(toDay)]?.[evt.newIndex];
   if (!movedMeal) return;
 
   // keep the local entry in sync with the destination before saving both lists
@@ -186,7 +199,7 @@ async function onMoveCallback(evt: SortableEvent) {
   const orderedDays = affectedDays.map(day => ({
     date: format(day.date, "yyyy-MM-dd"),
     endDate: day.endDate ? format(day.endDate, "yyyy-MM-dd") : null,
-    entryIds: mealplansByDate[planKey(day)].map(meal => meal.id),
+    entryIds: (mealplansByDate[planKey(day)] ?? []).map(meal => meal.id),
   }));
 
   await props.actions.reorder(orderedDays);
@@ -209,21 +222,11 @@ function editMeal(mealplan: PlanEntryOut) {
   dialog.open = true;
 }
 
-async function randomizeMeal(mealplan: PlanEntryOut) {
-  if (!mealplan.entryType) {
-    return;
-  }
+async function randomizeMeal(id: number) {
+  const { data: updated } = await api.mealplans.randomize(id);
 
-  // Create the new random entry first, so a failure here doesn't lose the current entry
-  const { data: created } = await api.mealplans.setRandom({
-    date: mealplan.date,
-    endDate: mealplan.endDate,
-    entryType: mealplan.entryType,
-  });
-
-  if (created) {
-    await api.mealplans.deleteOne(mealplan.id);
-    props.actions.refreshAll();
+  if (updated) {
+    await props.actions.refreshAll();
   }
 }
 </script>

@@ -9,6 +9,7 @@ from . import (
     controller_mealplan,
     controller_mealplan_ical,
     controller_mealplan_rules,
+    controller_mealplan_series,
     controller_shopping_lists,
     controller_webhooks,
 )
@@ -24,8 +25,9 @@ router.include_router(controller_shopping_lists.router)
 router.include_router(controller_shopping_lists.item_router)
 router.include_router(controller_webhooks.router)
 
-# mealplan_rules and mealplan_ical must be added before mealplan due to the way the routes are defined
+# Register fixed paths before the meal ID path.
 router.include_router(controller_mealplan_rules.router)
 router.include_router(controller_mealplan_ical.router)
 router.include_router(controller_mealplan_ical.public_router)
+router.include_router(controller_mealplan_series.router)
 router.include_router(controller_mealplan.router)

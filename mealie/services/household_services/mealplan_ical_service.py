@@ -10,8 +10,8 @@ from sqlalchemy.orm import Session
 from mealie.lang.providers import Translator
 from mealie.repos.all_repositories import get_repositories
 from mealie.schema._mealie import MealieModel
+from mealie.schema.meal_plan import PlanEntryOut, PlanEntryType
 from mealie.schema.meal_plan.mealplan_ical import MealPlanICalTokenOut
-from mealie.schema.meal_plan.new_meal import PlanEntryOut, PlanEntryType
 from mealie.schema.response.pagination import OrderDirection, PaginationQuery
 from mealie.services._base_service import BaseService
 from mealie.services.urls.url_constructors import recipe_url

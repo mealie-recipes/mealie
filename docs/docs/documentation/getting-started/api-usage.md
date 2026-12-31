@@ -41,6 +41,35 @@ Successful requests return `204 No Content`. An empty request, repeated buckets,
 
 New meal entries are placed after the last entry of the same meal type. If there are none, Mealie uses the meal type order: breakfast, lunch, dinner, side, snack, drink, dessert. This also applies when changing an entry's date through the regular update endpoint. Existing entries keep their relative order.
 
+### Random Meals
+
+Use `POST /api/households/mealplans/random` to add a meal with a random recipe. Send `date`, an optional `endDate`, and `entryType` to select the meal plan rules.
+
+Use `POST /api/households/mealplans/{id}/randomize` to replace the recipe in an existing meal. Send no request body. Mealie uses the saved meal's dates and type to select the rules. It changes only that meal and resets its recipe scale to `1`. It keeps the meal's position and leaves the rest of its series unchanged.
+
+Both routes return `404` if no recipe matches the rules.
+
+### Recurring Meals
+
+To start a series, include a `repeat` object in a `POST /api/households/mealplans` or `PUT /api/households/mealplans/{id}` request. Set `frequency` to `daily` or `weekly` and `interval` to a positive integer. Set `until` to an inclusive end date in `YYYY-MM-DD` format or omit it for no end date. If the meal has an `endDate`, use `weekly`.
+
+When you update a recurring meal, omit `repeat` to keep the repeat rule. Set `repeat` to `null` to end the series before this meal and keep this meal as a single entry. If you change the rule, the change applies to this meal and later meals.
+
+To update or delete one meal, omit `scope` or set it to `this`. To include later meals, set `scope` to `following`. For updates, put `scope` in the request body. For deletes, put it in the query string. The API returns `422` if you use `following` on a past meal in a series. A whole-week meal is past only after its end date. If you omit a date change, an individually moved meal keeps its date and later meals keep their usual days.
+
+Use these routes to manage series for your household:
+
+| Method | Path | Result |
+| --- | --- | --- |
+| `GET` | `/api/households/mealplans/series` | Lists active series. `generatedUntil` is the last date that Mealie covers. |
+| `GET` | `/api/households/mealplans/series/today` | Returns the server's local date as a `YYYY-MM-DD` string. Use this date to identify past meals. |
+| `POST` | `/api/households/mealplans/series/repeat-week` | Starts a series for each eligible meal in the week. Send `startDate`, `intervalWeeks`, and an optional `until`. If you set `until`, it cannot be before the last eligible meal. The response has `repeated` and `skipped` counts. |
+| `POST` | `/api/households/mealplans/series/{id}/stop` | Removes meals in that series that start today or later. Keeps a whole-week meal if its week already started. Returns `204 No Content`. |
+
+The `repeat-week` and `stop` routes do not send meal entry events. A change that targets a specific meal still sends an event for that meal, even with `scope: following`.
+
+Mealie adds recurring meals up to eight weeks ahead. A request to list meal plan entries does not add meals.
+
 ### Extras
 #### Recipe Extras
 Recipes extras are a key feature of the Mealie API. They allow you to create custom json key/value pairs within a recipe to reference from 3rd part applications. You can use these keys to contain information to trigger automation or custom messages to relay to your desired device.

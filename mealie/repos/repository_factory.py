@@ -15,7 +15,7 @@ from mealie.db.models.household.events import GroupEventNotifierModel
 from mealie.db.models.household.household import Household
 from mealie.db.models.household.household_to_recipe import HouseholdToRecipe
 from mealie.db.models.household.invite_tokens import GroupInviteToken
-from mealie.db.models.household.mealplan import GroupMealPlan, GroupMealPlanRules
+from mealie.db.models.household.mealplan import GroupMealPlan, GroupMealPlanRules, GroupMealPlanSeries
 from mealie.db.models.household.preferences import HouseholdPreferencesModel
 from mealie.db.models.household.recipe_action import GroupRecipeAction
 from mealie.db.models.household.shopping_list import (
@@ -43,6 +43,7 @@ from mealie.repos.repository_cookbooks import RepositoryCookbooks
 from mealie.repos.repository_foods import RepositoryFood
 from mealie.repos.repository_household import RepositoryHousehold, RepositoryHouseholdRecipes
 from mealie.repos.repository_meal_plan_rules import RepositoryMealPlanRules
+from mealie.repos.repository_meal_plan_series import RepositoryMealPlanSeries
 from mealie.repos.repository_units import RepositoryUnit
 from mealie.schema.cookbook.cookbook import CookBookOut
 from mealie.schema.group.ai_providers import AIPromptOverrideOut, AIProviderOut, AIProviderSettingsOut
@@ -62,6 +63,7 @@ from mealie.schema.household.household_preferences import HouseholdPreferencesOu
 from mealie.schema.household.invite_token import InviteTokenOut
 from mealie.schema.household.webhook import WebhookOut
 from mealie.schema.labels import MultiPurposeLabelOut
+from mealie.schema.meal_plan.meal_plan_series import PlanSeriesOut
 from mealie.schema.meal_plan.new_meal import PlanEntryOut
 from mealie.schema.meal_plan.plan_rules import PlanRulesOut
 from mealie.schema.recipe import RecipeCommentOut, RecipeOut
@@ -458,6 +460,17 @@ class AllRepositories:
     def meals(self) -> RepositoryMeals:
         return RepositoryMeals(
             self.session, PK_ID, GroupMealPlan, PlanEntryOut, group_id=self.group_id, household_id=self.household_id
+        )
+
+    @cached_property
+    def meal_plan_series(self) -> RepositoryMealPlanSeries:
+        return RepositoryMealPlanSeries(
+            self.session,
+            PK_ID,
+            GroupMealPlanSeries,
+            PlanSeriesOut,
+            group_id=self.group_id,
+            household_id=self.household_id,
         )
 
     @cached_property

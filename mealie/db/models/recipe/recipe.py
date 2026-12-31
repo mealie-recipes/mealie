@@ -33,7 +33,7 @@ from .tool import recipes_to_tools
 
 if TYPE_CHECKING:
     from ..group import Group, GroupMealPlan
-    from ..household import Household, ShoppingListItemRecipeReference, ShoppingListRecipeReference
+    from ..household import GroupMealPlanSeries, Household, ShoppingListItemRecipeReference, ShoppingListRecipeReference
     from ..users import User
     from . import Category, Tag, Tool
 
@@ -77,6 +77,10 @@ class RecipeModel(SqlAlchemyBase, BaseMixins):
 
     meal_entries: Mapped[list[GroupMealPlan]] = orm.relationship(
         "GroupMealPlan", back_populates="recipe", cascade="all, delete-orphan"
+    )
+
+    meal_plan_series: Mapped[list[GroupMealPlanSeries]] = orm.relationship(
+        "GroupMealPlanSeries", back_populates="recipe", cascade="all, delete-orphan"
     )
 
     # General Recipe Properties
