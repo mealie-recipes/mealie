@@ -142,10 +142,13 @@ class QueryFilterBuilderComponent:
                     raise ValueError(f"invalid query string: unknown date or datetime format '{v}'") from e
 
             if isinstance(model_attr_type, sqltypes.Boolean):
-                try:
-                    sanitized_values[i] = v.lower()[0] in ["t", "y"] or v == "1"
-                except IndexError as e:
-                    raise ValueError("invalid query string") from e
+                normalized = v.lower()
+                if normalized in {"true", "t", "yes", "y", "on", "1"}:
+                    sanitized_values[i] = True
+                elif normalized in {"false", "f", "no", "n", "off", "0"}:
+                    sanitized_values[i] = False
+                else:
+                    raise ValueError(f"invalid query string: invalid boolean '{v}'")
 
         return sanitized_values if isinstance(self.value, list) else sanitized_values[0]
 

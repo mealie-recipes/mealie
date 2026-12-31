@@ -8,6 +8,7 @@ from mealie.services.query_filter.builder import (
     LogicalOperator,
     NonFilterableValueError,
     QueryFilterBuilder,
+    QueryFilterBuilderComponent,
     QueryFilterJSON,
     QueryFilterJSONPart,
     RelationalKeyword,
@@ -226,3 +227,28 @@ def test_query_filter_builder_preserves_commas_in_quoted_list_values(
     assert len(parsed_filter.parts) == 1
     assert parsed_filter.parts[0].relational_operator == expected_operator
     assert parsed_filter.parts[0].value == expected_values
+
+
+@pytest.mark.parametrize(
+    ("value", "expected"),
+    [
+        ("TRUE", True),
+        ("yes", True),
+        ("on", True),
+        ("1", True),
+        ("FALSE", False),
+        ("no", False),
+        ("off", False),
+        ("0", False),
+    ],
+)
+def test_query_filter_builder_boolean_values(value, expected):
+    component = QueryFilterBuilderComponent("checked", RelationalOperator.EQ, value)
+    assert component.validate(sa.Boolean()) is expected
+
+
+@pytest.mark.parametrize("value", ["banana", "ture", "2", ""])
+def test_query_filter_builder_rejects_invalid_boolean_values(value):
+    component = QueryFilterBuilderComponent("checked", RelationalOperator.EQ, value)
+    with pytest.raises(ValueError, match="invalid boolean"):
+        component.validate(sa.Boolean())
