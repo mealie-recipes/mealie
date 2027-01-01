@@ -28,7 +28,7 @@ dependencies = [
     "python-ldap==3.4.8",
     "python-multipart==0.0.37",
     "python-slugify==10.0.1",
-    "recipe-scrapers==15.14.0",
+    "recipe-scrapers==15.15.0",
     "requests==2.34.2",
     "tzdata==2026.6",
     "uvicorn[standard]==0.58.0",
