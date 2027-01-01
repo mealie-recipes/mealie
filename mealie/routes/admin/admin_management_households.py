@@ -11,7 +11,6 @@ from mealie.schema.household.household import (
     HouseholdOut,
     HouseholdPagination,
 )
-from mealie.schema.mapper import mapper
 from mealie.schema.response.pagination import PaginationQuery
 from mealie.schema.response.responses import ErrorResponse
 from mealie.services.household_services.household_service import HouseholdService
@@ -65,9 +64,7 @@ class AdminHouseholdManagementRoutes(BaseAdminController):
         household = self.repo.get_one(item_id)
 
         if data.preferences:
-            preferences = self.repos.household_preferences.get_one(value=item_id, key="household_id")
-            preferences = mapper(data.preferences, preferences)
-            household.preferences = self.repos.household_preferences.update(item_id, preferences)
+            household.preferences = self.repos.household_preferences.update(item_id, data.preferences.as_update_dict())
 
         if data.name not in ["", household.name]:
             # only update the household if the name changed, since the name is the only field that can be updated

@@ -41,6 +41,12 @@ Successful requests return `204 No Content`. An empty request, repeated buckets,
 
 New meal entries are placed after the last entry of the same meal type. If there are none, Mealie uses the meal type order: breakfast, lunch, dinner, side, snack, drink, dessert. This also applies when changing an entry's date through the regular update endpoint. Existing entries keep their relative order.
 
+### Automatic Recipe History from Meal Plans
+
+`GET /api/households/preferences` returns `mealplanAutoTimelineEvents`. The Boolean defaults to `false`. When the upgrade adds this preference, Mealie sets it to `true` only for households with at least one meal plan entry, including past entries. When it is `false`, the daily meal plan task skips Recipe Timeline entries and `lastMade` updates for the household. Manual **I Made This** still works.
+
+To change this setting, a household manager sends `PUT /api/households/preferences`. Read the preferences first and send them back with the updated field so the other preferences keep their values. If the request omits `mealplanAutoTimelineEvents`, the API keeps its saved value. The same rule applies to the nested `preferences` object in `PUT /api/admin/households/{item_id}`. The field does not accept `null`.
+
 ### Extras
 #### Recipe Extras
 Recipes extras are a key feature of the Mealie API. They allow you to create custom json key/value pairs within a recipe to reference from 3rd part applications. You can use these keys to contain information to trigger automation or custom messages to relay to your desired device.

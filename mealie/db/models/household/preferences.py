@@ -28,6 +28,9 @@ class HouseholdPreferencesModel(SqlAlchemyBase, BaseMixins):
 
     lock_recipe_edits_from_other_households: FilterableColumn[bool | None] = mapped_column(sa.Boolean, default=True)
     first_day_of_week: FilterableColumn[int | None] = mapped_column(sa.Integer, default=0)
+    mealplan_auto_timeline_events: FilterableColumn[bool] = mapped_column(
+        sa.Boolean, nullable=False, default=False, server_default=sa.false()
+    )
 
     # Secret token for the public meal plan iCal feed; not filterable so it can't be probed via query filters
     mealplan_ical_token: Mapped[str | None] = mapped_column(sa.String, unique=True, index=True, nullable=True)

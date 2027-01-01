@@ -1,4 +1,5 @@
 from fastapi.testclient import TestClient
+from pytest import mark
 
 from mealie.repos.repository_factory import AllRepositories
 from tests.utils import api_routes
@@ -33,6 +34,10 @@ def test_admin_create_household(api_client: TestClient, admin_user: TestUser):
         headers=admin_user.token,
     )
     assert response.status_code == 201
+    url = api_routes.admin_households_item_id(response.json()["id"])
+    response = api_client.get(url, headers=admin_user.token)
+    assert response.status_code == 200
+    assert response.json()["preferences"]["mealplanAutoTimelineEvents"] is False
 
 
 def test_admin_update_household(api_client: TestClient, admin_user: TestUser, unique_user: TestUser):
@@ -64,7 +69,34 @@ def test_admin_update_household(api_client: TestClient, admin_user: TestUser, un
     as_json = response.json()
 
     assert as_json["name"] == update_payload["name"]
-    assert_ignore_keys(as_json["preferences"], update_payload["preferences"])  # type: ignore
+    assert_ignore_keys(update_payload["preferences"], as_json["preferences"])  # type: ignore
+
+
+@mark.parametrize("enabled", [True, False])
+def test_admin_household_update_preserves_omitted_mealplan_auto_timeline_preference(
+    api_client: TestClient, admin_user: TestUser, unique_user_fn_scoped: TestUser, enabled: bool
+) -> None:
+    url = api_routes.admin_households_item_id(unique_user_fn_scoped.household_id)
+    headers = admin_user.token
+    household = api_client.get(url, headers=headers).json()
+    preferences = household["preferences"]
+    assert preferences.pop("mealplanAutoTimelineEvents") is False
+
+    for value in (not enabled, enabled):
+        response = api_client.put(
+            url,
+            json={**household, "preferences": {**preferences, "mealplanAutoTimelineEvents": value}},
+            headers=headers,
+        )
+        assert response.status_code == 200
+        assert response.json()["preferences"]["mealplanAutoTimelineEvents"] is value
+
+    new_name = random_string()
+    response = api_client.put(url, json={**household, "name": new_name, "preferences": preferences}, headers=headers)
+    assert response.status_code == 200
+    assert response.json()["name"] == new_name
+    assert response.json()["preferences"]["mealplanAutoTimelineEvents"] is enabled
+    assert api_client.get(url, headers=headers).json()["preferences"]["mealplanAutoTimelineEvents"] is enabled
 
 
 def test_admin_delete_household(unfiltered_database: AllRepositories, api_client: TestClient, admin_user: TestUser):

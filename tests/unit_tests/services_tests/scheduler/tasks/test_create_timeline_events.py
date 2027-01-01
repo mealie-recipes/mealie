@@ -1,9 +1,12 @@
+from collections.abc import Iterator
+from contextlib import contextmanager
 from datetime import UTC, datetime, time, timedelta
 
 from dateutil.parser import parse as parse_dt
 from dateutil.tz import tzlocal
 from fastapi.testclient import TestClient
 from pydantic import UUID4
+from pytest import fixture, mark
 
 from mealie.schema.household.household import HouseholdRecipeSummary
 from mealie.schema.meal_plan.new_meal import PlanEntryCreate
@@ -19,6 +22,13 @@ def test_no_mealplans():
     create_mealplan_timeline_events()
 
 
+@fixture
+def enable_automatic_history(api_client: TestClient, admin_user: TestUser, unique_user: TestUser) -> Iterator[None]:
+    with _mealplan_history(api_client, admin_user, unique_user, enabled=True):
+        yield
+
+
+@mark.usefixtures("enable_automatic_history")
 def test_new_mealplan_event(api_client: TestClient, unique_user: TestUser, h2_user: TestUser):
     recipe_name = random_string(length=25)
     response = api_client.post(api_routes.recipes, json={"name": recipe_name}, headers=unique_user.token)
@@ -99,6 +109,7 @@ def test_new_mealplan_event(api_client: TestClient, unique_user: TestUser, h2_us
     assert response_json["lastMade"] is None
 
 
+@mark.usefixtures("enable_automatic_history")
 def test_new_mealplan_event_duplicates(api_client: TestClient, unique_user: TestUser):
     recipe_name = random_string(length=25)
     response = api_client.post(api_routes.recipes, json={"name": recipe_name}, headers=unique_user.token)
@@ -139,37 +150,46 @@ def test_new_mealplan_event_duplicates(api_client: TestClient, unique_user: Test
     assert len(response_json["items"]) == initial_event_count + 1
 
 
-def test_new_mealplan_event_skipped_when_made_manually(api_client: TestClient, unique_user: TestUser):
-    recipe, initial_event_count = _create_recipe_and_mealplan(api_client, unique_user, "dinner")
-
-    # mimic the "I Made This" dialog, which timestamps the event at the end of the local day
+@mark.parametrize("automatic_history", [True, False])
+def test_new_mealplan_event_skipped_when_made_manually(
+    api_client: TestClient, unique_user: TestUser, admin_user: TestUser, automatic_history: bool
+) -> None:
+    recipe, _ = _create_recipe_and_mealplan(api_client, unique_user, "dinner")
+    before = _recipe_events(api_client, unique_user, recipe)
     made_this_dt = datetime.combine(datetime.now(tzlocal()).date(), time(23, 59, 59), tzinfo=tzlocal())
-    response = api_client.post(
-        api_routes.recipes_timeline_events,
-        json={
-            "recipeId": str(recipe.id),
-            "subject": random_string(),
-            "eventType": "info",
-            "timestamp": made_this_dt.isoformat(),
-        },
-        headers=unique_user.token,
-    )
-    assert response.status_code == 201
+    with _mealplan_history(api_client, admin_user, unique_user, enabled=automatic_history):
+        response = api_client.post(
+            api_routes.recipes_timeline_events,
+            json={
+                "recipeId": str(recipe.id),
+                "subject": random_string(),
+                "eventType": "info",
+                "timestamp": made_this_dt.isoformat(),
+            },
+            headers=unique_user.token,
+        )
+        assert response.status_code == 201
+        expected = {**before, response.json()["id"]: str(unique_user.user_id)}
+        response = api_client.patch(
+            api_routes.recipes_slug_last_made(recipe.slug),
+            json=RecipeLastMade(timestamp=made_this_dt).model_dump(mode="json"),
+            headers=unique_user.token,
+        )
+        assert response.status_code == 200
+        assert _recipe_events(api_client, unique_user, recipe) == expected
+        assert _household_last_made(api_client, unique_user, recipe) == made_this_dt
+        create_mealplan_timeline_events()
+        assert _recipe_events(api_client, unique_user, recipe) == expected
+        assert _household_last_made(api_client, unique_user, recipe) == made_this_dt
 
-    response = api_client.patch(
-        api_routes.recipes_slug_last_made(recipe.slug),
-        json=RecipeLastMade(timestamp=made_this_dt).model_dump(mode="json"),
-        headers=unique_user.token,
-    )
-    assert response.status_code == 200
-
-    create_mealplan_timeline_events()
-
-    params = {"page": "1", "perPage": "-1", "queryFilter": f"recipe_id={recipe.id}"}
-    response = api_client.get(api_routes.recipes_timeline_events, headers=unique_user.token, params=params)
-    assert len(response.json()["items"]) == initial_event_count + 1
+    if not automatic_history:
+        with _mealplan_history(api_client, admin_user, unique_user, enabled=True):
+            create_mealplan_timeline_events()
+            assert _recipe_events(api_client, unique_user, recipe) == expected
+            assert _household_last_made(api_client, unique_user, recipe) == made_this_dt
 
 
+@mark.usefixtures("enable_automatic_history")
 def test_new_mealplan_events_with_multiple_recipes(api_client: TestClient, unique_user: TestUser):
     recipes: list[RecipeSummary] = []
     for _ in range(3):
@@ -235,6 +255,7 @@ def test_new_mealplan_events_with_multiple_recipes(api_client: TestClient, uniqu
         assert len(response_json["items"]) == target_count
 
 
+@mark.usefixtures("enable_automatic_history")
 def test_preserve_future_made_date(api_client: TestClient, unique_user: TestUser, h2_user: TestUser):
     recipe_name = random_string(length=25)
     response = api_client.post(api_routes.recipes, json={"name": recipe_name}, headers=unique_user.token)
@@ -306,6 +327,98 @@ def _create_recipe_and_mealplan(api_client: TestClient, user: TestUser, entry_ty
     return recipe, initial_event_count
 
 
+@contextmanager
+def _mealplan_history(api_client: TestClient, admin: TestUser, user: TestUser, *, enabled: bool) -> Iterator[None]:
+    url = api_routes.admin_households_item_id(user.household_id)
+    response = api_client.get(url, headers=admin.token)
+    assert response.status_code == 200
+    household = response.json()
+    preferences = {**household["preferences"], "mealplanAutoTimelineEvents": enabled}
+    response = api_client.put(url, json={**household, "preferences": preferences}, headers=admin.token)
+    assert response.status_code == 200
+    assert response.json()["preferences"]["mealplanAutoTimelineEvents"] is enabled
+    try:
+        yield
+    finally:
+        assert api_client.put(url, json=household, headers=admin.token).status_code == 200
+
+
+def _recipe_events(api_client: TestClient, user: TestUser, recipe: RecipeSummary) -> dict[str, str]:
+    response = api_client.get(
+        api_routes.recipes_timeline_events,
+        headers=user.token,
+        params={"perPage": -1, "queryFilter": f"recipe_id={recipe.id}"},
+    )
+    assert response.status_code == 200
+    return {event["id"]: event["userId"] for event in response.json()["items"]}
+
+
+def _household_last_made(api_client: TestClient, user: TestUser, recipe: RecipeSummary) -> datetime | None:
+    response = api_client.get(api_routes.households_self_recipes_recipe_slug(recipe.slug), headers=user.token)
+    assert response.status_code == 200
+    return HouseholdRecipeSummary.model_validate(response.json()).last_made
+
+
+@mark.parametrize("owner_disabled", [True, False])
+def test_automatic_history_uses_the_plan_household_preference(
+    api_client: TestClient, unique_user: TestUser, h2_user: TestUser, admin_user: TestUser, owner_disabled: bool
+) -> None:
+    recipe, _ = _create_recipe_and_mealplan(api_client, unique_user, "dinner")
+    today = datetime.now(tzlocal()).date()
+    response = api_client.post(
+        api_routes.households_mealplans,
+        json={"date": today.isoformat(), "entryType": "dinner", "recipeId": str(recipe.id)},
+        headers=h2_user.token,
+    )
+    assert response.status_code == 201
+    plan = response.json()
+    disabled, opted_in = (unique_user, h2_user) if owner_disabled else (h2_user, unique_user)
+    previous_date = datetime.now(UTC) - timedelta(days=1) if owner_disabled else None
+    if previous_date:
+        response = api_client.patch(
+            api_routes.recipes_slug_last_made(recipe.slug),
+            json=RecipeLastMade(timestamp=previous_date).model_dump(mode="json"),
+            headers=disabled.token,
+        )
+        assert response.status_code == 200
+    before = _recipe_events(api_client, unique_user, recipe)
+
+    with _mealplan_history(api_client, admin_user, opted_in, enabled=True):
+        for _ in range(2):
+            create_mealplan_timeline_events()
+
+        after = _recipe_events(api_client, unique_user, recipe)
+        assert before.items() <= after.items()
+        assert [after[key] for key in after.keys() - before.keys()] == [str(opted_in.user_id)]
+        assert _household_last_made(api_client, disabled, recipe) == previous_date
+        last_made = _household_last_made(api_client, opted_in, recipe)
+        assert last_made and last_made.astimezone(tzlocal()).date() == today
+        response = api_client.get(f"{api_routes.households_mealplans}/{plan['id']}", headers=h2_user.token)
+        assert response.status_code == 200
+        assert response.json() == plan
+
+    with _mealplan_history(api_client, admin_user, disabled, enabled=True):
+        create_mealplan_timeline_events()
+        after_enable = _recipe_events(api_client, unique_user, recipe)
+        assert [after_enable[key] for key in after_enable.keys() - after.keys()] == [str(disabled.user_id)]
+        last_made = _household_last_made(api_client, disabled, recipe)
+        assert last_made and last_made.astimezone(tzlocal()).date() == today
+
+
+def test_automatic_history_skips_households_without_preferences(
+    api_client: TestClient, unique_user_fn_scoped: TestUser
+) -> None:
+    user = unique_user_fn_scoped
+    recipe, _ = _create_recipe_and_mealplan(api_client, user, "dinner")
+    before = _recipe_events(api_client, user, recipe)
+    user.repos.household_preferences.delete(user.household_id)
+
+    create_mealplan_timeline_events()
+
+    assert _recipe_events(api_client, user, recipe) == before
+    assert _household_last_made(api_client, user, recipe) is None
+
+
 def _get_mealplan_event(
     api_client: TestClient, user: TestUser, recipe: RecipeSummary, initial_count: int, extra_headers: dict
 ) -> dict:
@@ -326,6 +439,7 @@ def _get_mealplan_event(
     return items[0]
 
 
+@mark.usefixtures("enable_automatic_history")
 def test_mealplan_event_subject_is_translated(api_client: TestClient, unique_user: TestUser):
     """Mealplan timeline event subjects are stored as i18n key references and translated at serve time."""
     # --- dinner entry type ---
