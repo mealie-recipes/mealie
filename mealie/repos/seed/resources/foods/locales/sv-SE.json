@@ -4,7 +4,7 @@
     "foods": {
       "garlic": {
         "name": "vitlök",
-        "plural_name": ""
+        "plural_name": "vitlökar"
       },
       "onion": {
         "name": "lök",
@@ -40,7 +40,7 @@
       },
       "celery": {
         "name": "stjälkselleri",
-        "plural_name": ""
+        "plural_name": "stjälkselleri"
       },
       "jalapeño": {
         "name": "jalapeño",
@@ -64,11 +64,11 @@
       },
       "spinach": {
         "name": "spenat",
-        "plural_name": ""
+        "plural_name": "spenat"
       },
       "sweet corn": {
         "name": "sockermajs",
-        "plural_name": ""
+        "plural_name": "sockermajs"
       },
       "chile pepper": {
         "name": "chilifrukt",
@@ -80,7 +80,7 @@
       },
       "broccoli": {
         "name": "broccoli",
-        "plural_name": ""
+        "plural_name": "broccoli"
       },
       "heart of palm": {
         "name": "palmhjärta",
@@ -92,7 +92,7 @@
       },
       "cauliflower": {
         "name": "blomkål",
-        "plural_name": ""
+        "plural_name": "blomkålshuvuden"
       },
       "cabbage": {
         "name": "vitkål",
@@ -100,15 +100,15 @@
       },
       "asparagus": {
         "name": "sparris",
-        "plural_name": ""
+        "plural_name": "sparrisstjälkar"
       },
       "kale": {
         "name": "grönkål",
-        "plural_name": ""
+        "plural_name": "grönkål"
       },
       "arugula": {
         "name": "rucola",
-        "plural_name": ""
+        "plural_name": "rucola"
       },
       "leek": {
         "name": "purjolök",
@@ -120,7 +120,7 @@
       },
       "lettuce": {
         "name": "sallat",
-        "plural_name": ""
+        "plural_name": "sallat"
       },
       "butternut squash": {
         "name": "butternutpumpa",
@@ -128,7 +128,7 @@
       },
       "romaine lettuce": {
         "name": "romansallad",
-        "plural_name": ""
+        "plural_name": "romansalladshuvuden"
       },
       "beetroot": {
         "name": "rödbeta",
@@ -140,7 +140,7 @@
       },
       "fennel": {
         "name": "fänkål",
-        "plural_name": ""
+        "plural_name": "fänkålsknölar"
       },
       "sun dried tomato": {
         "name": "soltorkad tomat",
@@ -172,11 +172,11 @@
       },
       "horseradish": {
         "name": "pepparrot",
-        "plural_name": ""
+        "plural_name": "pepparrötter"
       },
       "chard": {
         "name": "mangold",
-        "plural_name": ""
+        "plural_name": "mangold"
       },
       "spaghetti squash": {
         "name": "spagettipumpa",
@@ -188,7 +188,7 @@
       },
       "celeriac": {
         "name": "rotselleri",
-        "plural_name": ""
+        "plural_name": "rotselleriknölar"
       },
       "turnip": {
         "name": "majrova",
@@ -196,15 +196,15 @@
       },
       "bok choy": {
         "name": "pak choi",
-        "plural_name": ""
+        "plural_name": "pak choi"
       },
       "okra": {
         "name": "okra",
-        "plural_name": ""
+        "plural_name": "okra"
       },
       "radicchio": {
         "name": "röd cikoria",
-        "plural_name": ""
+        "plural_name": "röda cikoriablad"
       },
       "plantain": {
         "name": "matbanan",
@@ -212,15 +212,15 @@
       },
       "collard greens": {
         "name": "bladkål",
-        "plural_name": ""
+        "plural_name": "bladkål"
       },
       "baby corn": {
         "name": "minimajs",
-        "plural_name": ""
+        "plural_name": "minimajs"
       },
       "broccoli rabe": {
         "name": "rapini",
-        "plural_name": ""
+        "plural_name": "rapini"
       },
       "tomato": {
         "name": "tomat",
@@ -288,7 +288,7 @@
       },
       "rhubarb": {
         "name": "rabarber",
-        "plural_name": ""
+        "plural_name": "rabarber"
       },
       "kiwi": {
         "name": "kiwi",
@@ -356,7 +356,7 @@
       },
       "edamame": {
         "name": "edamameböna",
-        "plural_name": ""
+        "plural_name": "edamamebönor"
       },
       "strawberry": {
         "name": "jordgubbe",
@@ -384,19 +384,19 @@
       },
       "parsley": {
         "name": "persilja",
-        "plural_name": ""
+        "plural_name": "persilja"
       },
       "cilantro": {
         "name": "koriander",
-        "plural_name": ""
+        "plural_name": "koriander"
       },
       "basil": {
         "name": "basilika",
-        "plural_name": ""
+        "plural_name": "basilika"
       },
       "ginger root": {
         "name": "ingefära",
-        "plural_name": ""
+        "plural_name": "ingefära"
       },
       "chive": {
         "name": "gräslök",
@@ -404,15 +404,15 @@
       },
       "mint": {
         "name": "mynta",
-        "plural_name": ""
+        "plural_name": "mynta"
       },
       "lemongrass": {
         "name": "citrongräs",
-        "plural_name": ""
+        "plural_name": "citrongräs"
       },
       "thai basil": {
         "name": "thaibasilika",
-        "plural_name": ""
+        "plural_name": "thaibasilika"
       },
       "mushroom": {
         "name": "svamp",
@@ -420,7 +420,7 @@
       },
       "corn": {
         "name": "majs",
-        "plural_name": ""
+        "plural_name": "majs"
       },
       "green onion": {
         "name": "salladslök",
@@ -428,11 +428,11 @@
       },
       "lemon juice": {
         "name": "citronjuice",
-        "plural_name": ""
+        "plural_name": "citronjuice"
       },
       "lime juice": {
         "name": "limejuice",
-        "plural_name": ""
+        "plural_name": "limejuice"
       }
     }
   },
@@ -445,55 +445,55 @@
       },
       "rice": {
         "name": "ris",
-        "plural_name": ""
+        "plural_name": "ris"
       },
       "quinoa": {
         "name": "quinoa",
-        "plural_name": ""
+        "plural_name": "quinoa"
       },
       "basmati rice": {
         "name": "basmatiris",
-        "plural_name": ""
+        "plural_name": "basmatiris"
       },
       "brown rice": {
         "name": "fullkornsris",
-        "plural_name": ""
+        "plural_name": "fullkornsris"
       },
       "risotto rice": {
         "name": "risottoris",
-        "plural_name": ""
+        "plural_name": "risottoris"
       },
       "couscous": {
         "name": "couscous",
-        "plural_name": ""
+        "plural_name": "couscous"
       },
       "wild rice": {
         "name": "vildris",
-        "plural_name": ""
+        "plural_name": "vildris"
       },
       "semolina": {
         "name": "mannagryn",
-        "plural_name": ""
+        "plural_name": "mannagryn"
       },
       "jasmine rice": {
         "name": "jasminris",
-        "plural_name": ""
+        "plural_name": "jasminris"
       },
       "polenta": {
         "name": "polenta",
-        "plural_name": ""
+        "plural_name": "polenta"
       },
       "granola cereal": {
         "name": "granolaflingor",
-        "plural_name": ""
+        "plural_name": "granolaflingor"
       },
       "bulgur": {
         "name": "bulgur",
-        "plural_name": ""
+        "plural_name": "bulgur"
       },
       "barley": {
         "name": "korn",
-        "plural_name": ""
+        "plural_name": "korn"
       },
       "steel cut oat": {
         "name": "havrekross",
@@ -501,15 +501,15 @@
       },
       "millet": {
         "name": "hirs",
-        "plural_name": ""
+        "plural_name": "hirs"
       },
       "sushi rice": {
         "name": "sushiris",
-        "plural_name": ""
+        "plural_name": "sushiris"
       },
       "hominy": {
         "name": "nixtamaliserade majskorn",
-        "plural_name": ""
+        "plural_name": "nixtamaliserade majskorn"
       },
       "chickpea": {
         "name": "kikärta",
@@ -557,11 +557,11 @@
       },
       "spaghetti": {
         "name": "spagetti",
-        "plural_name": ""
+        "plural_name": "spagetti"
       },
       "macaroni": {
         "name": "makaroner",
-        "plural_name": ""
+        "plural_name": "makaroner"
       },
       "egg noodle": {
         "name": "äggnudel",
@@ -569,7 +569,7 @@
       },
       "spiral pasta": {
         "name": "pastaskruv",
-        "plural_name": ""
+        "plural_name": "pastaskruv"
       },
       "lasagna noodle": {
         "name": "lasagneplatta",
@@ -577,15 +577,15 @@
       },
       "linguine": {
         "name": "linguine",
-        "plural_name": ""
+        "plural_name": "linguine"
       },
       "fettuccine": {
         "name": "fettuccine",
-        "plural_name": ""
+        "plural_name": "fettuccine"
       },
       "orzo": {
         "name": "orzo",
-        "plural_name": ""
+        "plural_name": "orzo"
       },
       "pasta shell": {
         "name": "pastasnäcka",
@@ -597,7 +597,7 @@
       },
       "tortellini": {
         "name": "tortellini",
-        "plural_name": ""
+        "plural_name": "tortellini"
       },
       "rice noodle": {
         "name": "risnudel",
@@ -605,11 +605,11 @@
       },
       "rigatoni": {
         "name": "rigatoni",
-        "plural_name": ""
+        "plural_name": "rigatoni"
       },
       "gnocchi": {
         "name": "gnocchi",
-        "plural_name": ""
+        "plural_name": "gnocchi"
       },
       "ramen noodle": {
         "name": "ramennudel",
@@ -621,7 +621,7 @@
       },
       "ravioli": {
         "name": "ravioli",
-        "plural_name": ""
+        "plural_name": "ravioli"
       },
       "udon noodle": {
         "name": "udonnudel",
@@ -629,23 +629,23 @@
       },
       "manicotti": {
         "name": "manicotti",
-        "plural_name": ""
+        "plural_name": "manicotti"
       },
       "farro": {
         "name": "farro",
-        "plural_name": ""
+        "plural_name": "farro"
       },
       "pasta": {
         "name": "pasta",
-        "plural_name": ""
+        "plural_name": "pasta"
       },
       "penne": {
         "name": "penne",
-        "plural_name": ""
+        "plural_name": "penne"
       },
       "farfalle": {
         "name": "farfalle",
-        "plural_name": ""
+        "plural_name": "farfalle"
       }
     }
   },
@@ -654,7 +654,7 @@
     "foods": {
       "ground beef": {
         "name": "nötfärs",
-        "plural_name": ""
+        "plural_name": "nötfärs"
       },
       "beef steak": {
         "name": "biff",
@@ -674,11 +674,11 @@
       },
       "ground pork": {
         "name": "fläskfärs",
-        "plural_name": ""
+        "plural_name": "fläskfärs"
       },
       "beef stew meat": {
         "name": "grytbitar av nötkött",
-        "plural_name": ""
+        "plural_name": "grytbitar av nötkött"
       },
       "pork fillet": {
         "name": "fläskfilé",
@@ -686,11 +686,11 @@
       },
       "pork shoulder": {
         "name": "fläskbog",
-        "plural_name": ""
+        "plural_name": "fläskbogar"
       },
       "ground lamb": {
         "name": "lammfärs",
-        "plural_name": ""
+        "plural_name": "lammfärs"
       },
       "pork rib": {
         "name": "revbensspjäll",
@@ -702,7 +702,7 @@
       },
       "brisket": {
         "name": "oxbringa",
-        "plural_name": ""
+        "plural_name": "oxbringor"
       },
       "leg of lamb": {
         "name": "lammstek",
@@ -714,7 +714,7 @@
       },
       "pork belly": {
         "name": "fläsksida",
-        "plural_name": ""
+        "plural_name": "fläsksidor"
       },
       "lamb chop": {
         "name": "lammkotlett",
@@ -722,7 +722,7 @@
       },
       "venison": {
         "name": "hjortkött",
-        "plural_name": ""
+        "plural_name": "hjortkött"
       },
       "oxtail": {
         "name": "oxsvans",
@@ -738,7 +738,7 @@
       },
       "ground turkey": {
         "name": "kalkonfärs",
-        "plural_name": ""
+        "plural_name": "kalkonfärs"
       },
       "whole chicken": {
         "name": "hel kyckling",
@@ -762,7 +762,7 @@
       },
       "ground chicken": {
         "name": "kycklingfärs",
-        "plural_name": ""
+        "plural_name": "kycklingfärs"
       },
       "rotisserie chicken": {
         "name": "färdiggrillad kyckling",
@@ -782,27 +782,27 @@
       },
       "veal": {
         "name": "kalvkött",
-        "plural_name": ""
+        "plural_name": "kalvkött"
       },
       "chicken": {
         "name": "kyckling",
-        "plural_name": ""
+        "plural_name": "kycklingar"
       },
       "beef": {
         "name": "nötkött",
-        "plural_name": ""
+        "plural_name": "nötkött"
       },
       "pork": {
         "name": "fläskkött",
-        "plural_name": ""
+        "plural_name": "fläskkött"
       },
       "lamb": {
         "name": "lammkött",
-        "plural_name": ""
+        "plural_name": "lammkött"
       },
       "turkey": {
         "name": "kalkon",
-        "plural_name": ""
+        "plural_name": "kalkoner"
       }
     }
   },
@@ -811,15 +811,15 @@
     "foods": {
       "bacon": {
         "name": "bacon",
-        "plural_name": ""
+        "plural_name": "bacon"
       },
       "ham": {
         "name": "skinka",
-        "plural_name": ""
+        "plural_name": "skinkor"
       },
       "prosciutto": {
         "name": "prosciutto",
-        "plural_name": ""
+        "plural_name": "prosciutto"
       },
       "sausage": {
         "name": "korv",
@@ -831,11 +831,11 @@
       },
       "chorizo": {
         "name": "chorizo",
-        "plural_name": ""
+        "plural_name": "chorizo"
       },
       "pancetta": {
         "name": "pancetta",
-        "plural_name": ""
+        "plural_name": "pancetta"
       },
       "breakfast sausage": {
         "name": "frukostkorv",
@@ -847,15 +847,15 @@
       },
       "salami": {
         "name": "salami",
-        "plural_name": ""
+        "plural_name": "salami"
       },
       "kielbasa": {
         "name": "kielbasa",
-        "plural_name": ""
+        "plural_name": "kielbasa"
       },
       "corned beef": {
         "name": "corned beef",
-        "plural_name": ""
+        "plural_name": "corned beef"
       }
     }
   },
@@ -868,31 +868,31 @@
       },
       "salmon": {
         "name": "lax",
-        "plural_name": ""
+        "plural_name": "lax"
       },
       "smoked salmon": {
         "name": "rökt lax",
-        "plural_name": ""
+        "plural_name": "rökt lax"
       },
       "cod": {
         "name": "torsk",
-        "plural_name": ""
+        "plural_name": "torsk"
       },
       "tilapia": {
         "name": "tilapia",
-        "plural_name": ""
+        "plural_name": "tilapia"
       },
       "halibut": {
         "name": "hälleflundra",
-        "plural_name": ""
+        "plural_name": "hälleflundra"
       },
       "trout": {
         "name": "öring",
-        "plural_name": ""
+        "plural_name": "öring"
       },
       "catfish": {
         "name": "mal",
-        "plural_name": ""
+        "plural_name": "mal"
       },
       "sardine": {
         "name": "sardin",
@@ -900,11 +900,11 @@
       },
       "haddock": {
         "name": "kolja",
-        "plural_name": ""
+        "plural_name": "kolja"
       },
       "shrimp": {
         "name": "räka",
-        "plural_name": ""
+        "plural_name": "räkor"
       },
       "crab": {
         "name": "krabba",
@@ -924,11 +924,11 @@
       },
       "squid": {
         "name": "tioarmad bläckfisk",
-        "plural_name": ""
+        "plural_name": "tioarmad bläckfisk"
       },
       "nori": {
         "name": "nori",
-        "plural_name": ""
+        "plural_name": "nori"
       },
       "lobster": {
         "name": "hummer",
@@ -944,11 +944,11 @@
       },
       "fish": {
         "name": "fisk",
-        "plural_name": ""
+        "plural_name": "fiskar"
       },
       "tuna": {
         "name": "tonfisk",
-        "plural_name": ""
+        "plural_name": "tonfisk"
       }
     }
   },
@@ -957,91 +957,91 @@
     "foods": {
       "parmesan cheese": {
         "name": "parmesanost",
-        "plural_name": ""
+        "plural_name": "parmesanost"
       },
       "cheddar cheese": {
         "name": "cheddarost",
-        "plural_name": ""
+        "plural_name": "cheddarost"
       },
       "cream cheese": {
         "name": "färskost",
-        "plural_name": ""
+        "plural_name": "färskost"
       },
       "cheese": {
         "name": "ost",
-        "plural_name": ""
+        "plural_name": "ost"
       },
       "mozzarella cheese": {
         "name": "mozzarellaost",
-        "plural_name": ""
+        "plural_name": "mozzarellaost"
       },
       "feta cheese": {
         "name": "fetaost",
-        "plural_name": ""
+        "plural_name": "fetaost"
       },
       "ricotta cheese": {
         "name": "ricottaost",
-        "plural_name": ""
+        "plural_name": "ricottaost"
       },
       "monterey jack cheese": {
         "name": "Monterey Jack",
-        "plural_name": ""
+        "plural_name": "Monterey Jack"
       },
       "blue cheese": {
         "name": "blåmögelost",
-        "plural_name": ""
+        "plural_name": "blåmögelost"
       },
       "goat cheese": {
         "name": "getost",
-        "plural_name": ""
+        "plural_name": "getost"
       },
       "swiss cheese": {
         "name": "schweizerost",
-        "plural_name": ""
+        "plural_name": "schweizerost"
       },
       "gruyere cheese": {
         "name": "gruyère",
-        "plural_name": ""
+        "plural_name": "gruyère"
       },
       "mascarpone cheese": {
         "name": "mascarpone",
-        "plural_name": ""
+        "plural_name": "mascarpone"
       },
       "cottage cheese": {
         "name": "keso",
-        "plural_name": ""
+        "plural_name": "keso"
       },
       "american cheese": {
         "name": "amerikansk smältost",
-        "plural_name": ""
+        "plural_name": "amerikansk smältost"
       },
       "brie cheese": {
         "name": "brieost",
-        "plural_name": ""
+        "plural_name": "brieost"
       },
       "paneer cheese": {
         "name": "paneerost",
-        "plural_name": ""
+        "plural_name": "paneerost"
       },
       "fontina cheese": {
         "name": "fontinaost",
-        "plural_name": ""
+        "plural_name": "fontinaost"
       },
       "queso fresco cheese": {
         "name": "queso fresco",
-        "plural_name": ""
+        "plural_name": "queso fresco"
       },
       "halloumi cheese": {
         "name": "halloumi",
-        "plural_name": ""
+        "plural_name": "halloumi"
       },
       "italian cheese blend": {
         "name": "italiensk ostblandning",
-        "plural_name": ""
+        "plural_name": "italiensk ostblandning"
       },
       "butter": {
         "name": "smör",
-        "plural_name": ""
+        "plural_name": "smör"
       },
       "egg": {
         "name": "ägg",
@@ -1049,55 +1049,55 @@
       },
       "milk": {
         "name": "mjölk",
-        "plural_name": ""
+        "plural_name": "mjölk"
       },
       "heavy cream": {
         "name": "vispgrädde",
-        "plural_name": ""
+        "plural_name": "vispgrädde"
       },
       "sour cream": {
         "name": "gräddfil",
-        "plural_name": ""
+        "plural_name": "gräddfil"
       },
       "buttermilk": {
         "name": "kärnmjölk",
-        "plural_name": ""
+        "plural_name": "kärnmjölk"
       },
       "yogurt": {
         "name": "yoghurt",
-        "plural_name": ""
+        "plural_name": "yoghurt"
       },
       "greek yogurt": {
         "name": "grekisk yoghurt",
-        "plural_name": ""
+        "plural_name": "grekisk yoghurt"
       },
       "cream": {
         "name": "grädde",
-        "plural_name": ""
+        "plural_name": "grädde"
       },
       "whipped cream": {
         "name": "vispad grädde",
-        "plural_name": ""
+        "plural_name": "vispad grädde"
       },
       "ghee": {
         "name": "ghee",
-        "plural_name": ""
+        "plural_name": "ghee"
       },
       "half and half": {
         "name": "gräddmjölk",
-        "plural_name": ""
+        "plural_name": "gräddmjölk"
       },
       "sweetened condensed milk": {
         "name": "sötad kondenserad mjölk",
-        "plural_name": ""
+        "plural_name": "sötad kondenserad mjölk"
       },
       "kefir": {
         "name": "kefir",
-        "plural_name": ""
+        "plural_name": "kefir"
       },
       "provolone cheese": {
         "name": "provolone",
-        "plural_name": ""
+        "plural_name": "provolone"
       },
       "egg white": {
         "name": "äggvita",
@@ -1122,11 +1122,11 @@
       },
       "pizza dough": {
         "name": "pizzadeg",
-        "plural_name": ""
+        "plural_name": "pizzadeg"
       },
       "phyllo": {
         "name": "filodeg",
-        "plural_name": ""
+        "plural_name": "filodeg"
       },
       "dumpling wrapper": {
         "name": "degplatta till dumplings",
@@ -1134,11 +1134,11 @@
       },
       "rice paper": {
         "name": "rispapper",
-        "plural_name": ""
+        "plural_name": "rispapper"
       },
       "bread": {
         "name": "bröd",
-        "plural_name": ""
+        "plural_name": "bröd"
       },
       "bread crumb": {
         "name": "brödsmula",
@@ -1146,7 +1146,7 @@
       },
       "panko": {
         "name": "pankoströbröd",
-        "plural_name": ""
+        "plural_name": "pankoströbröd"
       },
       "flour tortilla": {
         "name": "vetetortilla",
@@ -1166,7 +1166,7 @@
       },
       "sourdough bread": {
         "name": "surdegsbröd",
-        "plural_name": ""
+        "plural_name": "surdegsbröd"
       },
       "crouton": {
         "name": "krutong",
@@ -1174,15 +1174,15 @@
       },
       "english muffin": {
         "name": "engelsk muffins",
-        "plural_name": "engelska muffins"
+        "plural_name": "engelska muffinsar"
       },
       "brioche": {
         "name": "brioche",
-        "plural_name": ""
+        "plural_name": "brioche"
       },
       "rye bread": {
         "name": "rågbröd",
-        "plural_name": ""
+        "plural_name": "rågbröd"
       },
       "naan": {
         "name": "naanbröd",
@@ -1194,7 +1194,7 @@
       },
       "bagel": {
         "name": "bagel",
-        "plural_name": "bagels"
+        "plural_name": "baglar"
       },
       "croissant": {
         "name": "croissant",
@@ -1206,7 +1206,7 @@
       },
       "challah": {
         "name": "challah",
-        "plural_name": ""
+        "plural_name": "challah"
       },
       "bao bun": {
         "name": "baobröd",
@@ -1243,7 +1243,7 @@
       },
       "canned pumpkin": {
         "name": "pumpa på burk",
-        "plural_name": ""
+        "plural_name": "pumpa på burk"
       },
       "kalamata olive": {
         "name": "kalamataoliv",
@@ -1251,7 +1251,7 @@
       },
       "canned tuna": {
         "name": "konserverad tonfisk",
-        "plural_name": ""
+        "plural_name": "konserverad tonfisk"
       },
       "pickle": {
         "name": "inlagd gurka",
@@ -1275,7 +1275,7 @@
       },
       "canned corn": {
         "name": "konserverad majs",
-        "plural_name": ""
+        "plural_name": "konserverad majs"
       },
       "canned kidney bean": {
         "name": "konserverad kidneyböna",
@@ -1291,15 +1291,15 @@
       },
       "sweet pickle relish": {
         "name": "söt gurkrelish",
-        "plural_name": ""
+        "plural_name": "söt gurkrelish"
       },
       "sauerkraut": {
         "name": "surkål",
-        "plural_name": ""
+        "plural_name": "surkål"
       },
       "creamed corn": {
         "name": "stuvad majs",
-        "plural_name": ""
+        "plural_name": "stuvad majs"
       },
       "pickled jalapeño": {
         "name": "inlagd jalapeño",
@@ -1315,7 +1315,7 @@
       },
       "kimchi": {
         "name": "kimchi",
-        "plural_name": ""
+        "plural_name": "kimchi"
       },
       "baked bean": {
         "name": "bakad böna i sås",
@@ -1323,7 +1323,7 @@
       },
       "canned salmon": {
         "name": "lax på burk",
-        "plural_name": ""
+        "plural_name": "lax på burk"
       },
       "canned clam": {
         "name": "mussla på burk",
@@ -1331,7 +1331,7 @@
       },
       "canned baby corn": {
         "name": "konserverad minimajs",
-        "plural_name": ""
+        "plural_name": "konserverad minimajs"
       },
       "canned sardine": {
         "name": "sardin på burk",
@@ -1339,31 +1339,31 @@
       },
       "aquafaba": {
         "name": "aquafaba",
-        "plural_name": ""
+        "plural_name": "aquafaba"
       },
       "chicken broth": {
         "name": "kycklingbuljong",
-        "plural_name": ""
+        "plural_name": "kycklingbuljong"
       },
       "vegetable broth": {
         "name": "grönsaksbuljong",
-        "plural_name": ""
+        "plural_name": "grönsaksbuljong"
       },
       "chicken stock": {
         "name": "kycklingfond",
-        "plural_name": ""
+        "plural_name": "kycklingfond"
       },
       "beef broth": {
         "name": "oxbuljong",
-        "plural_name": ""
+        "plural_name": "oxbuljong"
       },
       "beef stock": {
         "name": "oxfond",
-        "plural_name": ""
+        "plural_name": "oxfond"
       },
       "cream of mushroom": {
         "name": "krämig svampsoppa",
-        "plural_name": ""
+        "plural_name": "krämig svampsoppa"
       },
       "bouillon cube": {
         "name": "buljongtärning",
@@ -1371,23 +1371,23 @@
       },
       "cream of chicken": {
         "name": "krämig kycklingsoppa",
-        "plural_name": ""
+        "plural_name": "krämig kycklingsoppa"
       },
       "tomato soup": {
         "name": "tomatsoppa",
-        "plural_name": ""
+        "plural_name": "tomatsoppa"
       },
       "cream of celery": {
         "name": "krämig sellerisoppa",
-        "plural_name": ""
+        "plural_name": "krämig sellerisoppa"
       },
       "clam juice": {
         "name": "musselspad",
-        "plural_name": ""
+        "plural_name": "musselspad"
       },
       "dashi": {
         "name": "dashi",
-        "plural_name": ""
+        "plural_name": "dashi"
       },
       "olive": {
         "name": "oliv",
@@ -1399,11 +1399,11 @@
       },
       "stock": {
         "name": "fond",
-        "plural_name": ""
+        "plural_name": "fond"
       },
       "broth": {
         "name": "buljong",
-        "plural_name": ""
+        "plural_name": "buljong"
       }
     }
   },
@@ -1415,80 +1415,80 @@
     "name": "Smaksättare",
     "foods": {
       "soy sauce": {
-        "name": "soja",
-        "plural_name": ""
+        "name": "sojasås",
+        "plural_name": "soja"
       },
       "dijon mustard": {
         "name": "dijonsenap",
-        "plural_name": ""
+        "plural_name": "dijonsenap"
       },
       "hot sauce": {
         "name": "stark chilisås",
-        "plural_name": ""
+        "plural_name": "stark chilisås"
       },
       "worcestershire sauce": {
         "name": "worcestershiresås",
-        "plural_name": ""
+        "plural_name": "worcestershiresås"
       },
       "ketchup": {
         "name": "ketchup",
-        "plural_name": ""
+        "plural_name": "ketchup"
       },
       "mustard": {
         "name": "senap",
-        "plural_name": ""
+        "plural_name": "senap"
       },
       "fish sauce": {
         "name": "fisksås",
-        "plural_name": ""
+        "plural_name": "fisksås"
       },
       "bbq sauce": {
         "name": "barbecuesås",
-        "plural_name": ""
+        "plural_name": "barbecuesås"
       },
       "sriracha": {
         "name": "sriracha",
-        "plural_name": ""
+        "plural_name": "sriracha"
       },
       "wholegrain mustard": {
         "name": "grovkornig senap",
-        "plural_name": ""
+        "plural_name": "grovkornig senap"
       },
       "oyster sauce": {
         "name": "ostronsås",
-        "plural_name": ""
+        "plural_name": "ostronsås"
       },
       "teriyaki sauce": {
         "name": "teriyakisås",
-        "plural_name": ""
+        "plural_name": "teriyakisås"
       },
       "prepared horseradish": {
         "name": "riven pepparrot i vinäger",
-        "plural_name": ""
+        "plural_name": "riven pepparrot i vinäger"
       },
       "cranberry sauce": {
         "name": "tranbärssås",
-        "plural_name": ""
+        "plural_name": "tranbärssås"
       },
       "harissa": {
         "name": "harissapasta",
-        "plural_name": ""
+        "plural_name": "harissapasta"
       },
       "tamarind paste": {
         "name": "tamarindpasta",
-        "plural_name": ""
+        "plural_name": "tamarindpasta"
       },
       "gochujang": {
         "name": "gochujang",
-        "plural_name": ""
+        "plural_name": "gochujang"
       },
       "wasabi": {
         "name": "wasabi",
-        "plural_name": ""
+        "plural_name": "wasabi"
       },
       "sambal oelek": {
         "name": "sambal oelek",
-        "plural_name": ""
+        "plural_name": "sambal oelek"
       },
       "preserved lemon": {
         "name": "saltinlagd citron",
@@ -1496,27 +1496,27 @@
       },
       "thai sweet chili sauce": {
         "name": "thailändsk söt chilisås",
-        "plural_name": ""
+        "plural_name": "thailändsk söt chilisås"
       },
       "tartar sauce": {
         "name": "tartarsås",
-        "plural_name": ""
+        "plural_name": "tartarsås"
       },
       "ponzu": {
         "name": "ponzu",
-        "plural_name": ""
+        "plural_name": "ponzu"
       },
       "peanut butter": {
         "name": "jordnötssmör",
-        "plural_name": ""
+        "plural_name": "jordnötssmör"
       },
       "tomato paste": {
         "name": "tomatpuré",
-        "plural_name": ""
+        "plural_name": "tomatpuré"
       },
       "tomato sauce": {
         "name": "tomatsås",
-        "plural_name": ""
+        "plural_name": "tomatsås"
       },
       "salsa": {
         "name": "salsa",
@@ -1524,111 +1524,111 @@
       },
       "tahini": {
         "name": "tahini",
-        "plural_name": ""
+        "plural_name": "tahini"
       },
       "pesto": {
         "name": "pesto",
-        "plural_name": ""
+        "plural_name": "pesto"
       },
       "marinara sauce": {
         "name": "marinarasås",
-        "plural_name": ""
+        "plural_name": "marinarasås"
       },
       "pasta sauce": {
         "name": "pastasås",
-        "plural_name": ""
+        "plural_name": "pastasås"
       },
       "hoisin sauce": {
         "name": "hoisinsås",
-        "plural_name": ""
+        "plural_name": "hoisinsås"
       },
       "hummus": {
         "name": "hummus",
-        "plural_name": ""
+        "plural_name": "hummus"
       },
       "enchilada sauce": {
         "name": "enchiladasås",
-        "plural_name": ""
+        "plural_name": "enchiladasås"
       },
       "salsa verde": {
         "name": "salsa verde",
-        "plural_name": ""
+        "plural_name": "salsa verde"
       },
       "alfredo sauce": {
         "name": "alfredosås",
-        "plural_name": ""
+        "plural_name": "alfredosås"
       },
       "balsamic glaze": {
         "name": "balsamicokräm",
-        "plural_name": ""
+        "plural_name": "balsamicokräm"
       },
       "thai peanut sauce": {
         "name": "thailändsk jordnötssås",
-        "plural_name": ""
+        "plural_name": "thailändsk jordnötssås"
       },
       "mole sauce": {
         "name": "molesås",
-        "plural_name": ""
+        "plural_name": "molesås"
       },
       "white miso": {
         "name": "vit misopasta",
-        "plural_name": ""
+        "plural_name": "vit misopasta"
       },
       "almond butter": {
         "name": "mandelsmör",
-        "plural_name": ""
+        "plural_name": "mandelsmör"
       },
       "mayonnaise": {
         "name": "majonnäs",
-        "plural_name": ""
+        "plural_name": "majonnäs"
       },
       "apple cider vinegar": {
         "name": "äppelcidervinäger",
-        "plural_name": ""
+        "plural_name": "äppelcidervinäger"
       },
       "balsamic vinegar": {
         "name": "balsamvinäger",
-        "plural_name": ""
+        "plural_name": "balsamvinäger"
       },
       "vinegar": {
         "name": "vinäger",
-        "plural_name": ""
+        "plural_name": "vinäger"
       },
       "red wine vinegar": {
         "name": "rödvinsvinäger",
-        "plural_name": ""
+        "plural_name": "rödvinsvinäger"
       },
       "rice wine vinegar": {
         "name": "risvinsvinäger",
-        "plural_name": ""
+        "plural_name": "risvinsvinäger"
       },
       "white wine vinegar": {
         "name": "vitvinsvinäger",
-        "plural_name": ""
+        "plural_name": "vitvinsvinäger"
       },
       "ranch dressing": {
         "name": "ranchdressing",
-        "plural_name": ""
+        "plural_name": "ranchdressing"
       },
       "distilled white vinegar": {
         "name": "destillerad vit vinäger",
-        "plural_name": ""
+        "plural_name": "destillerad vit vinäger"
       },
       "sweet chili sauce": {
         "name": "söt chilisås",
-        "plural_name": ""
+        "plural_name": "söt chilisås"
       },
       "caesar dressing": {
         "name": "caesardressing",
-        "plural_name": ""
+        "plural_name": "caesardressing"
       },
       "agave nectar": {
         "name": "agavesirap",
-        "plural_name": ""
+        "plural_name": "agavesirap"
       },
       "honey": {
         "name": "honung",
-        "plural_name": ""
+        "plural_name": "honung"
       }
     }
   },
@@ -1637,31 +1637,31 @@
     "foods": {
       "cayenne pepper": {
         "name": "cayennepeppar",
-        "plural_name": ""
+        "plural_name": "cayennepeppar"
       },
       "cinnamon": {
         "name": "kanel",
-        "plural_name": ""
+        "plural_name": "kanel"
       },
       "cumin": {
         "name": "spiskummin",
-        "plural_name": ""
+        "plural_name": "spiskummin"
       },
       "thyme": {
         "name": "timjan",
-        "plural_name": ""
+        "plural_name": "timjan"
       },
       "garlic powder": {
         "name": "vitlökspulver",
-        "plural_name": ""
+        "plural_name": "vitlökspulver"
       },
       "oregano": {
         "name": "oregano",
-        "plural_name": ""
+        "plural_name": "oregano"
       },
       "nutmeg": {
         "name": "muskotnöt",
-        "plural_name": ""
+        "plural_name": "muskotnöt"
       },
       "chili flake": {
         "name": "chiliflinga",
@@ -1669,15 +1669,15 @@
       },
       "chili powder": {
         "name": "chilipulver",
-        "plural_name": ""
+        "plural_name": "chilipulver"
       },
       "paprika": {
         "name": "paprikapulver",
-        "plural_name": ""
+        "plural_name": "paprikapulver"
       },
       "rosemary": {
         "name": "rosmarin",
-        "plural_name": ""
+        "plural_name": "rosmarin"
       },
       "bay leaf": {
         "name": "lagerblad",
@@ -1685,7 +1685,7 @@
       },
       "turmeric": {
         "name": "gurkmeja",
-        "plural_name": ""
+        "plural_name": "gurkmeja"
       },
       "clove": {
         "name": "kryddnejlika",
@@ -1693,35 +1693,35 @@
       },
       "onion powder": {
         "name": "lökpulver",
-        "plural_name": ""
+        "plural_name": "lökpulver"
       },
       "ginger powder": {
         "name": "malen ingefära",
-        "plural_name": ""
+        "plural_name": "malen ingefära"
       },
       "dill": {
         "name": "dill",
-        "plural_name": ""
+        "plural_name": "dill"
       },
       "green cardamom": {
         "name": "grön kardemumma",
-        "plural_name": ""
+        "plural_name": "grön kardemumma"
       },
       "smoked paprika": {
         "name": "rökt paprikapulver",
-        "plural_name": ""
+        "plural_name": "rökt paprikapulver"
       },
       "sage": {
         "name": "salvia",
-        "plural_name": ""
+        "plural_name": "salvia"
       },
       "coriander": {
         "name": "korianderfrö",
-        "plural_name": ""
+        "plural_name": "korianderfrö"
       },
       "allspice": {
         "name": "kryddpeppar",
-        "plural_name": ""
+        "plural_name": "kryddpeppar"
       },
       "peppercorn": {
         "name": "pepparkorn",
@@ -1733,7 +1733,7 @@
       },
       "white pepper": {
         "name": "vitpeppar",
-        "plural_name": ""
+        "plural_name": "vitpeppar"
       },
       "curry leaf": {
         "name": "curryblad",
@@ -1745,23 +1745,23 @@
       },
       "tarragon": {
         "name": "dragon",
-        "plural_name": ""
+        "plural_name": "dragon"
       },
       "saffron": {
         "name": "saffran",
-        "plural_name": ""
+        "plural_name": "saffran"
       },
       "asafoetida": {
         "name": "dyvelsträck",
-        "plural_name": ""
+        "plural_name": "dyvelsträck"
       },
       "star anise": {
         "name": "stjärnanis",
-        "plural_name": ""
+        "plural_name": "stjärnanis"
       },
       "fenugreek": {
         "name": "bockhornsklöver",
-        "plural_name": ""
+        "plural_name": "bockhornsklöver"
       },
       "kaffir lime leaf": {
         "name": "makrutlimeblad",
@@ -1773,95 +1773,95 @@
       },
       "galangal": {
         "name": "galangal",
-        "plural_name": ""
+        "plural_name": "galangal"
       },
       "aleppo pepper": {
         "name": "aleppopeppar",
-        "plural_name": ""
+        "plural_name": "aleppopeppar"
       },
       "italian seasoning": {
         "name": "italiensk kryddblandning",
-        "plural_name": ""
+        "plural_name": "italiensk kryddblandning"
       },
       "curry": {
         "name": "curry",
-        "plural_name": ""
+        "plural_name": "curry"
       },
       "garam masala": {
         "name": "garam masala",
-        "plural_name": ""
+        "plural_name": "garam masala"
       },
       "pumpkin pie spice": {
         "name": "pumpapajskrydda",
-        "plural_name": ""
+        "plural_name": "pumpapajskrydda"
       },
       "mustard powder": {
         "name": "senapspulver",
-        "plural_name": ""
+        "plural_name": "senapspulver"
       },
       "taco seasoning": {
         "name": "tacokrydda",
-        "plural_name": ""
+        "plural_name": "tacokrydda"
       },
       "cajun seasoning": {
         "name": "cajunkrydda",
-        "plural_name": ""
+        "plural_name": "cajunkrydda"
       },
       "chinese five spice": {
         "name": "kinesisk femkrydda",
-        "plural_name": ""
+        "plural_name": "kinesisk femkrydda"
       },
       "chaat masala": {
         "name": "chaat masala",
-        "plural_name": ""
+        "plural_name": "chaat masala"
       },
       "thai red curry paste": {
         "name": "thailändsk röd currypasta",
-        "plural_name": ""
+        "plural_name": "thailändsk röd currypasta"
       },
       "za'atar": {
         "name": "za'atar",
-        "plural_name": ""
+        "plural_name": "za'atar"
       },
       "ras el hanout": {
         "name": "ras el hanout",
-        "plural_name": ""
+        "plural_name": "ras el hanout"
       },
       "furikake": {
         "name": "furikake",
-        "plural_name": ""
+        "plural_name": "furikake"
       },
       "tom yum paste": {
         "name": "tom yum-pasta",
-        "plural_name": ""
+        "plural_name": "tom yum-pasta"
       },
       "old bay seasoning": {
         "name": "kryddblandningen Old Bay",
-        "plural_name": ""
+        "plural_name": "kryddblandningen Old Bay"
       },
       "liquid smoke": {
         "name": "rökarom",
-        "plural_name": ""
+        "plural_name": "rökarom"
       },
       "salt": {
         "name": "salt",
-        "plural_name": ""
+        "plural_name": "salt"
       },
       "kosher salt": {
         "name": "koshersalt",
-        "plural_name": ""
+        "plural_name": "koshersalt"
       },
       "sea salt": {
         "name": "havssalt",
-        "plural_name": ""
+        "plural_name": "havssalt"
       },
       "flaky salt": {
         "name": "flingsalt",
-        "plural_name": ""
+        "plural_name": "flingsalt"
       },
       "black pepper": {
         "name": "svartpeppar",
-        "plural_name": ""
+        "plural_name": "svartpeppar"
       }
     }
   },
@@ -1870,59 +1870,59 @@
     "foods": {
       "shortening": {
         "name": "fast matfett",
-        "plural_name": ""
+        "plural_name": "fast matfett"
       },
       "olive oil": {
         "name": "olivolja",
-        "plural_name": ""
+        "plural_name": "olivolja"
       },
       "vegetable oil": {
         "name": "vegetabilisk olja",
-        "plural_name": ""
+        "plural_name": "vegetabilisk olja"
       },
       "canola oil": {
         "name": "rapsolja",
-        "plural_name": ""
+        "plural_name": "rapsolja"
       },
       "coconut oil": {
         "name": "kokosolja",
-        "plural_name": ""
+        "plural_name": "kokosolja"
       },
       "cooking spray": {
         "name": "matfett på sprej",
-        "plural_name": ""
+        "plural_name": "matfett på sprej"
       },
       "sesame oil": {
         "name": "sesamolja",
-        "plural_name": ""
+        "plural_name": "sesamolja"
       },
       "avocado oil": {
         "name": "avokadoolja",
-        "plural_name": ""
+        "plural_name": "avokadoolja"
       },
       "peanut oil": {
         "name": "jordnötsolja",
-        "plural_name": ""
+        "plural_name": "jordnötsolja"
       },
       "lard": {
         "name": "ister",
-        "plural_name": ""
+        "plural_name": "ister"
       },
       "chili oil": {
         "name": "chiliolja",
-        "plural_name": ""
+        "plural_name": "chiliolja"
       },
       "truffle oil": {
         "name": "tryffelolja",
-        "plural_name": ""
+        "plural_name": "tryffelolja"
       },
       "duck fat": {
         "name": "ankfett",
-        "plural_name": ""
+        "plural_name": "ankfett"
       },
       "oil": {
         "name": "olja",
-        "plural_name": ""
+        "plural_name": "olja"
       }
     }
   },
@@ -1931,67 +1931,67 @@
     "foods": {
       "cocoa": {
         "name": "kakao",
-        "plural_name": ""
+        "plural_name": "kakao"
       },
       "baking chocolate": {
         "name": "bakchoklad",
-        "plural_name": ""
+        "plural_name": "bakchoklad"
       },
       "sugar": {
         "name": "socker",
-        "plural_name": ""
+        "plural_name": "socker"
       },
       "brown sugar": {
         "name": "farinsocker",
-        "plural_name": ""
+        "plural_name": "farinsocker"
       },
       "confectioners sugar": {
         "name": "florsocker",
-        "plural_name": ""
+        "plural_name": "florsocker"
       },
       "maple syrup": {
         "name": "lönnsirap",
-        "plural_name": ""
+        "plural_name": "lönnsirap"
       },
       "corn syrup": {
         "name": "majssirap",
-        "plural_name": ""
+        "plural_name": "majssirap"
       },
       "molasses": {
         "name": "melass",
-        "plural_name": ""
+        "plural_name": "melass"
       },
       "stevia": {
         "name": "stevia",
-        "plural_name": ""
+        "plural_name": "stevia"
       },
       "jaggery": {
         "name": "jaggery",
-        "plural_name": ""
+        "plural_name": "jaggery"
       },
       "flour": {
         "name": "mjöl",
-        "plural_name": ""
+        "plural_name": "mjöl"
       },
       "vanilla extract": {
         "name": "vaniljextrakt",
-        "plural_name": ""
+        "plural_name": "vaniljextrakt"
       },
       "baking powder": {
         "name": "bakpulver",
-        "plural_name": ""
+        "plural_name": "bakpulver"
       },
       "baking soda": {
         "name": "bikarbonat",
-        "plural_name": ""
+        "plural_name": "bikarbonat"
       },
       "cornstarch": {
         "name": "majsstärkelse",
-        "plural_name": ""
+        "plural_name": "majsstärkelse"
       },
       "yeast": {
         "name": "jäst",
-        "plural_name": ""
+        "plural_name": "jäst"
       },
       "chocolate chip": {
         "name": "chokladknapp",
@@ -1999,75 +1999,75 @@
       },
       "whole-wheat flour": {
         "name": "fullkornsvetemjöl",
-        "plural_name": ""
+        "plural_name": "fullkornsvetemjöl"
       },
       "almond flour": {
         "name": "mandelmjöl",
-        "plural_name": ""
+        "plural_name": "mandelmjöl"
       },
       "self-raising flour": {
-        "name": "självjäsande mjöl",
-        "plural_name": ""
+        "name": "vetemjöl med bakpulver",
+        "plural_name": "självjäsande mjöl"
       },
       "shredded coconut": {
         "name": "riven kokos",
-        "plural_name": ""
+        "plural_name": "riven kokos"
       },
       "cornmeal": {
         "name": "majsmjöl",
-        "plural_name": ""
+        "plural_name": "majsmjöl"
       },
       "gelatin": {
         "name": "gelatin",
-        "plural_name": ""
+        "plural_name": "gelatin"
       },
       "cake flour": {
         "name": "kakmjöl",
-        "plural_name": ""
+        "plural_name": "kakmjöl"
       },
       "cream of tartar": {
         "name": "vinsten",
-        "plural_name": ""
+        "plural_name": "vinsten"
       },
       "bread flour": {
         "name": "proteinrikt vetemjöl",
-        "plural_name": ""
+        "plural_name": "proteinrikt vetemjöl"
       },
       "potato starch": {
         "name": "potatisstärkelse",
-        "plural_name": ""
+        "plural_name": "potatisstärkelse"
       },
       "buckwheat flour": {
         "name": "bovetemjöl",
-        "plural_name": ""
+        "plural_name": "bovetemjöl"
       },
       "masa harina": {
         "name": "masa harina",
-        "plural_name": ""
+        "plural_name": "masa harina"
       },
       "matzo meal": {
         "name": "matzemjöl",
-        "plural_name": ""
+        "plural_name": "matzemjöl"
       },
       "almond extract": {
         "name": "mandelextrakt",
-        "plural_name": ""
+        "plural_name": "mandelextrakt"
       },
       "food coloring": {
         "name": "livsmedelsfärg",
-        "plural_name": ""
+        "plural_name": "livsmedelsfärg"
       },
       "peppermint extract": {
         "name": "pepparmyntsextrakt",
-        "plural_name": ""
+        "plural_name": "pepparmyntsextrakt"
       },
       "orange extract": {
         "name": "apelsinextrakt",
-        "plural_name": ""
+        "plural_name": "apelsinextrakt"
       },
       "sprinkles": {
         "name": "strössel",
-        "plural_name": ""
+        "plural_name": "strössel"
       }
     }
   },
@@ -2076,11 +2076,11 @@
     "foods": {
       "dark chocolate": {
         "name": "mörk choklad",
-        "plural_name": ""
+        "plural_name": "mörk choklad"
       },
       "chocolate": {
         "name": "choklad",
-        "plural_name": ""
+        "plural_name": "choklad"
       },
       "marshmallow": {
         "name": "marshmallow",
@@ -2088,31 +2088,31 @@
       },
       "applesauce": {
         "name": "äppelmos",
-        "plural_name": ""
+        "plural_name": "äppelmos"
       },
       "white chocolate": {
         "name": "vit choklad",
-        "plural_name": ""
+        "plural_name": "vit choklad"
       },
       "chocolate hazelnut spread": {
         "name": "choklad- och hasselnötskräm",
-        "plural_name": ""
+        "plural_name": "choklad- och hasselnötskräm"
       },
       "caramel sauce": {
         "name": "karamellsås",
-        "plural_name": ""
+        "plural_name": "karamellsås"
       },
       "marshmallow creme": {
         "name": "marshmallowkräm",
-        "plural_name": ""
+        "plural_name": "marshmallowkräm"
       },
       "jam": {
         "name": "sylt",
-        "plural_name": ""
+        "plural_name": "sylt"
       },
       "orange marmalade": {
         "name": "apelsinmarmelad",
-        "plural_name": ""
+        "plural_name": "apelsinmarmelad"
       },
       "cookie": {
         "name": "kaka",
@@ -2124,19 +2124,19 @@
       },
       "apple butter": {
         "name": "äppelsmör",
-        "plural_name": ""
+        "plural_name": "äppelsmör"
       },
       "ice cream": {
         "name": "glass",
-        "plural_name": ""
+        "plural_name": "glass"
       },
       "lemon curd": {
         "name": "lemon curd",
-        "plural_name": ""
+        "plural_name": "lemon curd"
       },
       "dulce de leche": {
         "name": "dulce de leche",
-        "plural_name": ""
+        "plural_name": "dulce de leche"
       }
     }
   },
@@ -2177,7 +2177,7 @@
       },
       "chia": {
         "name": "chiafrö",
-        "plural_name": ""
+        "plural_name": "chiafrö"
       },
       "pumpkin seed": {
         "name": "pumpafrö",
@@ -2209,7 +2209,7 @@
       },
       "popcorn": {
         "name": "popcorn",
-        "plural_name": ""
+        "plural_name": "popcorn"
       },
       "potato chip": {
         "name": "potatischips",
@@ -2226,47 +2226,47 @@
     "foods": {
       "orange juice": {
         "name": "apelsinjuice",
-        "plural_name": ""
+        "plural_name": "apelsinjuice"
       },
       "coffee": {
         "name": "kaffe",
-        "plural_name": ""
+        "plural_name": "kaffe"
       },
       "club soda": {
         "name": "sodavatten",
-        "plural_name": ""
+        "plural_name": "sodavatten"
       },
       "espresso": {
         "name": "espresso",
-        "plural_name": ""
+        "plural_name": "espresso"
       },
       "pineapple juice": {
         "name": "ananasjuice",
-        "plural_name": ""
+        "plural_name": "ananasjuice"
       },
       "apple juice": {
         "name": "äppeljuice",
-        "plural_name": ""
+        "plural_name": "äppeljuice"
       },
       "tea": {
         "name": "te",
-        "plural_name": ""
+        "plural_name": "te"
       },
       "cranberry juice": {
         "name": "tranbärsjuice",
-        "plural_name": ""
+        "plural_name": "tranbärsjuice"
       },
       "tomato juice": {
         "name": "tomatjuice",
-        "plural_name": ""
+        "plural_name": "tomatjuice"
       },
       "ginger beer": {
         "name": "ingefärsöl",
-        "plural_name": ""
+        "plural_name": "ingefärsöl"
       },
       "water": {
         "name": "vatten",
-        "plural_name": ""
+        "plural_name": "vatten"
       }
     }
   },
@@ -2275,79 +2275,79 @@
     "foods": {
       "white wine": {
         "name": "vitt vin",
-        "plural_name": ""
+        "plural_name": "vitt vin"
       },
       "red wine": {
         "name": "rött vin",
-        "plural_name": ""
+        "plural_name": "rött vin"
       },
       "whisky": {
         "name": "whisky",
-        "plural_name": ""
+        "plural_name": "whisky"
       },
       "rum": {
         "name": "rom",
-        "plural_name": ""
+        "plural_name": "rom"
       },
       "vodka": {
         "name": "vodka",
-        "plural_name": ""
+        "plural_name": "vodka"
       },
       "beer": {
         "name": "öl",
-        "plural_name": ""
+        "plural_name": "öl"
       },
       "orange liqueur": {
         "name": "apelsinlikör",
-        "plural_name": ""
+        "plural_name": "apelsinlikör"
       },
       "tequila": {
         "name": "tequila",
-        "plural_name": ""
+        "plural_name": "tequila"
       },
       "sherry": {
         "name": "sherry",
-        "plural_name": ""
+        "plural_name": "sherry"
       },
       "gin": {
         "name": "gin",
-        "plural_name": ""
+        "plural_name": "gin"
       },
       "brandy": {
         "name": "brandy",
-        "plural_name": ""
+        "plural_name": "brandy"
       },
       "mirin": {
         "name": "mirin",
-        "plural_name": ""
+        "plural_name": "mirin"
       },
       "coffee liqueur": {
         "name": "kaffelikör",
-        "plural_name": ""
+        "plural_name": "kaffelikör"
       },
       "champagne": {
         "name": "champagne",
-        "plural_name": ""
+        "plural_name": "champagne"
       },
       "vermouth": {
         "name": "vermouth",
-        "plural_name": ""
+        "plural_name": "vermouth"
       },
       "marsala wine": {
         "name": "marsalavin",
-        "plural_name": ""
+        "plural_name": "marsalavin"
       },
       "sake": {
         "name": "sake",
-        "plural_name": ""
+        "plural_name": "sake"
       },
       "shaoxing wine": {
         "name": "shaoxingvin",
-        "plural_name": ""
+        "plural_name": "shaoxingvin"
       },
       "wine": {
         "name": "vin",
-        "plural_name": ""
+        "plural_name": "vin"
       }
     }
   },
@@ -2356,51 +2356,51 @@
     "foods": {
       "coconut milk": {
         "name": "kokosmjölk",
-        "plural_name": ""
+        "plural_name": "kokosmjölk"
       },
       "almond milk": {
         "name": "mandelmjölk",
-        "plural_name": ""
+        "plural_name": "mandelmjölk"
       },
       "tofu": {
         "name": "tofu",
-        "plural_name": ""
+        "plural_name": "tofu"
       },
       "coconut cream": {
         "name": "kokosgrädde",
-        "plural_name": ""
+        "plural_name": "kokosgrädde"
       },
       "soy milk": {
         "name": "sojamjölk",
-        "plural_name": ""
+        "plural_name": "sojamjölk"
       },
       "extra firm tofu": {
         "name": "extra fast tofu",
-        "plural_name": ""
+        "plural_name": "extra fast tofu"
       },
       "silken tofu": {
         "name": "silkestofu",
-        "plural_name": ""
+        "plural_name": "silkestofu"
       },
       "tempeh": {
         "name": "tempeh",
-        "plural_name": ""
+        "plural_name": "tempeh"
       },
       "oat milk": {
         "name": "havremjölk",
-        "plural_name": ""
+        "plural_name": "havremjölk"
       },
       "seitan": {
         "name": "seitan",
-        "plural_name": ""
+        "plural_name": "seitan"
       },
       "nutritional yeast": {
         "name": "näringsjäst",
-        "plural_name": ""
+        "plural_name": "näringsjäst"
       },
       "vegan cheese": {
         "name": "veganost",
-        "plural_name": ""
+        "plural_name": "veganost"
       }
     }
   },
@@ -2413,7 +2413,7 @@
     "foods": {
       "ice": {
         "name": "is",
-        "plural_name": ""
+        "plural_name": "is"
       }
     }
   }
