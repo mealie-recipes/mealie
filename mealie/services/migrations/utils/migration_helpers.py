@@ -92,6 +92,21 @@ def split_by_comma(tag_string: str):
     return [x.title().lstrip() for x in tag_string.split(",") if x != ""]
 
 
+def servings_to_yield(servings: str | int | float | None) -> str:
+    """
+    Adds the unit to a servings field that has only an amount, e.g. `4` or `4-6`.
+
+    The cleaner reads an amount without a unit as a yield quantity, not as servings.
+    """
+
+    value = str(servings or "").strip()
+    if not value.strip("0."):
+        return ""
+    if any(char.isalpha() for char in value):
+        return value
+    return f"{value} servings"
+
+
 def split_by_semicolon(input: str):
     """Splits a single string by ';', performs a line strip removes empty strings"""
 

@@ -10,7 +10,7 @@ from mealie.services.scraper import cleaner
 
 from ._migration_base import BaseMigrator
 from .utils.migration_alias import MigrationAlias
-from .utils.migration_helpers import extract_zip, split_by_comma
+from .utils.migration_helpers import extract_zip, servings_to_yield, split_by_comma
 
 
 def plantoeat_recipes(file: Path):
@@ -71,7 +71,6 @@ class PlanToEatMigrator(BaseMigrator):
                 func=lambda x: [z for z in x.splitlines() if z.strip() and not z.startswith(", ")],
             ),
             MigrationAlias(key="recipeInstructions", alias="Directions"),
-            MigrationAlias(key="recipeYield", alias="Servings"),
             MigrationAlias(key="orgURL", alias="Url"),
             MigrationAlias(key="rating", alias="Rating"),
             MigrationAlias(key="prepTime", alias="Prep Time"),
@@ -107,6 +106,12 @@ class PlanToEatMigrator(BaseMigrator):
 
         return tags
 
+    def _get_yields_from_row(self, row: dict) -> list[str]:
+        """Plan to Eat has one column for the servings and one for the yield, e.g. `7` and `1 loaf`"""
+
+        yields = [get_value_as_string_or_none(row, "Yield"), servings_to_yield(row.get("Servings"))]
+        return [value for value in yields if value]
+
     def _process_recipe_row(self, row: dict) -> dict:
         """Reads a single recipe's row, merges columns, and converts the row to a dictionary"""
 
@@ -114,6 +119,7 @@ class PlanToEatMigrator(BaseMigrator):
 
         recipe_dict["recipeCategory"] = self._get_categories_from_row(row)
         recipe_dict["tags"] = self._get_tags_from_row(row)
+        recipe_dict["recipeYield"] = self._get_yields_from_row(row)
         recipe_dict["nutrition"] = self._parse_recipe_nutrition_from_row(row)
 
         return recipe_dict

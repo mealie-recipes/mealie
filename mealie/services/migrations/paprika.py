@@ -7,7 +7,7 @@ from pathlib import Path
 
 from ._migration_base import BaseMigrator
 from .utils.migration_alias import MigrationAlias
-from .utils.migration_helpers import extract_zip, migration_budget
+from .utils.migration_helpers import extract_zip, migration_budget, servings_to_yield
 
 
 def split_paprika_ingredients(value: str) -> list[str]:
@@ -38,7 +38,7 @@ class PaprikaMigrator(BaseMigrator):
             MigrationAlias(key="totalTime", alias="total_time", func=None),
             MigrationAlias(key="prepTime", alias="prep_time", func=None),
             MigrationAlias(key="performTime", alias="cook_time", func=None),
-            MigrationAlias(key="recipeYield", alias="servings", func=None),
+            MigrationAlias(key="recipeYield", alias="servings", func=servings_to_yield),
             MigrationAlias(
                 key="tags", alias="categories", func=None
             ),  # Paprika doesn't support tags, and instead puts tags in categories

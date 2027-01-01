@@ -34,6 +34,9 @@ class MigrationTestData:
     times: tuple[int | None, int | None, int | None] | None = None
     """Expected (total, prep, perform) seconds, when the migrator produces structured times"""
 
+    yields: tuple[float, float, str] | None = None
+    """Expected (servings, yield quantity, yield), when the source has a field for the servings"""
+
     nutrition_filter: set[str] = field(default_factory=set)
     nutrition_entries: set[str] = field(
         default_factory=lambda: {
@@ -58,6 +61,7 @@ test_cases = [
         archive=test_data.migrations_nextcloud,
         search_slug="skillet-shepherd-s-pie",
         times=(5100, 900, 4200),
+        yields=(1, 0, ""),
         nutrition_filter={
             "transFatContent",
             "unsaturatedFatContent",
@@ -67,6 +71,7 @@ test_cases = [
         typ=SupportedMigrations.paprika,
         archive=test_data.migrations_paprika,
         search_slug="zucchini-kartoffel-frittata",
+        yields=(2, 0, ""),
         nutrition_entries=set(),
     ),
     MigrationTestData(
@@ -103,6 +108,7 @@ test_cases = [
         typ=SupportedMigrations.plantoeat,
         archive=test_data.migrations_plantoeat,
         search_slug="test-recipe",
+        yields=(7, 1, "loaf"),
         nutrition_filter={
             "unsaturatedFatContent",
             "transFatContent",
@@ -112,6 +118,7 @@ test_cases = [
         typ=SupportedMigrations.plantoeat,
         archive=test_data.migrations_plantoeat_csv,
         search_slug="test-recipe",
+        yields=(7, 1, "loaf"),
         nutrition_filter={
             "unsaturatedFatContent",
             "transFatContent",
@@ -137,6 +144,7 @@ test_cases = [
         typ=SupportedMigrations.cookn,
         archive=test_data.migrations_cookn,
         search_slug="fresh-fruit-pizza",
+        yields=(1, 0, ""),
         times=(None, None, None),
         nutrition_entries=set(),
     ),
@@ -224,6 +232,9 @@ def test_recipe_migration(api_client: TestClient, unique_user_fn_scoped: TestUse
     if mig.times is not None:
         assert (recipe.total_time_seconds, recipe.prep_time_seconds, recipe.perform_time_seconds) == mig.times
         assert (recipe.total_time, recipe.prep_time, recipe.perform_time) == (None, None, None)
+
+    if mig.yields is not None:
+        assert (recipe.recipe_servings, recipe.recipe_yield_quantity, recipe.recipe_yield) == mig.yields
 
     # TODO: validate other types of content
 

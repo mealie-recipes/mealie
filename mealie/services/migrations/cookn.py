@@ -10,7 +10,7 @@ from mealie.services.parser_services._base import DataMatcher
 from mealie.services.parser_services.parser_utils.string_utils import extract_quantity_from_string
 
 from ._migration_base import BaseMigrator
-from .utils.migration_helpers import extract_zip, migration_budget, safe_local_path
+from .utils.migration_helpers import extract_zip, migration_budget, safe_local_path, servings_to_yield
 
 
 class DSVParser:
@@ -331,7 +331,7 @@ class CooknMigrator(BaseMigrator):
         recipe_data["recipeCategory"] = [cookbook + " - " + chapter]
         recipe_data["name"] = name
         recipe_data["description"] = description
-        recipe_data["recipeYield"] = serves
+        recipe_data["recipeYield"] = servings_to_yield(serves)
         # Minutes, which the cleaner converts to durations
         recipe_data["prepTime"] = prep_time
         recipe_data["performTime"] = cook_time

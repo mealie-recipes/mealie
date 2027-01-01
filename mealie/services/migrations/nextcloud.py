@@ -8,7 +8,7 @@ from mealie.schema.reports.reports import ReportEntryCreate
 
 from ._migration_base import BaseMigrator
 from .utils.migration_alias import MigrationAlias
-from .utils.migration_helpers import MigrationReaders, extract_zip, glob_walker, split_by_comma
+from .utils.migration_helpers import MigrationReaders, extract_zip, glob_walker, servings_to_yield, split_by_comma
 
 
 @dataclass
@@ -48,6 +48,7 @@ class NextcloudMigrator(BaseMigrator):
             MigrationAlias(key="totalTime", alias="totalTime", func=None),
             MigrationAlias(key="prepTime", alias="prepTime", func=None),
             MigrationAlias(key="performTime", alias="cookTime", func=None),
+            MigrationAlias(key="recipeYield", alias="recipeYield", func=servings_to_yield),
         ]
 
     @classmethod
