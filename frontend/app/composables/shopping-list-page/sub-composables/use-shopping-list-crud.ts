@@ -110,7 +110,8 @@ export function useShoppingListCrud(
     }
 
     if (!wasChecked && item.checked) {
-      shoppingListItemActions.markCheckedOff(item.id);
+      // item.updatedAt was just set above, so it is the check-off moment
+      shoppingListItemActions.markCheckedOff(item.id, item.updatedAt ?? new Date().toISOString());
     }
     shoppingListItemActions.updateItem(item);
     updateListItemOrder();

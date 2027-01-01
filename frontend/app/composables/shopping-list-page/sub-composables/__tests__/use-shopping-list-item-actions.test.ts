@@ -269,7 +269,7 @@ describe("useShoppingListItemActions", () => {
 
       test("warns when the server item was checked before this device checked it", async () => {
         serverList({ ...MOCK_ITEM, id: "milk", checked: true, updatedAt: "2026-01-01T10:00:00Z" });
-        markCheckedOff("milk");
+        markCheckedOff("milk", "2026-01-01T10:05:00Z");
         updateItem({ ...MOCK_ITEM, id: "milk", display: "Milk", checked: true, updatedAt: "2026-01-01T10:05:00Z" });
 
         await process();
@@ -282,8 +282,23 @@ describe("useShoppingListItemActions", () => {
 
       test("stays quiet when the server check is our own earlier write", async () => {
         serverList({ ...MOCK_ITEM, id: "milk", checked: true, updatedAt: "2026-01-01T10:06:00Z" });
-        markCheckedOff("milk");
+        markCheckedOff("milk", "2026-01-01T10:05:00Z");
         updateItem({ ...MOCK_ITEM, id: "milk", display: "Milk", checked: true, updatedAt: "2026-01-01T10:05:00Z" });
+
+        await process();
+
+        expect(duplicateCheckedItems.value).toEqual([]);
+        getOne.mockReset();
+        getOne.mockResolvedValue({ data: MOCK_SHOPPING_LIST });
+      });
+
+      test("a later edit does not move the check-off moment", async () => {
+        // We checked at 10:05, the server copy was checked at 10:06, and a
+        // later edit bumped our queued item to 10:10. Comparing against the
+        // item's updatedAt would warn; the check-off event must not.
+        serverList({ ...MOCK_ITEM, id: "milk", checked: true, updatedAt: "2026-01-01T10:06:00Z" });
+        markCheckedOff("milk", "2026-01-01T10:05:00Z");
+        updateItem({ ...MOCK_ITEM, id: "milk", display: "Milk", checked: true, updatedAt: "2026-01-01T10:10:00Z" });
 
         await process();
 

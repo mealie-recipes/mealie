@@ -8,12 +8,23 @@ const queueTimeout = 5 * 60 * 1000; // 5 minutes
 
 type ItemQueueType = "create" | "update" | "delete";
 
+export interface CheckedOffEvent {
+  id: string;
+  // When this device checked the item off. Kept apart from the item's
+  // updatedAt, which any later edit bumps: only the check-off moment
+  // can be compared with the server copy to tell whose check came first.
+  checkedAt: string;
+}
+
 export interface ShoppingListQueue {
   create: ShoppingListItemOut[];
   update: ShoppingListItemOut[];
   delete: ShoppingListItemOut[];
-  // Items this device checked off and has not sent yet, so a second
+  // Check-offs this device made and has not sent yet, so a second
   // check-off of the same item on the server can be told apart from ours
+  checkedOffEvents?: CheckedOffEvent[];
+  // Earlier form of the above, without timestamps. Read for old queues
+  // only; without a check-off time it cannot prove the server was first.
   checkedOffIds?: string[];
 
   lastUpdate: number;
@@ -56,6 +67,11 @@ export function useShoppingListItemActions(shoppingListId: string) {
     }
 
     const arraysValid = Array.isArray(obj.create) && Array.isArray(obj.update) && Array.isArray(obj.delete)
+      && (obj.checkedOffEvents === undefined
+        || (Array.isArray(obj.checkedOffEvents) && obj.checkedOffEvents.every(event =>
+          typeof event?.id === "string"
+          && typeof event?.checkedAt === "string"
+          && !isNaN(new Date(event.checkedAt).getTime()))))
       && (obj.checkedOffIds === undefined
         || (Array.isArray(obj.checkedOffIds) && obj.checkedOffIds.every(id => typeof id === "string")));
 
@@ -65,7 +81,7 @@ export function useShoppingListItemActions(shoppingListId: string) {
   }
 
   function createEmptyQueue(): ShoppingListQueue {
-    const newQueue = { create: [], update: [], delete: [], checkedOffIds: [], lastUpdate: Date.now() };
+    const newQueue = { create: [], update: [], delete: [], checkedOffEvents: [], lastUpdate: Date.now() };
     return newQueue;
   }
 
@@ -77,6 +93,8 @@ export function useShoppingListItemActions(shoppingListId: string) {
         return createEmptyQueue();
       }
       else {
+        fetchedQueue.checkedOffEvents ??= [];
+        delete fetchedQueue.checkedOffIds;
         return fetchedQueue;
       }
     }
@@ -135,8 +153,11 @@ export function useShoppingListItemActions(shoppingListId: string) {
     return response.data;
   }
 
-  function markCheckedOff(itemId: string) {
-    queue.checkedOffIds = [...new Set([...(queue.checkedOffIds ?? []), itemId])];
+  function markCheckedOff(itemId: string, checkedAt: string = new Date().toISOString()) {
+    queue.checkedOffEvents = [
+      ...(queue.checkedOffEvents ?? []).filter(event => event.id !== itemId),
+      { id: itemId, checkedAt },
+    ];
   }
 
   function createItem(item: ShoppingListItemOut) {
@@ -184,7 +205,7 @@ export function useShoppingListItemActions(shoppingListId: string) {
     if (itemQueueType === "update" || itemQueueType === "all") {
       queue.update = itemIds ? queue.update.filter(item => !itemIds.includes(item.id)) : [];
       const stillQueued = new Set(queue.update.map(item => item.id));
-      queue.checkedOffIds = (queue.checkedOffIds ?? []).filter(id => stillQueued.has(id));
+      queue.checkedOffEvents = (queue.checkedOffEvents ?? []).filter(event => stillQueued.has(event.id));
     }
     if (itemQueueType === "delete" || itemQueueType === "all") {
       queue.delete = itemIds ? queue.delete.filter(item => !itemIds.includes(item.id)) : [];
@@ -285,25 +306,26 @@ export function useShoppingListItemActions(shoppingListId: string) {
    * check-off on the server is not ours. The user may hold a duplicate.
    */
   function findDuplicateCheckOffs(): string[] {
-    const checkedOffIds = new Set(queue.checkedOffIds ?? []);
-    if (!checkedOffIds.size) {
+    const checkedAtById = new Map((queue.checkedOffEvents ?? []).map(event => [event.id, event.checkedAt]));
+    if (!checkedAtById.size) {
       return [];
     }
 
     const duplicates = queue.update.filter((item) => {
-      if (!item.checked || !checkedOffIds.has(item.id)) {
+      const checkedAt = checkedAtById.get(item.id);
+      if (!item.checked || !checkedAt) {
         return false;
       }
       const serverItem = serverItems.find(server => server.id === item.id);
       return !!serverItem?.checked
-        && !!serverItem.updatedAt && !!item.updatedAt
-        && serverItem.updatedAt < item.updatedAt;
+        && !!serverItem.updatedAt
+        && serverItem.updatedAt < checkedAt;
     });
 
     if (duplicates.length) {
       // Warn once per item, even if the write stays queued and retries
       const duplicateIds = new Set(duplicates.map(item => item.id));
-      queue.checkedOffIds = (queue.checkedOffIds ?? []).filter(id => !duplicateIds.has(id));
+      queue.checkedOffEvents = (queue.checkedOffEvents ?? []).filter(event => !duplicateIds.has(event.id));
     }
 
     return duplicates.map(item => item.display || item.note || "");
