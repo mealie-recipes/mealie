@@ -13,7 +13,7 @@
 </template>
 
 <script setup lang="ts">
-import { useWakeLock } from "@vueuse/core";
+import { useEventListener, useWakeLock } from "@vueuse/core";
 import { useUserExperiencePreferences } from "~/composables/use-users/preferences";
 
 const { isSupported: wakeIsSupported, isActive, request, release } = useWakeLock();
@@ -35,10 +35,29 @@ const wakeLock = computed({
     handleLock();
   },
 });
+let shouldAskAgain = false;
+let isUnmounted = false;
 async function lockScreen() {
   if (wakeIsSupported) {
+    // useWakeLock would ask by itself once the page is visible, and nothing would handle a refusal
+    if (document.visibilityState !== "visible") {
+      shouldAskAgain = true;
+      return;
+    }
+
     console.debug("Wake Lock Requested");
-    await request("screen");
+    try {
+      await request("screen");
+      // the lock may arrive after the user has turned the switch off or left the page
+      if (isUnmounted || !userExperiencePreferences.value.lockScreen) {
+        await release();
+      }
+    }
+    catch (error) {
+      // Safari refuses the lock until the user has clicked or tapped the page
+      console.debug("Wake Lock Refused", error);
+      shouldAskAgain = true;
+    }
   }
 }
 async function unlockScreen() {
@@ -47,6 +66,19 @@ async function unlockScreen() {
     await release();
   }
 }
+function askAgain() {
+  if (shouldAskAgain) {
+    shouldAskAgain = false;
+    // wait until the click is handled, since it may turn the switch off
+    setTimeout(handleLock);
+  }
+}
+// some elements stop the click before it bubbles up to the window
+useEventListener(window, "click", askAgain, { capture: true });
+useEventListener(document, "visibilitychange", askAgain);
 onMounted(() => handleLock());
-onUnmounted(() => unlockScreen());
+onUnmounted(() => {
+  isUnmounted = true;
+  unlockScreen();
+});
 </script>
