@@ -483,6 +483,14 @@ watch(shoppingListPage.hasFailedWrites, (failed) => {
   }
 });
 
+// A stale list can hide that someone else already checked an item off,
+// so the second check-off warns instead of passing in silence
+watch(shoppingListPage.duplicateCheckedItems, (items) => {
+  if (items.length) {
+    alert.warning(i18n.t("shopping-list.already-checked-off", { item: items.join(", ") }));
+  }
+});
+
 // Expand the checked section while searching, so an item that has already been
 // checked off can be found and unchecked without expanding the section by hand.
 const checkedPanel = ref<number | undefined>(undefined);

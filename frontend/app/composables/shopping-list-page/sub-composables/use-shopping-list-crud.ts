@@ -94,6 +94,8 @@ export function useShoppingListCrud(
     // set a temporary updatedAt timestamp prior to refresh so it appears at the top of the checked items
     item.updatedAt = new Date().toISOString();
 
+    const wasChecked = shoppingList.value.listItems?.find(old => old.id === item.id)?.checked;
+
     // make updates reflect immediately
     if (shoppingList.value.listItems) {
       shoppingList.value.listItems.forEach((oldListItem: ShoppingListItemOut, idx: number) => {
@@ -107,6 +109,9 @@ export function useShoppingListCrud(
         .sort(sortCheckedItems);
     }
 
+    if (!wasChecked && item.checked) {
+      shoppingListItemActions.markCheckedOff(item.id);
+    }
     shoppingListItemActions.updateItem(item);
     updateListItemOrder();
   }

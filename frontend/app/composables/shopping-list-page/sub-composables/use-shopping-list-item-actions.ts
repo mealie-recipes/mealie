@@ -12,6 +12,9 @@ export interface ShoppingListQueue {
   create: ShoppingListItemOut[];
   update: ShoppingListItemOut[];
   delete: ShoppingListItemOut[];
+  // Items this device checked off and has not sent yet, so a second
+  // check-off of the same item on the server can be told apart from ours
+  checkedOffIds?: string[];
 
   lastUpdate: number;
 }
@@ -52,7 +55,9 @@ export function useShoppingListItemActions(shoppingListId: string) {
       return false;
     }
 
-    const arraysValid = Array.isArray(obj.create) && Array.isArray(obj.update) && Array.isArray(obj.delete);
+    const arraysValid = Array.isArray(obj.create) && Array.isArray(obj.update) && Array.isArray(obj.delete)
+      && (obj.checkedOffIds === undefined
+        || (Array.isArray(obj.checkedOffIds) && obj.checkedOffIds.every(id => typeof id === "string")));
 
     const lastUpdateValid = typeof obj.lastUpdate === "number" && !isNaN(new Date(obj.lastUpdate).getTime());
 
@@ -60,7 +65,7 @@ export function useShoppingListItemActions(shoppingListId: string) {
   }
 
   function createEmptyQueue(): ShoppingListQueue {
-    const newQueue = { create: [], update: [], delete: [], lastUpdate: Date.now() };
+    const newQueue = { create: [], update: [], delete: [], checkedOffIds: [], lastUpdate: Date.now() };
     return newQueue;
   }
 
@@ -110,9 +115,13 @@ export function useShoppingListItemActions(shoppingListId: string) {
     return mergedList;
   }
 
+  // The items as the server last sent them, before local changes merge in
+  let serverItems: ShoppingListItemOut[] = [];
+
   async function getList() {
     const response = await api.shopping.lists.getOne(shoppingListId);
     if (response.data) {
+      serverItems = response.data.listItems ?? [];
       // Merge pending local changes (both online and offline)
       const createAndUpdateQueues = mergeListItemsByLatest(queue.update, queue.create);
       const deleteQueueIds = new Set(queue.delete.map(item => item.id));
@@ -124,6 +133,10 @@ export function useShoppingListItemActions(shoppingListId: string) {
       response.data.listItems = mergedItems;
     }
     return response.data;
+  }
+
+  function markCheckedOff(itemId: string) {
+    queue.checkedOffIds = [...new Set([...(queue.checkedOffIds ?? []), itemId])];
   }
 
   function createItem(item: ShoppingListItemOut) {
@@ -170,6 +183,8 @@ export function useShoppingListItemActions(shoppingListId: string) {
     }
     if (itemQueueType === "update" || itemQueueType === "all") {
       queue.update = itemIds ? queue.update.filter(item => !itemIds.includes(item.id)) : [];
+      const stillQueued = new Set(queue.update.map(item => item.id));
+      queue.checkedOffIds = (queue.checkedOffIds ?? []).filter(id => stillQueued.has(id));
     }
     if (itemQueueType === "delete" || itemQueueType === "all") {
       queue.delete = itemIds ? queue.delete.filter(item => !itemIds.includes(item.id)) : [];
@@ -193,6 +208,10 @@ export function useShoppingListItemActions(shoppingListId: string) {
 
   // Whether the last completed run couldn't save everything, so the page can tell the user
   const hasFailedWrites = ref(false);
+
+  // Names of items this device checked off that the server already had
+  // checked off, set on each process run that finds one
+  const duplicateCheckedItems = ref<string[]>([]);
 
   /**
    * Whether the server answered that it won't take this request, as opposed to a failure that may pass by itself.
@@ -260,6 +279,36 @@ export function useShoppingListItemActions(shoppingListId: string) {
     return true;
   }
 
+  /**
+   * Items this device checked off from a stale list: the server copy was
+   * already checked, and it was checked before this device acted, so the
+   * check-off on the server is not ours. The user may hold a duplicate.
+   */
+  function findDuplicateCheckOffs(): string[] {
+    const checkedOffIds = new Set(queue.checkedOffIds ?? []);
+    if (!checkedOffIds.size) {
+      return [];
+    }
+
+    const duplicates = queue.update.filter((item) => {
+      if (!item.checked || !checkedOffIds.has(item.id)) {
+        return false;
+      }
+      const serverItem = serverItems.find(server => server.id === item.id);
+      return !!serverItem?.checked
+        && !!serverItem.updatedAt && !!item.updatedAt
+        && serverItem.updatedAt < item.updatedAt;
+    });
+
+    if (duplicates.length) {
+      // Warn once per item, even if the write stays queued and retries
+      const duplicateIds = new Set(duplicates.map(item => item.id));
+      queue.checkedOffIds = (queue.checkedOffIds ?? []).filter(id => !duplicateIds.has(id));
+    }
+
+    return duplicates.map(item => item.display || item.note || "");
+  }
+
   async function process() {
     if (queueEmpty.value) {
       queue.lastUpdate = Date.now();
@@ -273,6 +322,7 @@ export function useShoppingListItemActions(shoppingListId: string) {
     }
     checkUpdateState(data);
     failedWriteInRun = false;
+    duplicateCheckedItems.value = findDuplicateCheckOffs();
 
     // We send each bulk request one at a time, since the backend may merge items
     // "failures" here refers to an actual error, rather than failing to reach the backend
@@ -294,8 +344,10 @@ export function useShoppingListItemActions(shoppingListId: string) {
     createItem,
     updateItem,
     deleteItem,
+    markCheckedOff,
     process,
     hasFailedWrites,
+    duplicateCheckedItems,
 
     __testing__: {
       queue,

@@ -189,6 +189,7 @@ export function useShoppingListPage(listId: string) {
     itemsByLabel,
     isOffline,
     hasFailedWrites: shoppingListItemActions.hasFailedWrites,
+    duplicateCheckedItems: shoppingListItemActions.duplicateCheckedItems,
 
     // Search
     ...searchManager,
