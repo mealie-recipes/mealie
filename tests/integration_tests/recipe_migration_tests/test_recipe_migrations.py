@@ -1,5 +1,6 @@
 import json
 import os
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from gzip import GzipFile
 from io import BytesIO
@@ -379,7 +380,7 @@ def test_paprika_imports_notes(api_client: TestClient, unique_user_fn_scoped: Te
     assert recipe.notes[0].text == note_text
 
 
-def _zip_bytes(files: dict[str, str]) -> bytes:
+def _zip_bytes(files: Mapping[str, str | bytes]) -> bytes:
     archive = BytesIO()
     with ZipFile(archive, "w") as zip_file:
         for name, content in files.items():
@@ -456,6 +457,32 @@ def test_nextcloud_migration_cannot_take_over_another_groups_tool(
     assert untouched
     assert str(untouched.group_id) == g2_user.group_id
     assert untouched.name == other_tool_name
+
+
+def test_nextcloud_migration_imports_recipes_with_similar_names(
+    api_client: TestClient, unique_user_fn_scoped: TestUser
+) -> None:
+    """Different names can give the same slug, but each recipe directory is a recipe of its own."""
+    unique_user = unique_user_fn_scoped
+    names = ["Pizza Dough", "Pizza dough", "Crêpes", "Crepes", "Chili", "Chili!"]
+    files = {}
+    for i, name in enumerate(names):
+        recipe = {"name": name, "description": f"about {name}", "recipeInstructions": ["Mix."]}
+        files[f"Recipes/{i}/recipe.json"] = json.dumps(recipe)
+        files[f"Recipes/{i}/full.jpg"] = test_data.images_test_image_1.read_bytes()
+
+    # a second JSON file does not make a second recipe
+    files["Recipes/0/copy.json"] = files["Recipes/0/recipe.json"]
+
+    report = _run_migration(api_client, unique_user, SupportedMigrations.nextcloud, _zip_bytes(files))
+    assert report["status"] == "success"
+    assert len(report["entries"]) == len(names)
+
+    response = api_client.get(api_routes.recipes, params={"perPage": -1}, headers=unique_user.token)
+    recipes = assert_deserialize(response)["items"]
+    assert {recipe["description"] for recipe in recipes} == {f"about {name}" for name in names}
+    assert len({recipe["slug"] for recipe in recipes}) == len(names)
+    assert all(recipe["image"] for recipe in recipes)
 
 
 def test_migration_rejects_archive_over_size_limit(
