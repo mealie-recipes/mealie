@@ -54,4 +54,23 @@ describe("test findHttpUrl", () => {
   test("other protocols are ignored", () => {
     expect(findHttpUrl("mailto:chef@example.com ftp://example.com/file")).toBeNull();
   });
+  test("URL in parentheses", () => {
+    expect(findHttpUrl("Great Soup (https://example.com/recipes/soup)")).toEqual("https://example.com/recipes/soup");
+  });
+
+  test("URL in angle brackets", () => {
+    expect(findHttpUrl("Great Soup <https://example.com/recipes/soup>")).toEqual("https://example.com/recipes/soup");
+  });
+
+  test("URL with a trailing period", () => {
+    expect(findHttpUrl("Try https://example.com/recipes/soup.")).toEqual("https://example.com/recipes/soup");
+  });
+
+  test("URL with a trailing comma", () => {
+    expect(findHttpUrl("Try https://example.com/recipes/soup, tonight")).toEqual("https://example.com/recipes/soup");
+  });
+
+  test("URL with balanced parentheses", () => {
+    expect(findHttpUrl("https://en.wikipedia.org/wiki/Soup_(dish)")).toEqual("https://en.wikipedia.org/wiki/Soup_(dish)");
+  });
 });
