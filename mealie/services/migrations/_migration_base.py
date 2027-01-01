@@ -158,6 +158,18 @@ class BaseMigrator(BaseService):
                     exception=str(e),
                 )
             )
+        except Exception as e:
+            # an uncaught error would leave the report in progress, and lose the entries collected so far
+            self.logger.exception(e)
+            self.session.rollback()
+            self.report_entries.append(
+                ReportEntryCreate(
+                    report_id=self.report_id,
+                    success=False,
+                    message="Migration stopped because of an unexpected error",
+                    exception=f"{e.__class__.__name__}: {e}",
+                )
+            )
         self._save_all_entries()
 
         result = self.db.group_reports.get_one(self.report_id)
