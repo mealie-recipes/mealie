@@ -24,13 +24,16 @@ class DatabaseMigrationHelpers:
     ) -> list[T]:
         """
         Utility model for getting or setting categories or tags. This will only work for those two cases.
+        Names that share a slug return one item.
 
         This is probably a bad implementation of this pattern.
         """
-        items_out = []
+        items_out: dict[str, T] = {}
 
         for item_name in items:
             slug_lookup = slugify(item_name)
+            if slug_lookup in items_out:
+                continue
 
             item_model = accessor.get_one(value=slug_lookup, key="slug", override_schema=out_model)
 
@@ -43,8 +46,8 @@ class DatabaseMigrationHelpers:
                     )
                 )
 
-            items_out.append(item_model)
-        return items_out
+            items_out[slug_lookup] = item_model
+        return list(items_out.values())
 
     def get_or_set_category(self, categories: Iterable[str]) -> list[CategoryOut]:
         return self._get_or_set_generic(

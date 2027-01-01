@@ -211,7 +211,7 @@ class BaseMigrator(BaseService):
                 for c in self.helpers.get_or_set_category(x.name for x in recipe.recipe_category)
             ]
 
-            if self.add_migration_tag:
+            if self.add_migration_tag and migration_tag.slug not in {t.slug for t in recipe.tags}:
                 recipe.tags.append(migration_tag)
 
             exception: str | Exception = ""
