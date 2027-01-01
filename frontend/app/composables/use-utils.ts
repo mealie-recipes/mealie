@@ -34,6 +34,54 @@ const normalizeLigatures = replaceAllBuilder(new Map([
   ["ﬆ", "st"],
 ]));
 
+function trimUrlPunctuation(word: string): string {
+  let trimmed = word;
+
+  while (trimmed.length > 0 && "([{\"'<".includes(trimmed[0])) {
+    trimmed = trimmed.slice(1);
+  }
+
+  let changed = true;
+  while (changed && trimmed.length > 0) {
+    changed = false;
+
+    while (trimmed.length > 0 && "\"'>".includes(trimmed[trimmed.length - 1])) {
+      trimmed = trimmed.slice(0, -1);
+      changed = true;
+    }
+
+    while (trimmed.length > 0 && ".,;:!?".includes(trimmed[trimmed.length - 1])) {
+      trimmed = trimmed.slice(0, -1);
+      changed = true;
+    }
+
+    const openingFor: Record<string, string> = {
+      ")": "(",
+      "]": "[",
+      "}": "{",
+      ">": "<",
+    };
+
+    while (trimmed.length > 0) {
+      const last = trimmed[trimmed.length - 1];
+      const opening = openingFor[last];
+      if (!opening) {
+        break;
+      }
+
+      const openingCount = trimmed.split(opening).length - 1;
+      const closingCount = trimmed.split(last).length - 1;
+      if (closingCount <= openingCount) {
+        break;
+      }
+
+      trimmed = trimmed.slice(0, -1);
+      changed = true;
+    }
+  }
+
+  return trimmed;
+}
 /**
  * @deprecated for general filtering, prefer fuse.js/use-search.ts.
  * Still used by use-search.ts: its deterministic tiers need normalized
@@ -66,9 +114,10 @@ export const normalizeFilter: FilterFunction = (value: string, query: string) =>
 export function findHttpUrl(text: string): string | null {
   for (const word of text.split(/\s+/)) {
     try {
-      const parsed = new URL(word);
+      const trimmed = trimUrlPunctuation(word);
+      const parsed = new URL(trimmed);
       if (parsed.protocol === "http:" || parsed.protocol === "https:") {
-        return word;
+        return trimmed;
       }
     }
     catch { /* not a URL */ }
