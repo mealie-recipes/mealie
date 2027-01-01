@@ -57,7 +57,7 @@ _SAFE_LINK_SCHEMES = ("http://", "https://", "mailto:")
 _FPDF_MARKERS_RE = re.compile(r"(\*\*|__|~~|--)")
 _ESCAPED_CHAR_RE = re.compile(r"\\([\\*_~`\[\]\-#])")
 _INLINE_CODE_RE = re.compile(r"`([^`\n]+)`")
-_LINK_RE = re.compile(r"\[([^\]\n]+)\]\(((?:[^()\s]+|\([^()\s]*\))+)\)")
+_LINK_RE = re.compile(r"\[([^\]\n]+)\]\((?=[^\s)])([^()\s]*(?:\([^()\s]*\)[^()\s]*)*)\)")
 _HEADING_RE = re.compile(r"^#{1,6}\s+(.+?)\s*#*$", re.MULTILINE)
 _BOLD_ITALIC_STAR_RE = re.compile(r"(?<!\*)\*{3}(?!\s)(.+?)(?<!\s)\*{3}(?!\*)")
 _BOLD_ITALIC_UNDER_RE = re.compile(r"(?<![\w_])_{3}(?!\s)(.+?)(?<!\s)_{3}(?![\w_])")
@@ -76,6 +76,9 @@ def _markdown_to_fpdf(text: str) -> str:
     """Convert standard inline and basic block Markdown into fpdf2 markdown syntax."""
     if not text:
         return text
+
+    # NUL characters are reserved for internal placeholders.
+    text = text.replace("\x00", "")
 
     tokens: list[str] = []
 

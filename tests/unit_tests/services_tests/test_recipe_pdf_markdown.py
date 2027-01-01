@@ -1,3 +1,4 @@
+import time
 from io import BytesIO
 from types import SimpleNamespace
 
@@ -5,7 +6,7 @@ import pytest
 from pypdf import PdfReader
 
 from mealie.lang.providers import get_locale_provider
-from mealie.services.recipe.recipe_pdf_service import RecipePdfRenderer, _markdown_to_fpdf
+from mealie.services.recipe.recipe_pdf_service import _LINK_RE, RecipePdfRenderer, _markdown_to_fpdf
 
 
 @pytest.mark.parametrize(
@@ -30,6 +31,48 @@ from mealie.services.recipe.recipe_pdf_service import RecipePdfRenderer, _markdo
     ],
 )
 def test_markdown_to_fpdf_converts_standard_markdown(source: str, expected: str) -> None:
+    assert _markdown_to_fpdf(source) == expected
+
+
+def test_markdown_to_fpdf_handles_long_unclosed_link_quickly() -> None:
+    source = "[a](" + "x" * 5000
+    start = time.perf_counter()
+    result = _markdown_to_fpdf(source)
+    elapsed = time.perf_counter() - start
+
+    assert result == source
+    assert elapsed < 1
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        "[Dish](https://en.wikipedia.org/wiki/Pasta_(food))",
+        "[Dish](https://example.com/(a)/b(c))",
+    ],
+)
+def test_markdown_to_fpdf_keeps_links_with_balanced_parentheses(source: str) -> None:
+    link = _LINK_RE.fullmatch(source)
+    assert link is not None
+    assert link.group(1) == "Dish"
+    assert _markdown_to_fpdf(source) == source
+
+
+def test_markdown_to_fpdf_does_not_match_empty_link() -> None:
+    assert _LINK_RE.search("[empty]()") is None
+    assert _markdown_to_fpdf("[empty]()") == "[empty]()"
+
+
+@pytest.mark.parametrize(
+    ("source", "expected"),
+    [
+        ("a\x00MD0\x00b", "aMD0b"),
+        ("a\x00MD99\x00b", "aMD99b"),
+        ("`code` \x00MD0\x00 and **bold\x00MD1\x00**", "code MD0 and **boldMD1**"),
+        ("\x00", ""),
+    ],
+)
+def test_markdown_to_fpdf_removes_literal_null_characters(source: str, expected: str) -> None:
     assert _markdown_to_fpdf(source) == expected
 
 
