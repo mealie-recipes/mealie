@@ -93,6 +93,14 @@ Each recipe on your meal plan has its own serving size, which you can adjust rig
 
 [Meal Planner Demo](https://demo.mealie.io/household/mealplan/planner/view){ .md-button .md-button--primary }
 
+### Automatic Recipe History
+
+By default, meal plans do not change recipe history. To add that day's planned recipes to the Recipe Timeline and update Last Made, turn on **Automatically Mark Planned Recipes as Made** in **Meal Planner → Settings**. Only a household manager can change this switch, and it affects only that household.
+
+When you upgrade to a version with this switch, Mealie turns it on for households with at least one meal plan entry, including past entries. It stays off for new households and households without entries at upgrade. Adding an entry later does not turn it on.
+
+You can still use **I Made This** on a recipe. The switch does not change your meal plans or remove any existing timeline entries or Last Made dates.
+
 ### Planner Rules
 
 The meal planner has the concept of plan rules. These offer a flexible way to use your organizers to customize how a random recipe is inserted into your meal plan. You can set rules to restrict the pool of recipes based on the Tags and/or Categories of a recipe, or on its ingredients. Ingredients can be matched by their Food Label as well, so a "fish day" only takes one rule instead of a list of every fish you cook with. Additionally, since meal plans have a Breakfast, Lunch, Dinner, and Snack labels, you can specifically set a rule to be active for a **specific meal type** or even a **specific day of the week.**

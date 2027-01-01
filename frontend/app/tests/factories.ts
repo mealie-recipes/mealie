@@ -230,6 +230,7 @@ export function makeHouseholdPreferences(overrides: Partial<HouseholdPreferences
     showAnnouncements: true,
     lockRecipeEditsFromOtherHouseholds: false,
     firstDayOfWeek: 0,
+    mealplanAutoTimelineEvents: false,
     recipePublic: true,
     recipeShowNutrition: false,
     recipeShowAssets: false,

@@ -10,11 +10,39 @@
         />
       </template>
       <template #title>
-        {{ $t('meal-plan.meal-plan-rules') }}
+        {{ $t('meal-plan.meal-plan-settings') }}
       </template>
-      {{ $t('meal-plan.meal-plan-rules-description') }}
     </BasePageTitle>
 
+    <v-card v-if="managedHouseholdId" class="mb-6">
+      <v-card-text>
+        <v-switch
+          :model-value="pendingAutoTimeline ?? preferences?.mealplanAutoTimelineEvents ?? null"
+          :label="$t('meal-plan.auto-timeline-events')"
+          :disabled="loadingPreferences || !preferences || pendingAutoTimeline !== null"
+          :loading="loadingPreferences || pendingAutoTimeline !== null"
+          color="primary"
+          role="switch"
+          @update:model-value="setAutoTimeline"
+        >
+          <template #details>
+            <p class="text-body-2 w-100">
+              {{ $t('meal-plan.auto-timeline-events-hint') }}
+            </p>
+          </template>
+        </v-switch>
+        <div v-if="!loadingPreferences && !preferences" class="d-flex flex-wrap align-center mt-2 ga-2">
+          <span role="status">{{ $t('meal-plan.preferences-load-failed') }}</span>
+          <v-btn variant="text" @click="refreshPreferences">
+            {{ $t('data-pages.retry') }}
+          </v-btn>
+        </div>
+      </v-card-text>
+    </v-card>
+
+    <BaseCardSectionTitle :title="$t('meal-plan.meal-plan-rules')">
+      {{ $t('meal-plan.meal-plan-rules-description') }}
+    </BaseCardSectionTitle>
     <v-card>
       <v-card-title class="headline">
         {{ $t('meal-plan.new-rule') }}
@@ -106,6 +134,8 @@
 import { useUserApi } from "~/composables/api";
 import type { PlanRulesCreate, PlanRulesOut } from "~/lib/api/types/meal-plan";
 import GroupMealPlanRuleForm from "~/components/Domain/Household/GroupMealPlanRuleForm.vue";
+import { useHouseholdSelf } from "~/composables/use-households";
+import { alert } from "~/composables/use-toast";
 import { useAsyncKey } from "~/composables/use-utils";
 
 definePageMeta({
@@ -114,6 +144,53 @@ definePageMeta({
 
 const api = useUserApi();
 const i18n = useI18n();
+const { user } = useMealieAuth();
+const { household, actions: householdActions } = useHouseholdSelf({ autoFetch: false });
+
+const managedHouseholdId = computed(() => user.value?.canManageHousehold ? user.value.householdId : null);
+const preferences = computed(() => household.value?.id === managedHouseholdId.value ? household.value?.preferences : null);
+const loadingPreferences = ref(false);
+const pendingAutoTimeline = ref<boolean | null>(null);
+
+async function refreshPreferences() {
+  const householdId = managedHouseholdId.value;
+  loadingPreferences.value = !!householdId;
+  if (householdId) {
+    await householdActions.refresh();
+    if (managedHouseholdId.value === householdId) {
+      loadingPreferences.value = false;
+    }
+  }
+}
+
+async function setAutoTimeline(enabled: boolean | null) {
+  const householdId = managedHouseholdId.value;
+  const currentPreferences = preferences.value;
+  if (typeof enabled !== "boolean" || !householdId || !currentPreferences || loadingPreferences.value
+    || pendingAutoTimeline.value !== null || currentPreferences.mealplanAutoTimelineEvents === enabled) {
+    return;
+  }
+
+  pendingAutoTimeline.value = enabled;
+  try {
+    const { data } = await api.households.setPreferences({ ...currentPreferences, mealplanAutoTimelineEvents: enabled });
+    if (managedHouseholdId.value !== householdId || household.value?.id !== householdId) {
+      return;
+    }
+    if (data) {
+      household.value.preferences = data;
+      alert.success(i18n.t("settings.settings-updated"));
+    }
+    else {
+      alert.error(i18n.t("settings.settings-update-failed"));
+    }
+  }
+  finally {
+    pendingAutoTimeline.value = null;
+  }
+}
+
+watch(managedHouseholdId, refreshPreferences, { immediate: true });
 
 useSeoMeta({
   title: i18n.t("meal-plan.meal-plan-settings"),
