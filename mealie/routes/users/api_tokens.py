@@ -3,6 +3,7 @@ from datetime import timedelta
 from fastapi import HTTPException, status
 
 from mealie.core.security import create_access_token
+from mealie.core.security.tokens import hash_token
 from mealie.routes._base import BaseUserController, controller
 from mealie.routes._base.permissions import forbidden
 from mealie.routes._base.routers import UserAPIRouter
@@ -38,14 +39,17 @@ class UserApiTokensController(BaseUserController):
 
         token_model = CreateToken(
             name=token_params.name,
-            token=token,
+            token=hash_token(token),
             user_id=self.user.id,
         )
 
         new_token_in_db = self.repos.api_tokens.create(token_model)
 
         if new_token_in_db:
-            return new_token_in_db
+            # The database holds the hash, so the response carries the token the client keeps.
+            response = LongLiveTokenCreateResponse.model_validate(new_token_in_db)
+            response.token = token
+            return response
 
     @router.delete("/api-tokens/{token_id}", response_model=DeleteTokenResponse)
     def delete_api_token(self, token_id: int):

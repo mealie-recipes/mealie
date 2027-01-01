@@ -1,3 +1,4 @@
+import hashlib
 from datetime import UTC, datetime, timedelta
 
 import jwt
@@ -28,3 +29,8 @@ def create_access_token(
     to_encode["exp"] = issued_at + expires_delta
 
     return jwt.encode(to_encode, settings.SECRET, algorithm=ALGORITHM), expires_delta
+
+
+def hash_token(token: str) -> str:
+    """Returns the value stored in the database for a token, which is its SHA-256 hex digest."""
+    return hashlib.sha256(token.encode()).hexdigest()

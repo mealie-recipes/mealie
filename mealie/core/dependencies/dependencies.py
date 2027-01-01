@@ -14,7 +14,7 @@ from sqlalchemy.orm.session import Session
 
 from mealie.core import root_logger
 from mealie.core.config import get_app_dirs, get_app_settings
-from mealie.core.security.tokens import ALGORITHM
+from mealie.core.security.tokens import ALGORITHM, hash_token
 from mealie.db.db_setup import generate_session
 from mealie.repos.all_repositories import get_repositories
 from mealie.schema.user import PrivateUser, TokenData
@@ -159,7 +159,7 @@ async def get_admin_user(current_user: PrivateUser = Depends(get_current_user)) 
 def validate_long_live_token(session: Session, client_token: str, user_id: str) -> PrivateUser:
     repos = get_repositories(session, group_id=None, household_id=None)
 
-    token = repos.api_tokens.multi_query({"token": client_token, "user_id": user_id})
+    token = repos.api_tokens.multi_query({"token": hash_token(client_token), "user_id": user_id})
 
     try:
         user = token[0].user
