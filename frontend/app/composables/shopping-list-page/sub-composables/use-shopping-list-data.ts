@@ -20,6 +20,8 @@ export function useShoppingListData(
     return data;
   }
 
+  let latestFetchId = 0;
+
   async function refresh(updateListItemOrder: () => void) {
     loadingCounter.value += 1;
     try {
@@ -29,6 +31,8 @@ export function useShoppingListData(
       console.error(error);
     }
 
+    // count this after the changes are saved, so the newest answer always contains them
+    const fetchId = ++latestFetchId;
     let newListValue: typeof shoppingList.value = null;
     try {
       newListValue = await fetchShoppingList();
@@ -44,9 +48,10 @@ export function useShoppingListData(
       return;
     }
 
-    // Prevent overwriting local changes with stale backend data when offline
-    if (isOffline.value) {
-      // Do not update shoppingList.value from backend when offline
+    // Prevent overwriting local changes with stale backend data when offline,
+    // or when a slow request answers after a newer one
+    if (isOffline.value || fetchId !== latestFetchId) {
+      // Do not update shoppingList.value from the backend
       updateListItemOrder();
       return;
     }
