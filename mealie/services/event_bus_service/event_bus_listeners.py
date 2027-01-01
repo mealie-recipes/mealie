@@ -6,6 +6,7 @@ from datetime import UTC, datetime
 from typing import cast
 from urllib.parse import parse_qs, urlencode, urlsplit, urlunsplit
 
+from dateutil.tz import tzlocal
 from fastapi.encoders import jsonable_encoder
 from pydantic import UUID4
 from sqlalchemy import and_, or_, select
@@ -156,8 +157,11 @@ class WebhookEventListener(EventListenerBase):
             match event.document_data.document_type:
                 case EventDocumentType.mealplan:
                     meal_repo = repos.meals
+                    # meals are planned for a day in the server's timezone
+                    local_tz = tzlocal()
                     meal_data = meal_repo.get_meals_by_date_range(
-                        event.document_data.webhook_start_dt, event.document_data.webhook_end_dt
+                        event.document_data.webhook_start_dt.astimezone(local_tz),
+                        event.document_data.webhook_end_dt.astimezone(local_tz),
                     )
                     event.document_data.webhook_body = meal_data or None
                 case _:

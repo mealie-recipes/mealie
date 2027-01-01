@@ -1,6 +1,7 @@
-from datetime import UTC, datetime
+from datetime import datetime
 from functools import cached_property
 
+from dateutil.tz import tzlocal
 from fastapi import APIRouter, BackgroundTasks, Depends
 from pydantic import UUID4
 
@@ -45,8 +46,7 @@ class ReadWebhookController(BaseUserController):
     def rerun_webhooks(self):
         """Manually re-fires all previously scheduled webhooks for today"""
 
-        start_time = datetime.min.time()
-        start_dt = datetime.combine(datetime.now(UTC).date(), start_time)
+        start_dt = datetime.now(tzlocal()).replace(hour=0, minute=0, second=0, microsecond=0)
         post_group_webhooks(start_dt=start_dt, group_id=self.group.id, household_id=self.household.id)
 
     @router.get("/{item_id}", response_model=WebhookOut, dependencies=[require(Perm.HOUSEHOLD_MANAGE)])
