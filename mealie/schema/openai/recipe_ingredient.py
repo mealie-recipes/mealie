@@ -33,6 +33,13 @@ class OpenAIIngredient(OpenAIBase):
             "Only include alternatives stated in the text. Never suggest your own."
         ),
     )
+    optional: bool = Field(
+        False,
+        description=(
+            "True only when the text explicitly states the ingredient is optional "
+            "(e.g., '(optional)', ', optional', 'if desired'). False for phrases like 'to taste'."
+        ),
+    )
 
     @field_validator("quantity", mode="before")
     def coerce_none_float(cls, v: Any) -> Any:

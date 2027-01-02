@@ -73,6 +73,7 @@ const props = withDefaults(defineProps<Props>(), {
   storageKey: undefined,
 });
 
+const i18n = useI18n();
 const { parseIngredientText } = useIngredientTextParser();
 
 function validateTitle(title?: string | null) {
@@ -96,7 +97,8 @@ const ingredientCopyText = computed(() => {
       components.push(`[${ingredient.title}]`);
     }
 
-    components.push(parseIngredientText(ingredient, props.scale, false));
+    const text = parseIngredientText(ingredient, props.scale, false);
+    components.push(ingredient.optional ? `${text} ${i18n.t("recipe.optional-marker")}`.trim() : text);
   });
 
   return components.join("\n");

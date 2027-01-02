@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field
 from fractions import Fraction
 from itertools import zip_longest
@@ -136,12 +137,49 @@ class NLPParser(ABCIngredientParser):
         unit = str(ingredient_amount.unit) if ingredient_amount.unit else ""
         return unit, confidence
 
+    _OPTIONAL_ONLY_RE = re.compile(r"^\s*(?:\(\s*optional\s*\)|optional:?)\s*$", re.IGNORECASE)
+    _OPTIONAL_PAREN_RE = re.compile(r"\s*\(\s*optional\s*\)\s*", re.IGNORECASE)
+    _OPTIONAL_LEADING_RE = re.compile(r"^\s*optional\s*[:,;]\s*", re.IGNORECASE)
+    _OPTIONAL_TRAILING_RE = re.compile(r"\s*[,;]\s*optional\s*$", re.IGNORECASE)
+    _OPTIONAL_MIDDLE_RE = re.compile(r"\s*([,;])\s*optional\s*(?=[,;])", re.IGNORECASE)
+
+    @classmethod
+    def _strip_optional_comment(cls, comment: str) -> tuple[bool, str]:
+        if cls._OPTIONAL_ONLY_RE.match(comment):
+            return True, ""
+
+        cleaned = comment
+        matched = False
+
+        if cls._OPTIONAL_PAREN_RE.search(cleaned):
+            cleaned = cls._OPTIONAL_PAREN_RE.sub(" ", cleaned)
+            matched = True
+        if cls._OPTIONAL_LEADING_RE.search(cleaned):
+            cleaned = cls._OPTIONAL_LEADING_RE.sub("", cleaned)
+            matched = True
+        if cls._OPTIONAL_TRAILING_RE.search(cleaned):
+            cleaned = cls._OPTIONAL_TRAILING_RE.sub("", cleaned)
+            matched = True
+        if cls._OPTIONAL_MIDDLE_RE.search(cleaned):
+            cleaned = cls._OPTIONAL_MIDDLE_RE.sub("", cleaned)
+            matched = True
+
+        if not matched:
+            return False, comment
+
+        cleaned = re.sub(r"\s*([,;])\s*(?:[,;]\s*)+", r"\1 ", cleaned)
+        cleaned = re.sub(r"\s+([,;])", r"\1", cleaned)
+        cleaned = re.sub(r"\s{2,}", " ", cleaned)
+        cleaned = cleaned.strip(" ,;:")
+        return True, cleaned
+
     @classmethod
     def _extract_note(
         cls, ingredient: IngredientParserParsedIngredient, extra_amounts: list[IngredientAmount] | None = None
-    ) -> tuple[str, float]:
+    ) -> tuple[str, float, bool]:
         confidences: list[float] = []
         note_parts: list[str] = []
+        optional = False
 
         if ingredient.size:
             note_parts.append(ingredient.size.text)
@@ -150,8 +188,10 @@ class NLPParser(ABCIngredientParser):
             note_parts.append(ingredient.preparation.text)
             confidences.append(ingredient.preparation.confidence)
         if ingredient.comment:
-            note_parts.append(ingredient.comment.text)
-            confidences.append(ingredient.comment.confidence)
+            optional, comment_text = cls._strip_optional_comment(ingredient.comment.text)
+            if comment_text:
+                note_parts.append(comment_text)
+                confidences.append(ingredient.comment.confidence)
         if ingredient.purpose:
             note_parts.append(ingredient.purpose.text)
             confidences.append(ingredient.purpose.confidence)
@@ -172,7 +212,7 @@ class NLPParser(ABCIngredientParser):
             amt_part = "(" + ", ".join([amount.text for amount in extra_amounts]) + ")"
             note = " ".join(filter(None, [amt_part, note]))
 
-        return note, confidence
+        return note, confidence, optional
 
     def _convert_extra_ingredients(
         self, extra_ingredients: list[RecipeIngredient]
@@ -237,7 +277,7 @@ class NLPParser(ABCIngredientParser):
 
             ing_parts.append(part)
 
-        note, note_conf = self._extract_note(ingredient, ing_parts[0].extra_amounts if ing_parts else None)
+        note, note_conf, optional = self._extract_note(ingredient, ing_parts[0].extra_amounts if ing_parts else None)
 
         # Safeguard in case the parser outputs nothing
         if not ing_parts:
@@ -275,6 +315,7 @@ class NLPParser(ABCIngredientParser):
                     unit=IngredientUnitCreate(name=part.unit) if part.unit else None,
                     food=IngredientFoodCreate(name=part.food) if part.food else None,
                     note=ing_note,
+                    optional=optional if not i else False,
                 )
             )
 

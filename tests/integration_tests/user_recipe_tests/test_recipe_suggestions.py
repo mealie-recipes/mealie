@@ -945,3 +945,74 @@ def test_nothing_picked_ignores_other_households_on_hand(
         assert str(recipe.id) not in items
     finally:
         unique_user.repos.recipes.delete(recipe.slug)
+
+
+def test_optional_ingredient_ignored_by_default_and_toggleable(api_client: TestClient, unique_user: TestUser):
+    required_food = create_food(unique_user)
+    optional_food = create_food(unique_user)
+    recipe = unique_user.repos.recipes.create(
+        RecipeDraft(
+            user_id=unique_user.user_id,
+            group_id=unique_user.group_id,
+            household_id=unique_user.household_id,
+            name=random_string(),
+            recipe_ingredient=[
+                RecipeIngredient(quantity=1, food=required_food),
+                RecipeIngredient(quantity=1, food=optional_food, optional=True),
+            ],
+        )
+    )
+
+    try:
+        # Default ignoreOptionalIngredients=True: missing optional food does not penalize recipe
+        items = suggestion_items(api_client, unique_user, [str(required_food.id)], maxMissingFoods=0)
+        found = [item for item in items if item["recipe"]["id"] == str(recipe.id)]
+        assert len(found) == 1
+        assert found[0]["missingFoods"] == []
+
+        # Searching for the optional food still finds the recipe
+        items_by_optional = suggestion_items(api_client, unique_user, [str(optional_food.id)], maxMissingFoods=1)
+        found_by_optional = [item for item in items_by_optional if item["recipe"]["id"] == str(recipe.id)]
+        assert len(found_by_optional) == 1
+        assert [f["id"] for f in found_by_optional[0]["missingFoods"]] == [str(required_food.id)]
+
+        # ignoreOptionalIngredients=False counts the optional food as missing
+        items_strict = suggestion_items(
+            api_client, unique_user, [str(required_food.id)], maxMissingFoods=0, ignoreOptionalIngredients=False
+        )
+        assert [item for item in items_strict if item["recipe"]["id"] == str(recipe.id)] == []
+
+        items_strict_allow_one = suggestion_items(
+            api_client, unique_user, [str(required_food.id)], maxMissingFoods=1, ignoreOptionalIngredients=False
+        )
+        found_strict = [item for item in items_strict_allow_one if item["recipe"]["id"] == str(recipe.id)]
+        assert len(found_strict) == 1
+        assert [f["id"] for f in found_strict[0]["missingFoods"]] == [str(optional_food.id)]
+    finally:
+        unique_user.repos.recipes.delete(recipe.slug)
+
+
+def test_duplicate_food_optional_and_required_still_reported_missing(api_client: TestClient, unique_user: TestUser):
+    have_food = create_food(unique_user)
+    dual_food = create_food(unique_user)
+    recipe = unique_user.repos.recipes.create(
+        RecipeDraft(
+            user_id=unique_user.user_id,
+            group_id=unique_user.group_id,
+            household_id=unique_user.household_id,
+            name=random_string(),
+            recipe_ingredient=[
+                RecipeIngredient(quantity=1, food=have_food),
+                RecipeIngredient(quantity=1, food=dual_food, optional=True),
+                RecipeIngredient(quantity=1, food=dual_food, optional=False),
+            ],
+        )
+    )
+
+    try:
+        items = suggestion_items(api_client, unique_user, [str(have_food.id)], maxMissingFoods=1)
+        found = [item for item in items if item["recipe"]["id"] == str(recipe.id)]
+        assert len(found) == 1
+        assert [f["id"] for f in found[0]["missingFoods"]] == [str(dual_food.id)]
+    finally:
+        unique_user.repos.recipes.delete(recipe.slug)

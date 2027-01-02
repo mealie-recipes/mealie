@@ -189,6 +189,8 @@ class RecipeSuggestionMixin:
         """
 
         unmatched_filter = sa.not_(ingredients_alias.food_id.in_(food_ids_with_on_hand))
+        if params.ignore_optional_ingredients:
+            unmatched_filter = sa.and_(unmatched_filter, sa.not_(ingredients_alias.optional))
         if params.include_substitutions:
             covered = self._covered_by_substitution(ingredients_alias, food_ids_with_on_hand)
             unmatched_filter = sa.and_(unmatched_filter, sa.not_(covered))
@@ -280,13 +282,12 @@ class RecipeSuggestionMixin:
         substituted_foods: list[RecipeSuggestionSubstitutedFood] = []
 
         seen_food_ids: set[UUID4] = set(on_hand_food_ids)
+        seen_substituted_food_ids: set[UUID4] = set()
         for ingredient in recipe.recipe_ingredient:
             if not ingredient.food:
                 continue
             if ingredient.food.id in seen_food_ids:
                 continue
-
-            seen_food_ids.add(ingredient.food.id)
 
             substitute = (
                 self._find_substitute_on_hand(ingredient, ingredient.food, on_hand_food_ids)
@@ -294,14 +295,23 @@ class RecipeSuggestionMixin:
                 else None
             )
             if substitute:
-                substituted_foods.append(
-                    RecipeSuggestionSubstitutedFood(
-                        food=IngredientFoodOut.model_validate(ingredient.food),
-                        substitute_food=IngredientFoodSummary.model_validate(substitute),
+                if ingredient.food.id not in seen_substituted_food_ids:
+                    seen_substituted_food_ids.add(ingredient.food.id)
+                    substituted_foods.append(
+                        RecipeSuggestionSubstitutedFood(
+                            food=IngredientFoodOut.model_validate(ingredient.food),
+                            substitute_food=IngredientFoodSummary.model_validate(substitute),
+                        )
                     )
-                )
-            else:
-                missing_foods.append(IngredientFoodOut.model_validate(ingredient.food))
+                if not (params.ignore_optional_ingredients and ingredient.optional):
+                    seen_food_ids.add(ingredient.food.id)
+                continue
+
+            if params.ignore_optional_ingredients and ingredient.optional:
+                continue
+
+            seen_food_ids.add(ingredient.food.id)
+            missing_foods.append(IngredientFoodOut.model_validate(ingredient.food))
 
         return missing_foods, substituted_foods
 

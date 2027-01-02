@@ -9,6 +9,15 @@ Mealie supports long-live api tokens in the user frontend. These can be created 
 ### Exploring Your Local API
 On your local installation you can access interactive API documentation that provides `curl` examples and expected results. This allows you to easily test and interact with your API to identify places to include your own functionality. You can visit the documentation at `http://<your-mealie-site>/docs` or see the example at the [Demo Site](https://demo.mealie.io/docs).
 
+### Optional Recipe Ingredients
+
+Set `optional` to `true` on a recipe ingredient or sub-recipe to make it optional. The default is `false`.
+The recipe finder still matches optional foods but excludes them from the missing food count.
+Pass `ignoreOptionalIngredients=false` to `GET /api/recipes/suggestions` to count them.
+
+When you add a recipe to a shopping list, Mealie skips optional ingredients and optional sub-recipes by default.
+To include them, send the full selection in `recipeIngredients` to `POST /api/households/shopping/lists/{item_id}/recipe`.
+
 ### Meal Plan Ordering
 
 Meal plan entries have a `position` that determines their order within a day, starting at zero. By default, `GET /api/households/mealplans` returns entries ordered by date and then position. Without ordering parameters, both are sorted ascending.

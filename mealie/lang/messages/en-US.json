@@ -31,6 +31,7 @@
             "ingredients": "Ingredients",
             "instructions": "Instructions",
             "notes": "Notes",
+            "optional": "optional",
             "prep-time": "Prep",
             "cook-time": "Cook",
             "total-time": "Total"

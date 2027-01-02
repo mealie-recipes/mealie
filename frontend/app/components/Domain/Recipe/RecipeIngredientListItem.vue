@@ -10,10 +10,12 @@
     </template>
     <template v-if="parsedIng.note && !parsedIng.name">
       <SafeMarkdown class="text-bold d-inline" :source="parsedIng.note" />
+      <span v-if="ingredient.optional" class="optional-label">{{ $t("recipe.optional-marker") }}</span>
       <RecipeIngredientSubstitutions v-if="showSubstitutions" :ingredient="ingredient" :scale="scale" />
     </template>
     <template v-else-if="parsedIng.recipeLink">
       <SafeMarkdown class="text-bold d-inline" :source="parsedIng.recipeLink" />
+      <span v-if="ingredient.optional" class="optional-label">{{ $t("recipe.optional-marker") }}</span>
       <RecipeIngredientSubstitutions v-if="showSubstitutions" :ingredient="ingredient" :scale="scale" />
       <SafeMarkdown v-if="parsedIng.note" class="note" :source="parsedIng.note" />
     </template>
@@ -23,6 +25,7 @@
         class="text-bold d-inline"
         :source="parsedIng.name"
       />
+      <span v-if="ingredient.optional" class="optional-label">{{ $t("recipe.optional-marker") }}</span>
       <!-- sits before the note, which takes a full block row beneath -->
       <RecipeIngredientSubstitutions v-if="showSubstitutions" :ingredient="ingredient" :scale="scale" />
       <SafeMarkdown
@@ -121,6 +124,12 @@ const parsedIng = computed(() => {
       inset: -0.75rem;
     }
   }
+}
+
+.optional-label {
+  margin-inline-start: 0.35em;
+  font-size: 0.85em;
+  opacity: 0.7;
 }
 
 .note {

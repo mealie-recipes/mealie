@@ -127,6 +127,13 @@
                           class="my-auto"
                           :label="$t('recipe-finder.include-substitutions')"
                         />
+                        <v-checkbox
+                          v-model="state.settings.ignoreOptionalIngredients"
+                          density="compact"
+                          hide-details
+                          class="my-auto"
+                          :label="$t('recipe-finder.ignore-optional-ingredients')"
+                        />
                       </div>
                     </v-card-text>
                   </v-card>
@@ -411,6 +418,7 @@ const state = reactive({
     includeFoodsOnHand: preferences.value.includeFoodsOnHand,
     includeToolsOnHand: preferences.value.includeToolsOnHand,
     includeSubstitutions: preferences.value.includeSubstitutions,
+    ignoreOptionalIngredients: preferences.value.ignoreOptionalIngredients,
     queryFilter: preferences.value.queryFilter,
     limit: 20,
   },
@@ -447,6 +455,7 @@ watch(
     preferences.value.includeFoodsOnHand = newState.settings.includeFoodsOnHand;
     preferences.value.includeToolsOnHand = newState.settings.includeToolsOnHand;
     preferences.value.includeSubstitutions = newState.settings.includeSubstitutions;
+    preferences.value.ignoreOptionalIngredients = newState.settings.ignoreOptionalIngredients;
   },
   {
     deep: true,
@@ -600,6 +609,7 @@ async function searchSuggestions() {
       includeFoodsOnHand: state.settings.includeFoodsOnHand,
       includeToolsOnHand: state.settings.includeToolsOnHand,
       includeSubstitutions: state.settings.includeSubstitutions,
+      ignoreOptionalIngredients: state.settings.ignoreOptionalIngredients,
     } as RecipeSuggestionQuery,
     selectedFoods.value.map(food => food.id),
     selectedTools.value.map(tool => tool.id),

@@ -523,6 +523,7 @@ class RecipeIngredientModel(SqlAlchemyBase, BaseMixins):
     quantity: FilterableColumn[float | None] = mapped_column(Float)
 
     original_text: FilterableColumn[str | None] = mapped_column(String)
+    optional: FilterableColumn[bool] = mapped_column(Boolean, default=False, server_default=sa.false(), nullable=False)
 
     reference_id: FilterableColumn[GUID | None] = mapped_column(GUID)  # Reference Links
 

@@ -426,3 +426,24 @@ def test_openai_parser_confidence(
         assert abs(confidence.average - expected_avg) < 0.001, (
             f"Average confidence mismatch: expected {expected_avg}, got {confidence.average}"
         )
+
+
+def test_openai_parser_optional_flag(unique_local_group_id: UUID4):
+    with session_context() as session:
+        from mealie.services.parser_services.openai.parser import OpenAIParser
+
+        parser = cast(
+            OpenAIParser, get_parser(RegisteredParser.openai, unique_local_group_id, session, get_locale_provider())
+        )
+
+        optional_parsed = parser._convert_ingredient(
+            "1/4 cup cilantro (optional)",
+            OpenAIIngredient(quantity=0.25, unit="cup", food="cilantro", optional=True),
+        )
+        required_parsed = parser._convert_ingredient(
+            "1 tsp salt, to taste",
+            OpenAIIngredient(quantity=1, unit="tsp", food="salt", note="to taste"),
+        )
+
+    assert optional_parsed.ingredient.optional is True
+    assert required_parsed.ingredient.optional is False

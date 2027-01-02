@@ -237,11 +237,13 @@ export function useParseIngredientsDialog(
         throw new Error("Failed to parse ingredients");
       }
 
-      // The parser only sees the text, so restore what it can't return: section titles, and the
-      // reference ids that instruction steps link to
+      // A manual optional flag, section title or step reference may be absent from the text.
       data.forEach((parsed, index) => {
         const original = filteredIngredients[index];
         parsed.ingredient.title = original?.title || "";
+        if (original?.optional) {
+          parsed.ingredient.optional = true;
+        }
         if (original?.referenceId) {
           parsed.ingredient.referenceId = original.referenceId;
         }

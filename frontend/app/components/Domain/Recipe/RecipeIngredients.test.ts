@@ -98,4 +98,27 @@ describe("RecipeIngredients", () => {
     const labels = wrapper.findAll("input[type='checkbox']").map(input => input.attributes("aria-label"));
     expect(labels).toEqual(["2 cups flour", "salt to taste"]);
   });
+
+  test("appends optional marker in copied ingredient text", () => {
+    const wrapper = mount(RecipeIngredients, {
+      props: {
+        value: [
+          { quantity: 1, food: { id: "food-1", name: "avocado" }, optional: true },
+          { quantity: 1, food: { id: "food-2", name: "lime" }, optional: false },
+        ],
+      },
+      global: {
+        plugins: [createVuetify({ components, directives })],
+        stubs: {
+          AppButtonCopy: {
+            props: ["copyText"],
+            template: "<div class=\"copy-text\">{{ copyText }}</div>",
+          },
+          RecipeIngredientListItem: true,
+        },
+      },
+    });
+
+    expect(wrapper.find(".copy-text").text()).toBe("1 avocado (optional)\n1 lime");
+  });
 });

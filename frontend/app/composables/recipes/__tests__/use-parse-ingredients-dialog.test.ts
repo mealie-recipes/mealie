@@ -421,6 +421,22 @@ describe("useParseIngredientsDialog", () => {
       expect(state.loadingCount).toBe(0);
       expect(mockParseIngredients).toHaveBeenCalledOnce();
     });
+    test("keeps manual optional flags and accepts new optional markers from the parser", async () => {
+      mockParseIngredients.mockResolvedValueOnce({
+        data: [
+          { ingredient: { optional: false } },
+          { ingredient: { optional: true } },
+          { ingredient: { optional: false } },
+        ],
+      });
+      const wrapped = wrapper([
+        { note: "1 cup flour", optional: true },
+        { note: "2 eggs (optional)", optional: false },
+        { note: "salt" },
+      ] as NoUndefinedField<RecipeIngredient>[]);
+      await wrapped.vm.parseIngredients();
+      expect(wrapped.vm.parsedIngs.map(ing => ing.ingredient.optional)).toEqual([true, true, false]);
+    });
     test("keeps each ingredient's reference id and section title", async () => {
       mockParseIngredients.mockResolvedValueOnce({
         data: [

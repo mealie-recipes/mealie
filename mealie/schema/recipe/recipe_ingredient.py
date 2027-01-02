@@ -462,7 +462,8 @@ class RecipeIngredient(RecipeIngredientBase):
     original_text: str | None = None
 
     # kept off RecipeIngredientBase: its only other subclass is ShoppingListItemBase, which has
-    # nowhere to store these, so inheriting them would advertise a field that is always empty
+    # nowhere to store these, so inheriting them would advertise fields that are always empty
+    optional: bool = False
     substitutions: list[RecipeIngredientSubstitution] = []
 
     # Ref is used as a way to distinguish between an individual ingredient on the frontend

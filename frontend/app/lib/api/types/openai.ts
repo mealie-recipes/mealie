@@ -17,6 +17,7 @@ export interface OpenAIIngredient {
   food?: string | null;
   note?: string | null;
   substitutes?: string[];
+  optional?: boolean;
 }
 export interface OpenAIIngredients {
   ingredients?: OpenAIIngredient[];

@@ -126,6 +126,7 @@ class OpenAIParser(ABCIngredientParser):
             unit=IngredientUnitCreate(name=openai_ing.unit) if openai_ing.unit else None,
             food=food,
             note=openai_ing.note,
+            optional=openai_ing.optional,
             substitutions=self._convert_substitutes(openai_ing.substitutes, food),
         )
 

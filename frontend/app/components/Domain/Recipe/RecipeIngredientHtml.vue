@@ -1,11 +1,13 @@
 <template>
   <div class="ingredient-link-label links-disabled">
-    <SafeMarkdown v-if="baseText" :source="baseText" />
+    <SafeMarkdown v-if="baseText" class="d-inline" :source="baseText" />
+    <span v-if="baseText && ingredient?.optional" class="optional-label">{{ $t("recipe.optional-marker") }}</span>
     <SafeMarkdown
       v-if="ingredient?.note"
       class="d-inline"
-      :source="` ${ingredient.note}`"
+      :source="baseText ? ` ${ingredient.note}` : ingredient.note"
     />
+    <span v-if="!baseText && ingredient?.optional" class="optional-label">{{ $t("recipe.optional-marker") }}</span>
   </div>
 </template>
 
@@ -35,6 +37,15 @@ const baseText = computed(() => {
   line-height: 1.25;
   word-break: break-word;
   font-size: 0.95rem;
+}
+.ingredient-link-label :deep(p) {
+  display: inline;
+  margin: 0;
+}
+.optional-label {
+  margin-inline-start: 0.3em;
+  font-size: 0.85em;
+  opacity: 0.7;
 }
 .links-disabled :deep(a) {
   pointer-events: none;

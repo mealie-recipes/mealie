@@ -345,6 +345,8 @@ class RecipePdfRenderer:
             if ingredient.title:
                 rows.append((True, ingredient.title))
             if text := ingredient.display or ingredient.original_text or "":
+                if ingredient.optional:
+                    text = f"{text} ({self.t('recipe.pdf.optional')})"
                 rows.append((False, text))
 
         pdf = self.pdf

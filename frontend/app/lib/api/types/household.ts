@@ -304,6 +304,7 @@ export interface RecipeIngredient {
   display?: string;
   title?: string | null;
   originalText?: string | null;
+  optional?: boolean;
   substitutions?: RecipeIngredientSubstitution[];
   referenceId?: string;
 }

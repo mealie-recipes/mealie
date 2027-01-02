@@ -1905,3 +1905,64 @@ def test_shopping_list_item_update_without_recipe_refs_keeps_them(
 
     # an explicit empty list still clears the refs
     assert update_item(False, recipeReferences=[])["recipeReferences"] == []
+
+
+def test_shopping_lists_skip_optional_ingredients_unless_explicitly_selected(
+    api_client: TestClient,
+    unique_user: TestUser,
+    shopping_list: ShoppingListOut,
+):
+    required_food = unique_user.repos.ingredient_foods.create(
+        IngredientFoodSave(name=random_string(10), group_id=unique_user.group_id)
+    )
+    optional_food = unique_user.repos.ingredient_foods.create(
+        IngredientFoodSave(name=random_string(10), group_id=unique_user.group_id)
+    )
+    optional_sub_food = unique_user.repos.ingredient_foods.create(
+        IngredientFoodSave(name=random_string(10), group_id=unique_user.group_id)
+    )
+    optional_sub_recipe = unique_user.repos.recipes.create(
+        RecipeDraft(
+            name=random_string(10),
+            user_id=unique_user.user_id,
+            group_id=unique_user.group_id,
+            household_id=unique_user.household_id,
+            recipe_ingredient=[RecipeIngredient(note=random_string(10), food=optional_sub_food, quantity=1)],
+        )
+    )
+    recipe = unique_user.repos.recipes.create(
+        RecipeDraft(
+            name=random_string(10),
+            user_id=unique_user.user_id,
+            group_id=unique_user.group_id,
+            household_id=unique_user.household_id,
+            recipe_ingredient=[
+                RecipeIngredient(note=random_string(10), food=required_food, quantity=1),
+                RecipeIngredient(note=random_string(10), food=optional_food, quantity=1, optional=True),
+                RecipeIngredient(quantity=1, referenced_recipe=RecipeDraft(id=optional_sub_recipe.id), optional=True),
+            ],
+        )
+    )
+
+    # Without explicit ingredients, optional items and optional sub-recipes are skipped
+    response = api_client.post(
+        api_routes.households_shopping_lists_item_id_recipe(shopping_list.id),
+        json=utils.jsonify([ShoppingListAddRecipeParamsBulk(recipe_id=recipe.id).model_dump()]),
+        headers=unique_user.token,
+    )
+    assert response.status_code == 200
+    as_json = utils.assert_deserialize(response, 200)
+    assert [item["foodId"] for item in as_json["listItems"]] == [str(required_food.id)]
+
+    # Explicitly selected optional ingredients are added
+    explicit_ingredients = [ing for ing in recipe.recipe_ingredient if ing.referenced_recipe is None]
+    response = api_client.post(
+        api_routes.households_shopping_lists_item_id_recipe(shopping_list.id),
+        json=utils.jsonify(
+            [ShoppingListAddRecipeParamsBulk(recipe_id=recipe.id, recipe_ingredients=explicit_ingredients).model_dump()]
+        ),
+        headers=unique_user.token,
+    )
+    assert response.status_code == 200
+    as_json = utils.assert_deserialize(response, 200)
+    assert {item["foodId"] for item in as_json["listItems"]} == {str(required_food.id), str(optional_food.id)}

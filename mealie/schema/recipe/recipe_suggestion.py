@@ -15,6 +15,7 @@ class RecipeSuggestionQuery(RequestQuery):
     include_foods_on_hand: bool = True
     include_tools_on_hand: bool = True
     include_substitutions: bool = True
+    ignore_optional_ingredients: bool = True
 
 
 class RecipeSuggestionSubstitutedFood(MealieModel):

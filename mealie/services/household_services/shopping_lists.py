@@ -465,11 +465,14 @@ class ShoppingListService:
         scale: float = 1,
         recipe_ingredients: list[RecipeIngredient] | None = None,
         skip_on_hand: bool | None = None,
+        skip_optional: bool | None = None,
     ) -> list[ShoppingListItemCreate]:
         """Generates a list of new list items based on a recipe"""
 
         if skip_on_hand is None:
             skip_on_hand = recipe_ingredients is None
+        if skip_optional is None:
+            skip_optional = recipe_ingredients is None
 
         if recipe_ingredients is None:
             group_recipes_repo = get_repositories(
@@ -483,6 +486,9 @@ class ShoppingListService:
 
         list_items: list[ShoppingListItemCreate] = []
         for ingredient in recipe_ingredients:
+            if skip_optional and ingredient.optional:
+                continue
+
             sub_recipe = ingredient.referenced_recipe
             if sub_recipe is not None and sub_recipe.id is not None:
                 # Recursively process sub-recipe ingredients
@@ -493,6 +499,7 @@ class ShoppingListService:
                     sub_scale,
                     sub_recipe.recipe_ingredient,
                     skip_on_hand,
+                    skip_optional,
                 )
                 list_items.extend(sub_items)
                 continue

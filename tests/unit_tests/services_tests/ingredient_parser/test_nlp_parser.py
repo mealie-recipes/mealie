@@ -219,6 +219,51 @@ async def test_nlp_parser_extra_amount_note_confidence(unique_local_group_id: UU
 
 
 @pytest.mark.parametrize(
+    ("source_str", "expected_optional", "expected_note"),
+    [
+        ("1 cup cilantro, optional", True, ""),
+        ("2 tbsp butter (optional)", True, ""),
+        ("2 to 3 tbsp butter (optional)", True, "(2-3 tbsps)"),
+        ("1/4 cup parsley, chopped (optional)", True, "chopped"),
+        ("salt (optional, for garnish)", True, "for garnish"),
+        ("optional: 1 tsp chili flakes", True, ""),
+        ("1 cup walnuts, optionally toasted", False, "optionally toasted"),
+        ("2 teaspoons salt (to taste)", False, "to taste"),
+        ("1 cup grated cheese, plus optional extra for serving", False, "grated, plus optional extra for serving"),
+        ("1 cup cheddar, with optional toppings: bacon, chives", False, "with optional toppings: bacon, chives"),
+    ],
+)
+@pytest.mark.asyncio
+async def test_nlp_parser_optional_ingredients(
+    unique_local_group_id: UUID4, source_str: str, expected_optional: bool, expected_note: str
+):
+    with session_context() as session:
+        parser = get_parser(RegisteredParser.nlp, unique_local_group_id, session, get_locale_provider())
+        parsed = await parser.parse_one(source_str)
+
+    assert parsed.ingredient.optional is expected_optional
+    assert (parsed.ingredient.note or "") == expected_note
+
+
+@pytest.mark.parametrize(
+    ("comment", "expected_optional", "expected_cleaned"),
+    [
+        ("optional", True, ""),
+        ("(optional)", True, ""),
+        ("optional:", True, ""),
+        ("optional: for garnish", True, "for garnish"),
+        ("for garnish, optional", True, "for garnish"),
+        ("for garnish (optional)", True, "for garnish"),
+        ("(or 2 cups (500 ml) water), optional", True, "(or 2 cups (500 ml) water)"),
+        ("non-optional", False, "non-optional"),
+        ("plus optional extra for serving", False, "plus optional extra for serving"),
+    ],
+)
+def test_nlp_parser_strip_optional_comment(comment: str, expected_optional: bool, expected_cleaned: str):
+    assert NLPParser._strip_optional_comment(comment) == (expected_optional, expected_cleaned)
+
+
+@pytest.mark.parametrize(
     "input, expected",
     [
         ("1,5 kg Äpfel", "1.5 kg Äpfel"),

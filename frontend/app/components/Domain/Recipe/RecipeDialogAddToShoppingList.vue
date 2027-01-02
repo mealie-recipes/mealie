@@ -132,6 +132,7 @@
                   class="text-center"
                 >
                   {{ recipeSection.recipeName }}
+                  <span v-if="recipeSection.optional" class="ms-1">{{ $t("recipe.optional-marker") }}</span>
                   <v-tooltip v-if="recipeSection.parentRecipe?.name" location="top">
                     <template #activator="{ props: tooltipProps }">
                       <v-icon
@@ -237,6 +238,7 @@
 
 <script setup lang="ts">
 import { toRefs } from "@vueuse/core";
+import { shoppingListRecipeSections } from "~/composables/recipes/shopping-list-ingredients";
 import { useUserApi } from "~/composables/api";
 import { useIngredientTextParser } from "~/composables/recipes";
 import { useNewShoppingListForm } from "~/composables/shopping-list-page/use-add-to-shopping-list-dialog";
@@ -266,6 +268,7 @@ export interface ShoppingListRecipeIngredientSection {
   recipeId: string;
   recipeName: string;
   recipeScale: number;
+  optional: boolean;
   ingredientSections: ShoppingListIngredientSection[];
   parentRecipe?: Pick<RecipeDraft, "name">;
 }
@@ -363,91 +366,28 @@ function buildIngredientSections(ingredients: ShoppingListIngredient[]): Shoppin
 }
 
 async function consolidateRecipesIntoSections(recipes: RecipeWithScale[]) {
-  const recipeSectionMap = new Map<string, ShoppingListRecipeIngredientSection>();
-
-  function addSubRecipeToMap(ing: RecipeIngredient, parentQuantity: number, parentScale: number, parentRecipe: Pick<RecipeDraft, "name">) {
-    const subRecipe = ing.referencedRecipe!;
-    const key = subRecipe.id || subRecipe.slug || "";
-    const ownIngs: ShoppingListIngredient[] = [];
-    const subRefIngs: RecipeIngredient[] = [];
-
-    for (const subIng of subRecipe.recipeIngredient ?? []) {
-      if (subIng.referencedRecipe) {
-        subRefIngs.push(subIng);
-      }
-      else {
-        const householdsWithFood = subIng.food?.householdsWithIngredientFood || [];
-        ownIngs.push({
-          checked: !householdsWithFood.includes(currentHouseholdSlug.value),
-          ingredient: subIng,
-        });
-      }
-    }
-
-    recipeSectionMap.set(key, {
-      recipeId: subRecipe.id || "",
-      recipeName: subRecipe.name || "",
-      recipeScale: parentQuantity * parentScale,
-      ingredientSections: buildIngredientSections(ownIngs),
-      parentRecipe,
-    });
-
-    subRefIngs.forEach(subIng => addSubRecipeToMap(subIng, (ing.quantity || 1) * (subIng.quantity || 1), parentScale, subRecipe));
-  }
-
+  const loaded = new Map<string, { recipe: RecipeWithScale | RecipeOut; scale: number }>();
   for (const recipe of recipes) {
     if (!recipe.slug) {
       continue;
     }
 
-    if (recipeSectionMap.has(recipe.slug)) {
-      const existingSection = recipeSectionMap.get(recipe.slug);
-      if (existingSection) {
-        existingSection.recipeScale += recipe.scale;
-      }
+    const existing = loaded.get(recipe.slug);
+    if (existing) {
+      existing.scale += recipe.scale;
       continue;
     }
 
-    let recipeData: RecipeOut | RecipeWithScale = recipe;
-    if (!(recipe.id && recipe.name && recipe.recipeIngredient)) {
-      const { data } = await api.recipes.getOne(recipe.slug);
-      if (!data) {
-        continue;
-      }
-      recipeData = data;
+    const fullRecipe = recipe.id && recipe.name && recipe.recipeIngredient
+      ? recipe
+      : (await api.recipes.getOne(recipe.slug)).data;
+    if (fullRecipe) {
+      loaded.set(recipe.slug, { recipe: fullRecipe, scale: recipe.scale });
     }
-
-    const recipeIngredient = recipeData.recipeIngredient ?? [];
-    if (!recipeIngredient.length) {
-      continue;
-    }
-
-    const ownIngs: ShoppingListIngredient[] = [];
-    const subRefIngs: RecipeIngredient[] = [];
-    recipeIngredient.forEach((ing) => {
-      if (ing.referencedRecipe) {
-        subRefIngs.push(ing);
-      }
-      else {
-        const householdsWithFood = ing.food?.householdsWithIngredientFood || [];
-        ownIngs.push({
-          checked: !householdsWithFood.includes(currentHouseholdSlug.value),
-          ingredient: ing,
-        });
-      }
-    });
-
-    recipeSectionMap.set(recipe.slug, {
-      recipeId: recipeData.id,
-      recipeName: recipeData.name,
-      recipeScale: recipe.scale,
-      ingredientSections: buildIngredientSections(ownIngs),
-    });
-
-    subRefIngs.forEach(ing => addSubRecipeToMap(ing, ing.quantity || 1, recipe.scale, recipeData));
   }
 
-  recipeIngredientSections.value = Array.from(recipeSectionMap.values());
+  recipeIngredientSections.value = shoppingListRecipeSections([...loaded.values()], currentHouseholdSlug.value)
+    .map(({ ingredients, ...section }) => ({ ...section, ingredientSections: buildIngredientSections(ingredients) }));
 }
 
 async function createAndOpenList() {

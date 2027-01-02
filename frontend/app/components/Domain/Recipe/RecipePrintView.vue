@@ -409,7 +409,11 @@ const stepLinkedIngredients = computed(() => {
 const { parseIngredientText } = useIngredientTextParser();
 
 function parseText(ingredient: RecipeIngredient) {
-  return parseIngredientText(ingredient, props.scale);
+  const text = parseIngredientText(ingredient, props.scale);
+  if (ingredient.optional) {
+    return `${text} ${i18n.t("recipe.optional-marker")}`.trim();
+  }
+  return text;
 }
 
 const { shouldPluralizeFood } = useFoodPlurality();
