@@ -8,10 +8,24 @@ const queueTimeout = 5 * 60 * 1000; // 5 minutes
 
 type ItemQueueType = "create" | "update" | "delete";
 
+export interface CheckedOffEvent {
+  id: string;
+  // When this device checked the item off. Kept apart from the item's
+  // updatedAt, which any later edit bumps: only the check-off moment
+  // can be compared with the server copy to tell whose check came first.
+  checkedAt: string;
+}
+
 export interface ShoppingListQueue {
   create: ShoppingListItemOut[];
   update: ShoppingListItemOut[];
   delete: ShoppingListItemOut[];
+  // Check-offs this device made and has not sent yet, so a second
+  // check-off of the same item on the server can be told apart from ours
+  checkedOffEvents?: CheckedOffEvent[];
+  // Earlier form of the above, without timestamps. Read for old queues
+  // only; without a check-off time it cannot prove the server was first.
+  checkedOffIds?: string[];
 
   lastUpdate: number;
 }
@@ -52,7 +66,14 @@ export function useShoppingListItemActions(shoppingListId: string) {
       return false;
     }
 
-    const arraysValid = Array.isArray(obj.create) && Array.isArray(obj.update) && Array.isArray(obj.delete);
+    const arraysValid = Array.isArray(obj.create) && Array.isArray(obj.update) && Array.isArray(obj.delete)
+      && (obj.checkedOffEvents === undefined
+        || (Array.isArray(obj.checkedOffEvents) && obj.checkedOffEvents.every(event =>
+          typeof event?.id === "string"
+          && typeof event?.checkedAt === "string"
+          && !isNaN(new Date(event.checkedAt).getTime()))))
+      && (obj.checkedOffIds === undefined
+        || (Array.isArray(obj.checkedOffIds) && obj.checkedOffIds.every(id => typeof id === "string")));
 
     const lastUpdateValid = typeof obj.lastUpdate === "number" && !isNaN(new Date(obj.lastUpdate).getTime());
 
@@ -60,7 +81,7 @@ export function useShoppingListItemActions(shoppingListId: string) {
   }
 
   function createEmptyQueue(): ShoppingListQueue {
-    const newQueue = { create: [], update: [], delete: [], lastUpdate: Date.now() };
+    const newQueue = { create: [], update: [], delete: [], checkedOffEvents: [], lastUpdate: Date.now() };
     return newQueue;
   }
 
@@ -72,6 +93,8 @@ export function useShoppingListItemActions(shoppingListId: string) {
         return createEmptyQueue();
       }
       else {
+        fetchedQueue.checkedOffEvents ??= [];
+        delete fetchedQueue.checkedOffIds;
         return fetchedQueue;
       }
     }
@@ -110,9 +133,13 @@ export function useShoppingListItemActions(shoppingListId: string) {
     return mergedList;
   }
 
+  // The items as the server last sent them, before local changes merge in
+  let serverItems: ShoppingListItemOut[] = [];
+
   async function getList() {
     const response = await api.shopping.lists.getOne(shoppingListId);
     if (response.data) {
+      serverItems = response.data.listItems ?? [];
       // Merge pending local changes (both online and offline)
       const createAndUpdateQueues = mergeListItemsByLatest(queue.update, queue.create);
       const deleteQueueIds = new Set(queue.delete.map(item => item.id));
@@ -124,6 +151,13 @@ export function useShoppingListItemActions(shoppingListId: string) {
       response.data.listItems = mergedItems;
     }
     return response.data;
+  }
+
+  function markCheckedOff(itemId: string, checkedAt: string = new Date().toISOString()) {
+    queue.checkedOffEvents = [
+      ...(queue.checkedOffEvents ?? []).filter(event => event.id !== itemId),
+      { id: itemId, checkedAt },
+    ];
   }
 
   function createItem(item: ShoppingListItemOut) {
@@ -170,6 +204,8 @@ export function useShoppingListItemActions(shoppingListId: string) {
     }
     if (itemQueueType === "update" || itemQueueType === "all") {
       queue.update = itemIds ? queue.update.filter(item => !itemIds.includes(item.id)) : [];
+      const stillQueued = new Set(queue.update.map(item => item.id));
+      queue.checkedOffEvents = (queue.checkedOffEvents ?? []).filter(event => stillQueued.has(event.id));
     }
     if (itemQueueType === "delete" || itemQueueType === "all") {
       queue.delete = itemIds ? queue.delete.filter(item => !itemIds.includes(item.id)) : [];
@@ -193,6 +229,10 @@ export function useShoppingListItemActions(shoppingListId: string) {
 
   // Whether the last completed run couldn't save everything, so the page can tell the user
   const hasFailedWrites = ref(false);
+
+  // Names of items this device checked off that the server already had
+  // checked off, set on each process run that finds one
+  const duplicateCheckedItems = ref<string[]>([]);
 
   /**
    * Whether the server answered that it won't take this request, as opposed to a failure that may pass by itself.
@@ -260,6 +300,37 @@ export function useShoppingListItemActions(shoppingListId: string) {
     return true;
   }
 
+  /**
+   * Items this device checked off from a stale list: the server copy was
+   * already checked, and it was checked before this device acted, so the
+   * check-off on the server is not ours. The user may hold a duplicate.
+   */
+  function findDuplicateCheckOffs(): string[] {
+    const checkedAtById = new Map((queue.checkedOffEvents ?? []).map(event => [event.id, event.checkedAt]));
+    if (!checkedAtById.size) {
+      return [];
+    }
+
+    const duplicates = queue.update.filter((item) => {
+      const checkedAt = checkedAtById.get(item.id);
+      if (!item.checked || !checkedAt) {
+        return false;
+      }
+      const serverItem = serverItems.find(server => server.id === item.id);
+      return !!serverItem?.checked
+        && !!serverItem.updatedAt
+        && serverItem.updatedAt < checkedAt;
+    });
+
+    if (duplicates.length) {
+      // Warn once per item, even if the write stays queued and retries
+      const duplicateIds = new Set(duplicates.map(item => item.id));
+      queue.checkedOffEvents = (queue.checkedOffEvents ?? []).filter(event => !duplicateIds.has(event.id));
+    }
+
+    return duplicates.map(item => item.display || item.note || "");
+  }
+
   async function process() {
     if (queueEmpty.value) {
       queue.lastUpdate = Date.now();
@@ -273,6 +344,7 @@ export function useShoppingListItemActions(shoppingListId: string) {
     }
     checkUpdateState(data);
     failedWriteInRun = false;
+    duplicateCheckedItems.value = findDuplicateCheckOffs();
 
     // We send each bulk request one at a time, since the backend may merge items
     // "failures" here refers to an actual error, rather than failing to reach the backend
@@ -294,8 +366,10 @@ export function useShoppingListItemActions(shoppingListId: string) {
     createItem,
     updateItem,
     deleteItem,
+    markCheckedOff,
     process,
     hasFailedWrites,
+    duplicateCheckedItems,
 
     __testing__: {
       queue,

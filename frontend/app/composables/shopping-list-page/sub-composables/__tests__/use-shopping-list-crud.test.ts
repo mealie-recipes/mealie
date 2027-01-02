@@ -43,6 +43,7 @@ describe("use-shopping-list-crud", () => {
     createItem: vi.fn(),
     updateItem: vi.fn(),
     deleteItem: vi.fn(),
+    markCheckedOff: vi.fn(),
     process: vi.fn(),
   };
 

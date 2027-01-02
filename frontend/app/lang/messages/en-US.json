@@ -901,6 +901,7 @@
     "failed-to-create-shopping-list": "Failed to create shopping list",
     "item-checked-off": "Checked off {item}",
     "changes-not-saved": "Some changes couldn't be saved. They stay on this device and will be sent again.",
+    "already-checked-off": "Already checked off: {item}. You may have picked up a duplicate.",
     "more-options": "More options",
     "fewer-options": "Fewer options",
     "save-as-new-food": "Save \"{text}\" as a new food"
