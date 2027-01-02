@@ -1,9 +1,10 @@
+import unicodedata
 from abc import ABC, abstractmethod
 
 from pydantic import UUID4, BaseModel
 from sqlalchemy.orm import Session
 
-from mealie.db.models.recipe.ingredient import IngredientFoodModel, IngredientUnitModel
+from mealie.db.models.recipe.ingredient import IngredientFoodModel
 from mealie.lang.providers import Translator
 from mealie.repos.all_repositories import get_repositories
 from mealie.repos.repository_factory import AllRepositories
@@ -19,6 +20,14 @@ from mealie.services.matching import find_match
 
 
 class DataMatcher:
+    @staticmethod
+    def normalize_name(value: str) -> str:
+        """Keep non-Latin names distinct when their Latin transliterations collide."""
+        value = unicodedata.normalize("NFKC", value)
+        if any(char.isalpha() and "LATIN" not in unicodedata.name(char, "") for char in value):
+            return " ".join(value.casefold().split())
+        return IngredientFoodModel.normalize(value)
+
     def __init__(
         self,
         repos: AllRepositories,
@@ -62,13 +71,13 @@ class DataMatcher:
             foods_by_alias: dict[str, IngredientFoodOut] = {}
             for food in self.foods_by_id.values():
                 if food.name:
-                    foods_by_alias[IngredientFoodModel.normalize(food.name)] = food
+                    foods_by_alias[self.normalize_name(food.name)] = food
                 if food.plural_name:
-                    foods_by_alias[IngredientFoodModel.normalize(food.plural_name)] = food
+                    foods_by_alias[self.normalize_name(food.plural_name)] = food
 
                 for alias in food.aliases or []:
                     if alias.name:
-                        foods_by_alias[IngredientFoodModel.normalize(alias.name)] = food
+                        foods_by_alias[self.normalize_name(alias.name)] = food
 
             self._foods_by_alias = foods_by_alias
 
@@ -80,17 +89,17 @@ class DataMatcher:
             units_by_alias: dict[str, IngredientUnitOut] = {}
             for unit in self.units_by_id.values():
                 if unit.name:
-                    units_by_alias[IngredientUnitModel.normalize(unit.name)] = unit
+                    units_by_alias[self.normalize_name(unit.name)] = unit
                 if unit.plural_name:
-                    units_by_alias[IngredientUnitModel.normalize(unit.plural_name)] = unit
+                    units_by_alias[self.normalize_name(unit.plural_name)] = unit
                 if unit.abbreviation:
-                    units_by_alias[IngredientUnitModel.normalize(unit.abbreviation)] = unit
+                    units_by_alias[self.normalize_name(unit.abbreviation)] = unit
                 if unit.plural_abbreviation:
-                    units_by_alias[IngredientUnitModel.normalize(unit.plural_abbreviation)] = unit
+                    units_by_alias[self.normalize_name(unit.plural_abbreviation)] = unit
 
                 for alias in unit.aliases or []:
                     if alias.name:
-                        units_by_alias[IngredientUnitModel.normalize(alias.name)] = unit
+                        units_by_alias[self.normalize_name(alias.name)] = unit
 
             self._units_by_alias = units_by_alias
 
@@ -107,7 +116,7 @@ class DataMatcher:
             return food
 
         food_name = food if isinstance(food, str) else food.name
-        match_value = IngredientFoodModel.normalize(food_name)
+        match_value = self.normalize_name(food_name)
         return self.find_match(
             match_value,
             store_map=self.foods_by_alias,
@@ -119,7 +128,7 @@ class DataMatcher:
             return unit
 
         unit_name = unit if isinstance(unit, str) else unit.name
-        match_value = IngredientUnitModel.normalize(unit_name)
+        match_value = self.normalize_name(unit_name)
         return self.find_match(
             match_value,
             store_map=self.units_by_alias,
@@ -181,7 +190,7 @@ class ABCIngredientParser(ABC):
             whole_food_name = f"{unit_name} {parsed_food_name}"
             if food_is_matched:
                 # e.g. "white wine" split into "white" + "wine": only an exact match may replace "wine"
-                food_match = self.data_matcher.foods_by_alias.get(IngredientFoodModel.normalize(whole_food_name))
+                food_match = self.data_matcher.foods_by_alias.get(self.data_matcher.normalize_name(whole_food_name))
             else:
                 food_match = self.data_matcher.find_food_match(whole_food_name)
 

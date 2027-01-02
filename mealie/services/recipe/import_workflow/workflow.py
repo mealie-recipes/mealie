@@ -9,11 +9,13 @@ from .steps import (
     ResolveOrganizersStep,
     TranslateRecipeStep,
 )
+from .steps.parse_ingredients import ParseIngredientsStep
 
 DEFAULT_WORKFLOW_STEPS: list[WorkflowStep] = [
     CompileSourceStep(),
     BuildRecipeStep(),
     TranslateRecipeStep(),
+    ParseIngredientsStep(),
     EnrichInstructionsStep(),
     ResolveOrganizersStep(),
 ]

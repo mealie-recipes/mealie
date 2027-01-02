@@ -11,7 +11,14 @@ from mealie.schema.group.ai_providers import AIProviderCreate, AIProviderSetting
 from mealie.schema.openai.compiled_source import OpenAICompiledSource
 from mealie.schema.openai.organizers import OpenAIOrganizers
 from mealie.schema.openai.recipe import OpenAIRecipe, OpenAIRecipeIngredient, OpenAIRecipeInstruction
+from mealie.schema.recipe.recipe_ingredient import (
+    IngredientFoodCreate,
+    IngredientUnitCreate,
+    ParsedIngredient,
+    RecipeIngredient,
+)
 from mealie.services.openai import OpenAIService
+from mealie.services.parser_services.openai.parser import OpenAIParser
 from mealie.services.recipe.recipe_data_service import RecipeDataService
 from mealie.services.scraper.scraper_strategies import RecipeScraperOpenAI
 from tests.utils import api_routes
@@ -113,6 +120,53 @@ def test_create_by_url_via_openai(
     assert recipe["name"] == recipe_name
     assert len(recipe["recipeIngredient"]) == 3
     assert len(recipe["recipeInstructions"]) == 2
+
+
+@pytest.mark.parametrize(("text", "food", "unit"), [("1/2 cup flour", "flour", "cup"), ("1/2 כוס קמח", "קמח", "כוס")])
+def test_ai_import_saves_parsed_ingredients(
+    api_client: TestClient,
+    unique_user: TestUser,
+    monkeypatch: pytest.MonkeyPatch,
+    recipe_url: str,
+    recipe_name: str,
+    text: str,
+    food: str,
+    unit: str,
+):
+    mock_ai(
+        monkeypatch,
+        OpenAIRecipe(
+            name=recipe_name,
+            ingredients=[OpenAIRecipeIngredient(text=text)],
+            instructions=[OpenAIRecipeInstruction(text="Mix.")],
+        ),
+    )
+
+    async def parse(self, ingredients: list[str]) -> list[ParsedIngredient]:
+        return [
+            ParsedIngredient(
+                input=text,
+                ingredient=RecipeIngredient(
+                    original_text=text,
+                    quantity=0.5,
+                    food=IngredientFoodCreate(name=food),
+                    unit=IngredientUnitCreate(name=unit),
+                ),
+            )
+        ]
+
+    monkeypatch.setattr(OpenAIParser, "parse", parse)
+    response = api_client.post(api_routes.recipes_create_url, json={"url": recipe_url}, headers=unique_user.token)
+    assert response.status_code == 201
+    saved = api_client.get(api_routes.recipes_slug(response.json()), headers=unique_user.token).json()
+    ingredient = saved["recipeIngredient"][0]
+    assert ingredient["quantity"] == 0.5
+    assert ingredient["originalText"] == text
+    assert ingredient["food"]["id"]
+    assert ingredient["food"]["name"] == food
+    assert ingredient["unit"]["id"]
+    assert ingredient["unit"]["name"] == unit
+    assert saved["recipeInstructions"][0]["text"] == "Mix."
 
 
 def test_create_by_html_or_json_via_openai(
