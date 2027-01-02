@@ -6,6 +6,7 @@ from fastapi.testclient import TestClient
 from tests.utils import api_routes
 from tests.utils.factories import user_registration_factory
 from tests.utils.fixture_schemas import TestUser
+from tests.utils.user_login import login
 
 
 @pytest.fixture(scope="function")
@@ -91,3 +92,38 @@ def test_group_invitation_delete_after_uses(api_client: TestClient, invite: str)
     # Check Group Invitation is Deleted
     _, r = register_user(api_client, invite)
     assert r.status_code == 400
+
+
+def test_group_invitation_keeps_privacy_settings(api_client: TestClient) -> None:
+    # Create a public group
+    owner = user_registration_factory()
+    owner.private = False
+    r = api_client.post(api_routes.users_register, json=owner.model_dump(by_alias=True))
+    assert r.status_code == 201
+    owner_token = login({"username": owner.email, "password": owner.password}, api_client)
+
+    r = api_client.post(api_routes.households_invitations, json={"uses": 1}, headers=owner_token)
+    assert r.status_code == 201
+    invite = r.json()["token"]
+
+    group_preferences = api_client.get(api_routes.groups_preferences, headers=owner_token).json()
+    household_preferences = api_client.get(api_routes.households_preferences, headers=owner_token).json()
+    assert group_preferences["privateGroup"] is False
+    assert household_preferences["privateHousehold"] is False
+    assert household_preferences["recipePublic"] is True
+
+    # Join the group without a privacy choice
+    registration = user_registration_factory().model_dump(by_alias=True, exclude={"group", "household", "private"})
+    registration["groupToken"] = invite
+    r = api_client.post(api_routes.users_register, json=registration)
+    assert r.status_code == 201
+    member_token = login({"username": registration["email"], "password": registration["password"]}, api_client)
+
+    # The new member sees the same settings as the owner did before
+    r = api_client.get(api_routes.groups_preferences, headers=member_token)
+    assert r.status_code == 200
+    assert r.json() == group_preferences
+
+    r = api_client.get(api_routes.households_preferences, headers=member_token)
+    assert r.status_code == 200
+    assert r.json() == household_preferences

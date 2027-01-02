@@ -385,7 +385,7 @@ const domGroupForm = ref<VForm | null>(null);
 const isGroupFormValid = ref(false);
 const groupName = ref("");
 const groupSeed = ref(false);
-const groupPrivate = ref(false);
+const groupPrivate = ref(true);
 const groupErrorMessages = ref<string[]>([]);
 const { validate: validGroupName, valid: groupNameValid } = useAsyncValidator(
   groupName,
