@@ -132,6 +132,51 @@ def test_foods_empty_excludes_food_still_on_shopping_list(api_client: TestClient
     api_client.delete(api_routes.foods_item_id(food["id"]), headers=unique_user.token)
 
 
+def test_foods_empty_excludes_food_used_as_recipe_substitute(api_client: TestClient, unique_user: TestUser):
+    """
+    A food that a recipe only offers as a substitute is still in use: deleting it cascades to the
+    recipe's substitution.
+    """
+    substitute = _create_food(api_client, unique_user)
+    slug = _create_recipe(api_client, unique_user)
+    recipe = api_client.get(api_routes.recipes_slug(slug), headers=unique_user.token).json()
+    recipe["recipeIngredient"] = [{"note": "stock", "substitutions": [{"substituteFoodId": substitute["id"]}]}]
+    response = api_client.put(api_routes.recipes_slug(slug), json=recipe, headers=unique_user.token)
+    assert response.status_code == 200
+
+    response = api_client.get(api_routes.foods_empty, headers=unique_user.token)
+    assert response.status_code == 200
+    assert substitute["id"] not in [f["id"] for f in response.json()]
+
+    # once the recipe is gone nothing uses the food anymore
+    api_client.delete(api_routes.recipes_slug(slug), headers=unique_user.token)
+    response = api_client.get(api_routes.foods_empty, headers=unique_user.token)
+    assert substitute["id"] in [f["id"] for f in response.json()]
+
+    api_client.delete(api_routes.foods_item_id(substitute["id"]), headers=unique_user.token)
+
+
+def test_foods_empty_excludes_food_used_as_food_substitute(api_client: TestClient, unique_user: TestUser):
+    substitute = _create_food(api_client, unique_user)
+    response = api_client.post(
+        api_routes.foods,
+        json={"name": random_string(10), "substitutions": [{"substituteFoodId": substitute["id"]}]},
+        headers=unique_user.token,
+    )
+    assert response.status_code == 201
+    food = response.json()
+
+    response = api_client.get(api_routes.foods_empty, headers=unique_user.token)
+    assert response.status_code == 200
+    ids = [f["id"] for f in response.json()]
+    assert substitute["id"] not in ids
+    # offering a substitute does not make a food used
+    assert food["id"] in ids
+
+    api_client.delete(api_routes.foods_item_id(food["id"]), headers=unique_user.token)
+    api_client.delete(api_routes.foods_item_id(substitute["id"]), headers=unique_user.token)
+
+
 def test_foods_empty_excludes_unused_food_from_other_group(
     api_client: TestClient, unique_user: TestUser, g2_user: TestUser
 ):

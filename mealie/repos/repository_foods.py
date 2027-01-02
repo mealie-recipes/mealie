@@ -31,7 +31,7 @@ class RepositoryFood(GroupRepositoryGeneric[IngredientFoodOut, IngredientFoodMod
         return self.session.execute(stmt).scalars().one()
 
     def get_empty(self) -> Sequence[IngredientFoodModel]:
-        # a food is only "unused" if it's absent from both recipe ingredients and
+        # a food is only "unused" if it's absent from recipe ingredients, substitutions and
         # shopping list items; IngredientFoodModel has no ORM relationship to
         # ShoppingListItem, so we check the latter via an EXISTS subquery
         used_in_shopping_lists = (
@@ -42,7 +42,12 @@ class RepositoryFood(GroupRepositoryGeneric[IngredientFoodOut, IngredientFoodMod
         )
         stmt = (
             select(IngredientFoodModel)
-            .filter(~IngredientFoodModel.ingredients.any(), ~used_in_shopping_lists)
+            .filter(
+                ~IngredientFoodModel.ingredients.any(),
+                ~IngredientFoodModel.substitution_references.any(),
+                ~IngredientFoodModel.recipe_substitution_references.any(),
+                ~used_in_shopping_lists,
+            )
             .filter_by(**self._filter_builder())
         )
         return self.session.execute(stmt).scalars().all()
