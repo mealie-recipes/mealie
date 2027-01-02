@@ -5,6 +5,7 @@ from fastapi import HTTPException
 from starlette.requests import Request
 
 from mealie.core.dependencies.dependencies import get_auth_token, validate_long_live_token
+from mealie.core.security.tokens import hash_token
 
 
 def build_request(cookie: str | None = None) -> Request:
@@ -82,7 +83,7 @@ def test_validate_long_live_token_commits_after_successful_lookup(monkeypatch):
     )
 
     assert validate_long_live_token(session, "client-token", "user-id") is user
-    assert api_tokens.query == {"token": "client-token", "user_id": "user-id"}
+    assert api_tokens.query == {"token": hash_token("client-token"), "user_id": "user-id"}
     assert session.committed is True
     assert session.rolled_back is False
 
