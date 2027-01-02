@@ -53,6 +53,81 @@ INGREDIENT_GAP_MM = 1.6
 INGREDIENT_TITLE_GAP_MM = 3
 
 
+_SAFE_LINK_SCHEMES = ("http://", "https://", "mailto:")
+_FPDF_MARKERS_RE = re.compile(r"(\*\*|__|~~|--)")
+_ESCAPED_CHAR_RE = re.compile(r"\\([\\*_~`\[\]\-#])")
+_INLINE_CODE_RE = re.compile(r"`([^`\n]+)`")
+_LINK_RE = re.compile(r"\[([^\]\n]+)\]\((?=[^\s)])([^()\s]*(?:\([^()\s]*\)[^()\s]*)*)\)")
+_HEADING_RE = re.compile(r"^#{1,6}\s+(.+?)\s*#*$", re.MULTILINE)
+_BOLD_ITALIC_STAR_RE = re.compile(r"(?<!\*)\*{3}(?!\s)(.+?)(?<!\s)\*{3}(?!\*)")
+_BOLD_ITALIC_UNDER_RE = re.compile(r"(?<![\w_])_{3}(?!\s)(.+?)(?<!\s)_{3}(?![\w_])")
+_BOLD_STAR_RE = re.compile(r"(?<!\*)\*{2}(?!\s)(.+?)(?<!\s)\*{2}(?!\*)")
+_BOLD_UNDER_RE = re.compile(r"(?<![\w_])_{2}(?!\s)(.+?)(?<!\s)_{2}(?![\w_])")
+_ITALIC_STAR_RE = re.compile(r"(?<!\*)\*(?!\s|\*)([^\n]+?)(?<!\s|\*)\*(?!\*)")
+_ITALIC_UNDER_RE = re.compile(r"(?<![\w_])_(?!\s|_)([^\n]+?)(?<!\s|_)_(?![\w_])")
+_STRIKE_RE = re.compile(r"~~(?!\s)([^\n]+?)(?<!\s)~~")
+
+
+def _escape_fpdf_markers(text: str) -> str:
+    return _FPDF_MARKERS_RE.sub(r"\\\1", text)
+
+
+def _markdown_to_fpdf(text: str) -> str:
+    """Convert standard inline and basic block Markdown into fpdf2 markdown syntax."""
+    if not text:
+        return text
+
+    # NUL characters are reserved for internal placeholders.
+    text = text.replace("\x00", "")
+
+    tokens: list[str] = []
+
+    def stash(value: str) -> str:
+        token = f"\x00MD{len(tokens)}\x00"
+        tokens.append(value)
+        return token
+
+    def restore(value: str) -> str:
+        # Resolve nested tokens from innermost to outermost.
+        while "\x00MD" in value:
+            next_value = re.sub(r"\x00MD(\d+)\x00", lambda m: tokens[int(m.group(1))], value)
+            if next_value == value:
+                break
+            value = next_value
+        return value
+
+    def convert_inline(fragment: str) -> str:
+        fragment = _BOLD_ITALIC_STAR_RE.sub(lambda m: stash(f"**__{convert_inline(m.group(1))}__**"), fragment)
+        fragment = _BOLD_ITALIC_UNDER_RE.sub(lambda m: stash(f"**__{convert_inline(m.group(1))}__**"), fragment)
+        fragment = _BOLD_STAR_RE.sub(lambda m: stash(f"**{convert_inline(m.group(1))}**"), fragment)
+        fragment = _BOLD_UNDER_RE.sub(lambda m: stash(f"**{convert_inline(m.group(1))}**"), fragment)
+        fragment = _ITALIC_STAR_RE.sub(lambda m: stash(f"__{convert_inline(m.group(1))}__"), fragment)
+        fragment = _ITALIC_UNDER_RE.sub(lambda m: stash(f"__{convert_inline(m.group(1))}__"), fragment)
+        fragment = _STRIKE_RE.sub(lambda m: stash(f"~~{convert_inline(m.group(1))}~~"), fragment)
+        return _escape_fpdf_markers(fragment)
+
+    # 1. Protect escaped characters and inline code spans before parsing emphasis.
+    result = _ESCAPED_CHAR_RE.sub(lambda m: stash(m.group(1)), text)
+    result = _INLINE_CODE_RE.sub(lambda m: stash(_escape_fpdf_markers(m.group(1))), result)
+
+    # 2. Protect Markdown links and allow only safe URL schemes.
+    def replace_link(match: re.Match[str]) -> str:
+        label = convert_inline(match.group(1))
+        url = match.group(2).strip()
+        if url.lower().startswith(_SAFE_LINK_SCHEMES):
+            return stash(f"[{label}]({url})")
+        return stash(label)
+
+    result = _LINK_RE.sub(replace_link, result)
+
+    # 3. Convert ATX headings to bold lines.
+    result = _HEADING_RE.sub(lambda m: stash(f"**{convert_inline(m.group(1))}**"), result)
+
+    # 4. Convert remaining inline emphasis and escape stray fpdf2 markers.
+    result = convert_inline(result)
+    return restore(result)
+
+
 class _RecipePdf(FPDF):
     running_title = ""
     show_footer = True
@@ -74,9 +149,9 @@ class _RecipePdf(FPDF):
 
 class RecipePdfRenderer:
     """
-    Draws recipes straight to PDF with fpdf2. Recipe text is only ever written as plain text, so
-    nothing in a recipe is parsed as markup, and images are only read from the recipe's own
-    image directory.
+    Draws recipes straight to PDF with fpdf2. Recipe body fields render safe inline and list
+    Markdown via fpdf2's markdown mode (no HTML is parsed), and images are only read from the
+    recipe's own image directory.
     """
 
     def __init__(self, translator: Translator, include_images: bool = True) -> None:
@@ -93,8 +168,11 @@ class RecipePdfRenderer:
         pdf.add_font(SANS, style="", fname=FONT_DIR / "NotoSans-Regular.ttf")
         pdf.add_font(SANS, style="B", fname=FONT_DIR / "NotoSans-SemiBold.ttf")
         pdf.add_font(SANS, style="I", fname=FONT_DIR / "NotoSans-Italic.ttf")
+        pdf.add_font(SANS, style="BI", fname=FONT_DIR / "NotoSans-SemiBold.ttf")
+        pdf.add_font(SERIF, style="", fname=FONT_DIR / "NotoSerif-Italic.ttf")
         pdf.add_font(SERIF, style="B", fname=FONT_DIR / "NotoSerif-SemiBold.ttf")
         pdf.add_font(SERIF, style="I", fname=FONT_DIR / "NotoSerif-Italic.ttf")
+        pdf.add_font(SERIF, style="BI", fname=FONT_DIR / "NotoSerif-SemiBold.ttf")
         pdf.set_text_color(*INK)
         self.pdf = pdf
         self._next_recipe_needs_page = True
@@ -255,7 +333,15 @@ class RecipePdfRenderer:
         if recipe.description:
             pdf.set_font(SERIF, "I", 11)
             pdf.set_text_color(*MUTED)
-            pdf.multi_cell(0, 5.8, recipe.description, align=Align.L, new_x=XPos.LMARGIN, new_y=YPos.NEXT)
+            pdf.multi_cell(
+                0,
+                5.8,
+                _markdown_to_fpdf(recipe.description),
+                align=Align.L,
+                markdown=True,
+                new_x=XPos.LMARGIN,
+                new_y=YPos.NEXT,
+            )
             pdf.set_text_color(*INK)
             pdf.ln(6)
 
@@ -277,7 +363,15 @@ class RecipePdfRenderer:
                     pdf.multi_cell(0, 5.2, note.title, align=Align.L, new_x=XPos.LMARGIN, new_y=YPos.NEXT)
                 pdf.set_font(SANS, size=9.5)
                 pdf.set_text_color(*MUTED)
-                pdf.multi_cell(0, 5.2, note.text, align=Align.L, new_x=XPos.LMARGIN, new_y=YPos.NEXT)
+                pdf.multi_cell(
+                    0,
+                    5.2,
+                    _markdown_to_fpdf(note.text),
+                    align=Align.L,
+                    markdown=True,
+                    new_x=XPos.LMARGIN,
+                    new_y=YPos.NEXT,
+                )
                 pdf.set_text_color(*INK)
                 pdf.ln(2.5)
 
@@ -389,7 +483,12 @@ class RecipePdfRenderer:
             return (0 if first else INGREDIENT_TITLE_GAP_MM) + len(lines) * INGREDIENT_LINE_MM + INGREDIENT_GAP_MM
         pdf.set_font(SANS, size=9.5)
         lines = pdf.multi_cell(
-            width - BULLET_INDENT_MM, INGREDIENT_LINE_MM, text, dry_run=True, output=MethodReturnValue.LINES
+            width - BULLET_INDENT_MM,
+            INGREDIENT_LINE_MM,
+            _markdown_to_fpdf(text),
+            markdown=True,
+            dry_run=True,
+            output=MethodReturnValue.LINES,
         )
         return len(lines) * INGREDIENT_LINE_MM + INGREDIENT_GAP_MM
 
@@ -411,8 +510,9 @@ class RecipePdfRenderer:
                 pdf.multi_cell(
                     width - BULLET_INDENT_MM,
                     INGREDIENT_LINE_MM,
-                    text,
+                    _markdown_to_fpdf(text),
                     align=Align.L,
+                    markdown=True,
                     new_x=XPos.LMARGIN,
                     new_y=YPos.NEXT,
                 )
@@ -446,14 +546,23 @@ class RecipePdfRenderer:
             pdf.set_xy(text_x, top)
             if step.summary:
                 pdf.set_font(SANS, "B", 10)
-                pdf.multi_cell(text_width, 5.4, step.summary, align=Align.L, new_x=XPos.LMARGIN, new_y=YPos.NEXT)
+                pdf.multi_cell(
+                    text_width,
+                    5.4,
+                    _markdown_to_fpdf(step.summary),
+                    align=Align.L,
+                    markdown=True,
+                    new_x=XPos.LMARGIN,
+                    new_y=YPos.NEXT,
+                )
                 pdf.set_x(text_x)
             pdf.set_font(SANS, size=10)
             pdf.multi_cell(
                 text_width,
                 5.4,
-                self._strip_step_number(step.text, number),
+                _markdown_to_fpdf(self._strip_step_number(step.text, number)),
                 align=Align.L,
+                markdown=True,
                 new_x=XPos.LMARGIN,
                 new_y=YPos.NEXT,
             )
