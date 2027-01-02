@@ -16,6 +16,7 @@ from mealie.db.models.household.household_to_recipe import HouseholdToRecipe
 from mealie.db.models.household.mealplan import GroupMealPlanRules
 from mealie.db.models.household.shopping_list import ShoppingList
 from mealie.db.models.recipe.ingredient import IngredientFoodModel, IngredientUnitModel
+from mealie.db.models.recipe.instruction import RecipeNoteRefLink
 from mealie.db.models.recipe.labels import MultiPurposeLabel
 from mealie.db.models.recipe.recipe import RecipeModel
 from mealie.db.models.recipe.tool import Tool
@@ -67,6 +68,32 @@ def test_database_restore():
 
     for s1, s2 in zip(snapshop_1, snapshop_2, strict=False):
         assert snapshop_1[s1].sort(key=dict_sorter) == snapshop_2[s2].sort(key=dict_sorter)
+
+
+def test_restore_moves_id_sequences():
+    """
+    Restored rows carry their own ids, which does not move Postgres' sequences. Unless the restore
+    moves them, new rows count from 1 again and reuse the ids of restored rows.
+    """
+
+    def add_note_link() -> int:
+        with session_context() as session:
+            link = RecipeNoteRefLink(session=session, reference_id=reference_id)
+            session.add(link)
+            session.commit()
+            return link.id
+
+    reference_id = uuid.uuid4()
+    restored_id = add_note_link()
+
+    backup_v2 = BackupV2(get_app_settings().DB_URL)
+    backup_v2.restore(backup_v2.backup())
+
+    assert add_note_link() > restored_id
+
+    with session_context() as session:
+        session.query(RecipeNoteRefLink).filter(RecipeNoteRefLink.reference_id == reference_id).delete()
+        session.commit()
 
 
 def _5ab195a474eb_add_normalized_search_properties(session: Session):

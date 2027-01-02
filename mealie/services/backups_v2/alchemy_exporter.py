@@ -3,14 +3,25 @@ import os
 import uuid
 from logging import Logger
 from os import path
-from textwrap import dedent
 from typing import Any
 
 from alembic import command
 from alembic.config import Config
 from fastapi.encoders import jsonable_encoder
 from pydantic import BaseModel
-from sqlalchemy import Connection, ForeignKey, ForeignKeyConstraint, MetaData, Table, create_engine, insert, text
+from sqlalchemy import (
+    Connection,
+    ForeignKey,
+    ForeignKeyConstraint,
+    Integer,
+    MetaData,
+    Table,
+    create_engine,
+    func,
+    insert,
+    select,
+    text,
+)
 from sqlalchemy.engine import base
 from sqlalchemy.orm import sessionmaker
 
@@ -157,6 +168,19 @@ class AlchemyExporter(BaseService):
 
         return valid_rows
 
+    @staticmethod
+    def _restore_id_sequence(connection: Connection, table: Table) -> None:
+        """
+        Moves the sequence of an integer `id` column to the highest restored id. Postgres does not do this for
+        rows that carry their own id, so without it the next new row reuses an id and fails.
+        """
+        id_column = table.columns.get("id")
+        if id_column is None or not isinstance(id_column.type, Integer):
+            return
+
+        max_id = select(func.max(id_column)).scalar_subquery()
+        connection.execute(select(func.setval(func.pg_get_serial_sequence(table.name, id_column.name), max_id)))
+
     def dump_schema(self) -> dict:
         """
         Returns the schema of the SQLAlchemy database as a python dictionary. This dictionary is wrapped by
@@ -227,30 +251,8 @@ class AlchemyExporter(BaseService):
 
                     connection.execute(table.delete())
                     connection.execute(insert(table), rows)
-                if self.engine.dialect.name == "postgresql":
-                    # Restore postgres sequence numbers
-                    sequences = [
-                        ("api_extras_id_seq", "api_extras"),
-                        ("group_meal_plans_id_seq", "group_meal_plans"),
-                        ("ingredient_food_extras_id_seq", "ingredient_food_extras"),
-                        ("invite_tokens_id_seq", "invite_tokens"),
-                        ("long_live_tokens_id_seq", "long_live_tokens"),
-                        ("notes_id_seq", "notes"),
-                        ("password_reset_tokens_id_seq", "password_reset_tokens"),
-                        ("recipe_assets_id_seq", "recipe_assets"),
-                        ("recipe_ingredient_ref_link_id_seq", "recipe_ingredient_ref_link"),
-                        ("recipe_nutrition_id_seq", "recipe_nutrition"),
-                        ("recipe_settings_id_seq", "recipe_settings"),
-                        ("recipes_ingredients_id_seq", "recipes_ingredients"),
-                        ("server_tasks_id_seq", "server_tasks"),
-                        ("shopping_list_extras_id_seq", "shopping_list_extras"),
-                        ("shopping_list_item_extras_id_seq", "shopping_list_item_extras"),
-                    ]
-
-                    sql = "\n".join(
-                        [f"SELECT SETVAL('{seq}', (SELECT MAX(id) FROM {table}));" for seq, table in sequences]
-                    )
-                    connection.execute(text(dedent(sql)))
+                    if self.engine.dialect.name == "postgresql":
+                        self._restore_id_sequence(connection, table)
 
         # Dispose this exporter's engine to release connections back to the database.
         # This prevents connection pool exhaustion when init_db.main() needs connections.
