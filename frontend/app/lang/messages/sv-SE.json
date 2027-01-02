@@ -388,7 +388,7 @@
     "applies-on-days": "Gäller varje {0}",
     "meal-plan-settings": "Inställningar för måltidsplanering",
     "auto-timeline-events": "Markera automatiskt planerade recept som lagade",
-    "auto-timeline-events-hint": "När detta är aktiverat lägger Mealie till varje dags planerade recept i recepttidslinjen och uppdaterar Senast lagad. Du kan alltid använda Jag lagade detta.",
+    "auto-timeline-events-hint": "När detta är aktiverat lägger Mealie till varje dags planerade recept i recepttidslinjen och uppdaterar Senast lagad.",
     "preferences-load-failed": "Det gick inte att läsa in hushållets inställningar.",
     "add-all-to-list": "Lägg till alla måltider i inköpslistan",
     "add-day-to-list": "Lägg till dagens måltider i inköpslistan",
