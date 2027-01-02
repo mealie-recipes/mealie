@@ -28,7 +28,12 @@
               <v-icon start>
                 {{ $globals.icons.calendar }}
               </v-icon>
-              {{ $d(visibleRange.start, "short") }} - {{ $d(visibleRange.end, "short") }}
+              <template v-if="isMonthMode">
+                {{ $d(monthAnchor, { month: "long", year: "numeric" }) }}
+              </template>
+              <template v-else>
+                {{ $d(visibleRange.start, "short") }} - {{ $d(visibleRange.end, "short") }}
+              </template>
             </v-btn>
           </template>
 
@@ -66,7 +71,7 @@
                 />
               </v-card-text>
             </template>
-            <template v-else>
+            <template v-else-if="!isMonthMode">
               <v-card-text>
                 <BaseNumberInput
                   :model-value="numberOfWeeksPast"
@@ -119,6 +124,9 @@
         <v-btn value="days">
           {{ $t("meal-plan.days") }}
         </v-btn>
+        <v-btn value="month">
+          {{ $t("meal-plan.month") }}
+        </v-btn>
       </v-btn-toggle>
       <BaseButtonGroup
         class="d-flex ms-auto"
@@ -157,14 +165,20 @@
           },
         ]"
         @add-to-list="addAllToList"
-        @edit="router.push({ name: TABS.edit, query: route.query })"
+        @edit="editPlan"
         @view="router.push({ name: TABS.view, query: route.query })"
         @settings="router.push('/household/mealplan/settings')"
         @calendar-feed="calendarDialog = true"
       />
     </div>
     <v-divider class="my-4" />
-    <div>
+    <MealPlanMonth
+      v-if="isMonthMode"
+      :meals-by-date="mealsByDate"
+      :month="monthAnchor"
+      @open-week="openWeek"
+    />
+    <div v-else>
       <NuxtPage
         :mealplans="plans"
         :actions="actions"
@@ -176,7 +190,8 @@
 </template>
 
 <script setup lang="ts">
-import { addDays, addWeeks, differenceInCalendarDays, format, isSameDay, isValid, parseISO } from "date-fns";
+import { addDays, addMonths, addWeeks, differenceInCalendarDays, endOfMonth, format, isSameDay, isValid, parseISO, startOfMonth } from "date-fns";
+import MealPlanMonth from "~/components/Domain/Mealplan/MealPlanMonth.vue";
 import GroupMealPlanCalendarDialog from "~/components/Domain/Household/GroupMealPlanCalendarDialog.vue";
 import RecipeDialogAddToShoppingList from "~/components/Domain/Recipe/RecipeDialogAddToShoppingList.vue";
 import { useAddToShoppingListDialog } from "~/composables/shopping-list-page/use-add-to-shopping-list-dialog";
@@ -215,6 +230,7 @@ onMounted(() => {
 
 const mealPlanPreferences = useUserMealPlanPreferences();
 const isDaysMode = computed(() => mealPlanPreferences.value.mode === "days");
+const isMonthMode = computed(() => mealPlanPreferences.value.mode === "month");
 const numberOfDaysPast = ref<number>(mealPlanPreferences.value.numberOfDaysPast || 0);
 const numberOfDays = ref<number>(mealPlanPreferences.value.numberOfDays || 7);
 watch(numberOfDaysPast, (val) => {
@@ -256,12 +272,14 @@ function safeParseISO(date: string, fallback: Date | undefined = undefined) {
 
 // In weeks mode these are a day in the first and last week of the default range; `visibleRange` rounds them out to whole weeks
 function defaultStartDate() {
+  if (isMonthMode.value) return new Date();
   return isDaysMode.value
     ? addDays(new Date(), -numberOfDaysPast.value)
     : addWeeks(new Date(), -numberOfWeeksPast.value);
 }
 
 function defaultEndDate() {
+  if (isMonthMode.value) return new Date();
   return isDaysMode.value
     ? addDays(new Date(), numberOfDays.value - 1)
     : addWeeks(new Date(), numberOfWeeks.value - 1);
@@ -283,6 +301,11 @@ const firstDayOfWeek = computed(() => {
 });
 
 function changeWeek(step: number) {
+  if (isMonthMode.value) {
+    const month = addMonths(monthAnchor.value, step);
+    state.value.range = [startOfMonth(month), endOfMonth(month)];
+    return;
+  }
   const { start, end } = visibleRange.value;
   const stepSize = differenceInCalendarDays(end, start) + 1;
   state.value.range = [
@@ -291,9 +314,43 @@ function changeWeek(step: number) {
   ];
 }
 
-watch(isDaysMode, () => {
-  state.value.range = [defaultStartDate(), defaultEndDate()];
+// a range to show after the next mode switch, instead of the mode's default range
+let nextModeRange: [Date, Date] | null = null;
+
+watch(() => mealPlanPreferences.value.mode, () => {
+  state.value.range = nextModeRange ?? [defaultStartDate(), defaultEndDate()];
+  nextModeRange = null;
 });
+
+/**
+ * The month shown in month mode. It's the middle of the selected range rather than its start, so a range
+ * that's been rounded out to whole weeks (and so starts in the month before) still lands on the right month.
+ */
+const monthAnchor = computed(() => {
+  const times = state.value.range.map(d => d.getTime());
+  if (!times.length) return new Date();
+  return new Date((Math.min(...times) + Math.max(...times)) / 2);
+});
+
+/** Leaves month mode for the week containing `date` */
+function openWeek(date: Date) {
+  nextModeRange = [date, date];
+  mealPlanPreferences.value.mode = "weeks";
+}
+
+/** The month grid has no edit mode, so editing from it opens the weeks view of the month's first week (or today's, if it's this month) */
+function editPlan() {
+  if (isMonthMode.value) {
+    const today = new Date();
+    const date = isSameDay(startOfMonth(today), startOfMonth(monthAnchor.value)) ? today : startOfMonth(monthAnchor.value);
+    nextModeRange = [date, date];
+    mealPlanPreferences.value.mode = "weeks";
+    const week = getWeekRange(date, firstDayOfWeek.value);
+    router.push({ name: TABS.edit, query: { ...route.query, start: format(week.start, "yyyy-MM-dd"), end: format(week.end, "yyyy-MM-dd") } });
+    return;
+  }
+  router.push({ name: TABS.edit, query: route.query });
+}
 
 // In weeks mode the planner shows whole weeks, so the selected range is rounded out to the weeks it touches
 const visibleRange = computed(() => {
@@ -306,6 +363,14 @@ const visibleRange = computed(() => {
     return { start, end };
   }
 
+  // whole weeks, from the week the month starts in to the week it ends in
+  if (isMonthMode.value) {
+    return {
+      start: getWeekRange(startOfMonth(monthAnchor.value), firstDayOfWeek.value).start,
+      end: getWeekRange(endOfMonth(monthAnchor.value), firstDayOfWeek.value).end,
+    };
+  }
+
   return {
     start: getWeekRange(start, firstDayOfWeek.value).start,
     end: getWeekRange(end, firstDayOfWeek.value).end,
@@ -315,7 +380,7 @@ const visibleRange = computed(() => {
 // Once a range is fully picked, show the whole weeks in the picker too. A half-picked range (one date)
 // is left alone, so the picker can still take the second click.
 watch(visibleRange, ({ start, end }) => {
-  if (isDaysMode.value) return;
+  if (isDaysMode.value || isMonthMode.value) return;
 
   const [first, last] = state.value.range;
   if (state.value.range.length === 2 && !(first && last && isSameDay(first, start) && isSameDay(last, end))) {
@@ -402,11 +467,11 @@ const mealsByWeek = computed(() => {
 });
 
 /** Each week followed by its days, the order the planner pages lay them out in. Days mode leaves out the weeks. */
-const plans = computed(() => isDaysMode.value
+const plans = computed(() => isDaysMode.value || isMonthMode.value
   ? mealsByDate.value
   : mealsByWeek.value.flatMap(({ week, days }) => [week, ...days]));
 
-const hiddenWeekMealCount = computed(() => isDaysMode.value
+const hiddenWeekMealCount = computed(() => isDaysMode.value || isMonthMode.value
   ? (mealplans.value ?? []).filter(meal => meal.endDate).length
   : 0);
 
