@@ -115,6 +115,9 @@ COPY --from=packages dependencies.txt /dist/dependencies.txt
 RUN . $VENV_PATH/bin/activate \
     && pip install --require-hashes -r /dist/dependencies.txt
 
+# python-ldap includes private test keys in slapdtest.
+RUN rm -rf "$VENV_PATH"/lib/python*/site-packages/slapdtest
+
 # Copy built package (wheel) and its dependency requirements
 COPY --from=packages * /dist/
 
