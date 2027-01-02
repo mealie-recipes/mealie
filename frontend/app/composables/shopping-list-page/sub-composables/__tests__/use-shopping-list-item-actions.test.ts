@@ -260,6 +260,66 @@ describe("useShoppingListItemActions", () => {
         getOne.mockResolvedValue({ data: MOCK_SHOPPING_LIST });
       });
     });
+    describe("when the list changed on the server after the queue timeout", () => {
+      const queuedAt = "2024-01-01T10:00:00.000Z";
+      const beforeQueued = "2024-01-01T09:00:00.000Z";
+      const afterQueued = "2024-01-01T10:30:00.000Z";
+
+      function mockServerList(items: { id: string; updatedAt: string }[], updatedAt = afterQueued) {
+        getOne.mockResolvedValueOnce({
+          data: { ...MOCK_SHOPPING_LIST, updatedAt, listItems: items.map(item => ({ ...MOCK_ITEM, ...item })) },
+        });
+      }
+
+      function sentIds(action: typeof updateMany) {
+        return action.mock.calls.flatMap(([items]) => items.map((item: { id: string }) => item.id));
+      }
+
+      test("sends changes to items that didn't change on the server", async () => {
+        mockServerList([
+          { id: "update", updatedAt: beforeQueued },
+          { id: "delete", updatedAt: beforeQueued },
+          { id: "someone-else", updatedAt: afterQueued },
+        ]);
+        updateItem({ ...MOCK_ITEM, id: "update", updatedAt: queuedAt });
+        deleteItem({ ...MOCK_ITEM, id: "delete", updatedAt: beforeQueued });
+        createItem({ ...MOCK_ITEM, id: "create", updatedAt: queuedAt });
+        queue.lastUpdate = Date.parse(queuedAt);
+
+        await process();
+        expect(sentIds(updateMany)).toEqual(["update"]);
+        expect(sentIds(deleteMany)).toEqual(["delete"]);
+        expect(sentIds(createMany)).toEqual(["create"]);
+      });
+
+      test("drops changes to items that changed on the server since", async () => {
+        mockServerList([
+          { id: "update", updatedAt: afterQueued },
+          { id: "delete", updatedAt: afterQueued },
+          { id: "other-update", updatedAt: beforeQueued },
+        ]);
+        updateItem({ ...MOCK_ITEM, id: "update", updatedAt: queuedAt });
+        updateItem({ ...MOCK_ITEM, id: "other-update", updatedAt: queuedAt });
+        deleteItem({ ...MOCK_ITEM, id: "delete", updatedAt: beforeQueued });
+        queue.lastUpdate = Date.parse(queuedAt);
+
+        await process();
+        expect(sentIds(updateMany)).toEqual(["other-update"]);
+        expect(deleteMany).not.toHaveBeenCalled();
+        expect(queue.update).toEqual([]);
+        expect(queue.delete).toEqual([]);
+      });
+
+      test("sends all changes before the timeout", async () => {
+        const withinTimeout = "2024-01-01T10:04:00.000Z";
+        mockServerList([{ id: "update", updatedAt: withinTimeout }], withinTimeout);
+        updateItem({ ...MOCK_ITEM, id: "update", updatedAt: queuedAt });
+        queue.lastUpdate = Date.parse(queuedAt);
+
+        await process();
+        expect(sentIds(updateMany)).toEqual(["update"]);
+      });
+    });
     test("doesn't do anything if the queue is empty", async () => {
       await process();
       expect(updateMany).not.toHaveBeenCalled();
