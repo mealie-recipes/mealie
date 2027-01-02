@@ -1,9 +1,11 @@
+import asyncio
 from pathlib import Path
 
 import pytest
 
 from mealie.lang.providers import get_locale_provider
-from mealie.schema.recipe.recipe import RecipeDraft
+from mealie.schema.recipe.recipe import RecipeDraft, RecipeStep
+from mealie.schema.recipe.recipe_asset import RecipeAsset
 from mealie.services.recipe.recipe_data_service import RecipeDataService
 from mealie.services.scraper import scraper
 from mealie.services.scraper.recipe_scraper import RecipeScraper
@@ -75,3 +77,69 @@ async def test_finalize_only_stamps_a_cache_key_when_an_image_landed(
     )
 
     assert bool(recipe.image) is expect_key
+
+
+@pytest.mark.asyncio
+async def test_step_images_skip_rewritten_steps_and_limit_downloads(monkeypatch):
+    extras = ScrapedExtras()
+    extras.step_images = {
+        index: (text, f"https://example.com/{index}.jpg") for index, text in enumerate(["Mix.", "Bake.", "Serve."])
+    }
+    recipe = RecipeDraft(name="Cake", recipe_instructions=[RecipeStep(text=t) for t in ("Combine.", "Bake.", "Serve.")])
+    downloads = []
+
+    async def download(self, image_url, number):
+        downloads.append((image_url, number))
+        return None
+
+    monkeypatch.setattr(scraper, "MAX_STEP_IMAGES", 2)
+    monkeypatch.setattr(RecipeDataService, "scrape_step_image", download)
+    await scraper.finalize_scraped_recipe(recipe, get_locale_provider(), extras=extras)
+
+    assert downloads == [("https://example.com/1.jpg", 2)]
+    assert recipe.assets == []
+    assert [step.text for step in recipe.recipe_instructions] == ["Combine.", "Bake.", "Serve."]
+
+
+@pytest.mark.asyncio
+async def test_step_images_download_a_shared_photo_once(monkeypatch):
+    urls = ["https://example.com/a.jpg", "https://example.com/broken.jpg"] * 2
+    extras = ScrapedExtras()
+    extras.step_images = {index: (f"Step {index}.", url) for index, url in enumerate(urls)}
+    recipe = RecipeDraft(name="Cake", recipe_instructions=[RecipeStep(text=f"Step {i}.") for i in range(4)])
+    downloads = []
+
+    async def download(self, image_url, number):
+        downloads.append(image_url)
+        if image_url.endswith("broken.jpg"):
+            raise ValueError("broken")
+        return RecipeAsset(name=f"step-{number}", icon="mdi-file-image", file_name=f"step-{number}.jpg")
+
+    monkeypatch.setattr(RecipeDataService, "scrape_step_image", download)
+    await scraper.finalize_scraped_recipe(recipe, get_locale_provider(), extras=extras)
+
+    assert downloads == urls[:2]
+    assert [asset.file_name for asset in recipe.assets] == ["step-1.jpg"]
+    assert ["step-1.jpg" in step.text for step in recipe.recipe_instructions] == [True, False, True, False]
+
+
+@pytest.mark.asyncio
+async def test_step_images_stop_at_the_time_limit_and_keep_finished_photos(monkeypatch):
+    extras = ScrapedExtras()
+    extras.step_images = {index: (f"Step {index}.", f"https://example.com/{index}.jpg") for index in range(3)}
+    recipe = RecipeDraft(name="Cake", recipe_instructions=[RecipeStep(text=f"Step {i}.") for i in range(3)])
+    downloads = []
+
+    async def download(self, image_url, number):
+        downloads.append(number)
+        if number == 2:
+            await asyncio.Event().wait()
+        return RecipeAsset(name=f"step-{number}", icon="mdi-file-image", file_name=f"step-{number}.jpg")
+
+    monkeypatch.setattr(scraper, "STEP_IMAGES_TIMEOUT", 0.1)
+    monkeypatch.setattr(RecipeDataService, "scrape_step_image", download)
+    await scraper.finalize_scraped_recipe(recipe, get_locale_provider(), extras=extras)
+
+    assert downloads == [1, 2]
+    assert [asset.file_name for asset in recipe.assets] == ["step-1.jpg"]
+    assert [step.text for step in recipe.recipe_instructions[1:]] == ["Step 1.", "Step 2."]

@@ -17,6 +17,8 @@ class ScraperContext:
 
 class ScrapedExtras:
     def __init__(self) -> None:
+        # Keep the original text to detect steps rewritten during enrichment.
+        self.step_images: dict[int, tuple[str, str]] = {}
         self._tags: list[str] = []
         self._categories: list[str] = []
         self._tools: list[str] = []

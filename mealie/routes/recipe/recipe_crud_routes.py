@@ -71,6 +71,7 @@ from mealie.services.recipe.ai_recipe_service import AIProviderNotEnabledError, 
 from mealie.services.recipe.import_workflow.exceptions import NoRecipeDataError
 from mealie.services.recipe.mealie_export import InvalidMealieExportError, parse_mealie_export
 from mealie.services.recipe.recipe_data_service import (
+    ASSET_MAX_DOWNLOAD_BYTES,
     InvalidDomainError,
     NotAnImageError,
     RecipeDataService,
@@ -116,10 +117,6 @@ ASSET_ALLOWED_EXTENSIONS = {
     "csv",
     "json",
 }
-
-# A downloaded asset is stored as-is rather than re-encoded, so the download needs its own
-# ceiling. Matches the budget `openid_provider` uses for remotely-fetched profile images.
-ASSET_MAX_DOWNLOAD_BYTES = 5 * 1024 * 1024
 
 
 def asset_name_from_url(url: str) -> str:

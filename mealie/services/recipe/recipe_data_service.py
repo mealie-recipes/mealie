@@ -8,8 +8,13 @@ from pydantic import UUID4
 
 from mealie.pkgs import img, safehttp
 from mealie.schema.recipe.recipe import RecipeOut
+from mealie.schema.recipe.recipe_asset import RecipeAsset
 from mealie.schema.recipe.recipe_image_types import RecipeImageTypes
 from mealie.services._base_service import BaseService
+
+# A downloaded asset is stored as-is rather than re-encoded, so the download needs its own
+# ceiling. Matches the budget `openid_provider` uses for remotely-fetched profile images.
+ASSET_MAX_DOWNLOAD_BYTES = 5 * 1024 * 1024
 
 
 async def gather_with_concurrency(n, *coros, ignore_exceptions=False):
@@ -155,6 +160,20 @@ class RecipeDataService(BaseService):
         # For the image types we care about the subtype is the extension ("image/png" -> "png").
         # Types where it isn't (e.g. "image/svg+xml") fall out of the caller's allowed set.
         return r.content, content_type.removeprefix("image/")
+
+    async def scrape_step_image(self, image_url: str, number: int) -> RecipeAsset | None:
+        """Downloads a step's image into the asset directory of a recipe that is being imported."""
+        downloaded = await self.fetch_image(image_url, max_bytes=ASSET_MAX_DOWNLOAD_BYTES)
+        if downloaded is None:
+            return None
+
+        content, extension = downloaded
+        if f".{extension}" not in img.IMAGE_EXTENSIONS:
+            return None
+
+        file_name = f"step-{number}.{extension}"
+        self.dir_assets.joinpath(file_name).write_bytes(content)
+        return RecipeAsset(name=f"step-{number}", icon="mdi-file-image", file_name=file_name)
 
     async def scrape_image(self, image_url: str | dict[str, str] | list[str]) -> Path | None:
         """Downloads the image at `image_url` into the recipe's image directory.

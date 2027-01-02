@@ -293,3 +293,14 @@ def test_schema_tools_are_kept(tool: Any, expected: list[str]) -> None:
     _, extras = strategy.clean_scraper(scraped_data, "https://example.com")
 
     assert extras._tools == expected
+
+
+def test_step_images_only_refine_matching_text():
+    structured = [{"text": "Dice the onion.", "image": "https://example.com/onion.jpg"}]
+    assert prefer_structured_instructions(structured, [{"text": "Dice the onion."}])
+    assert not prefer_structured_instructions(structured, [{"text": "Dice the onion finely."}])
+
+
+def test_step_images_survive_a_line_break_dropped_without_a_space():
+    structured = [{"text": "Dice the onion.\nTIP: Use a sharp knife.", "image": "https://example.com/onion.jpg"}]
+    assert prefer_structured_instructions(structured, [{"text": "Dice the onion.TIP: Use a sharp knife."}])

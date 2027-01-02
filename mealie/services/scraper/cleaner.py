@@ -230,6 +230,19 @@ def _step_heading(instruction: dict) -> str:
     return heading
 
 
+def _step_image(image: typing.Any) -> str | None:
+    """Pick one usable image per step, including schema.org ImageObject values."""
+    for candidate in image if isinstance(image, list) else [image]:
+        if isinstance(candidate, dict):
+            candidate = candidate.get("url") or candidate.get("contentUrl") or candidate.get("@id")
+        if isinstance(candidate, str) and candidate.strip():
+            try:
+                return clean_image_url(candidate.strip())
+            except ValueError:
+                continue
+    return None
+
+
 def clean_instructions(steps_object: list | dict | str, default: list | None = None) -> list[dict]:
     """
     instructions attempts to parse the instructions field from a recipe and return a list of
@@ -296,6 +309,7 @@ def clean_instructions(steps_object: list | dict | str, default: list | None = N
             return [
                 {"text": _sanitize_instruction_text(instruction["text"])}
                 | ({"title": instruction["title"]} if instruction.get("title") else {})
+                | ({"image": image} if (image := _step_image(instruction.get("image"))) else {})
                 | ({"summary": heading} if (heading := _step_heading(instruction)) else {})
                 | ({"ingredientReferences": refs} if (refs := instruction.get("ingredientReferences")) else {})
                 | ({"noteReferences": refs} if (refs := instruction.get("noteReferences")) else {})
