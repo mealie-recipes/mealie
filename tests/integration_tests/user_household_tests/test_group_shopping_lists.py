@@ -939,6 +939,29 @@ def test_shopping_list_add_recipe_merges_duplicate_food_across_units(
     assert refs[0]["recipeQuantity"] * cups_per_unit[items[0]["unitId"]] == pytest.approx(3)
 
 
+def test_shopping_lists_add_recipe_keeps_note_order(
+    api_client: TestClient,
+    unique_user: TestUser,
+    shopping_list: ShoppingListOut,
+    recipe_ingredient_only: RecipeOut,
+):
+    food = unique_user.repos.ingredient_foods.create(
+        IngredientFoodSave(name=random_string(), group_id=unique_user.group_id)
+    )
+    notes = [random_string() for _ in range(4)]
+    recipe_ingredients = [RecipeIngredient(food=food, note=note, quantity=1) for note in notes]
+    params = ShoppingListAddRecipeParamsBulk(recipe_id=recipe_ingredient_only.id, recipe_ingredients=recipe_ingredients)
+
+    response = api_client.post(
+        api_routes.households_shopping_lists_item_id_recipe(shopping_list.id),
+        json=utils.jsonify([params.model_dump()]),
+        headers=unique_user.token,
+    )
+    shopping_list_out = ShoppingListOut.model_validate(utils.assert_deserialize(response, 200))
+
+    assert [item.note for item in shopping_list_out.list_items] == [" | ".join(notes)]
+
+
 def test_shopping_lists_add_recipe_with_merge(
     api_client: TestClient,
     unique_user: TestUser,

@@ -428,6 +428,26 @@ def test_shopping_list_items_add_mergeable(
     assert len(list_json["listItems"]) == len(as_json["createdItems"])
 
 
+def test_shopping_list_items_merge_keeps_each_note_once(
+    api_client: TestClient, unique_user: TestUser, shopping_list: ShoppingListOut
+):
+    food = unique_user.repos.ingredient_foods.create(
+        IngredientFoodSave(name=random_string(), group_id=unique_user.group_id)
+    )
+
+    # the second request merges its own items first, then merges the result into the saved item
+    for notes in (["minced"], ["diced", "", "sliced", "minced"]):
+        response = api_client.post(
+            api_routes.households_shopping_items_create_bulk,
+            json=[create_item(shopping_list.id, food_id=str(food.id), note=note) for note in notes],
+            headers=unique_user.token,
+        )
+        as_json = utils.assert_deserialize(response, 201)
+
+    assert len(as_json["updatedItems"]) == 1
+    assert as_json["updatedItems"][0]["note"] == "minced | diced | sliced"
+
+
 def test_shopping_list_items_update_mergable(
     api_client: TestClient, unique_user: TestUser, list_with_items: ShoppingListOut
 ):

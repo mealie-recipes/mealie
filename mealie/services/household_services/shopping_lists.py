@@ -100,6 +100,12 @@ class ShoppingListService:
         for ref in item.recipe_references:
             ref.recipe_quantity *= factor / cast(float, to_unit.standard_quantity)
 
+    @staticmethod
+    def _merge_notes(*notes: str | None) -> str:
+        """Join the notes with " | ". Each input can be a joined note. Each note occurs once, in the input order."""
+        separate_notes = " | ".join(note for note in notes if note).split(" | ")
+        return " | ".join(dict.fromkeys(note for note in separate_notes if note))
+
     def merge_items(
         self,
         from_item: ShoppingListItemCreate | ShoppingListItemUpdateBulk,
@@ -128,12 +134,7 @@ class ShoppingListService:
             to_item.quantity += from_item.quantity
 
         if to_item.note != from_item.note:
-            to_item.note = " | ".join([note for note in [to_item.note, from_item.note] if note])
-
-        if from_item.note and to_item.note != from_item.note:
-            notes: set[str] = set(to_item.note.split(" | ")) if to_item.note else set()
-            notes.add(from_item.note)
-            to_item.note = " | ".join([note for note in notes if note])
+            to_item.note = self._merge_notes(to_item.note, from_item.note)
 
         if to_item.extras and from_item.extras:
             to_item.extras.update(from_item.extras)
@@ -564,9 +565,7 @@ class ShoppingListService:
 
                 # merge notes
                 if new_item.note and existing_item.note != new_item.note:
-                    notes: set[str] = set(existing_item.note.split(" | ")) if existing_item.note else set()
-                    notes.add(new_item.note)
-                    existing_item.note = " | ".join([note for note in notes if note])
+                    existing_item.note = self._merge_notes(existing_item.note, new_item.note)
 
                 merged = True
                 break
