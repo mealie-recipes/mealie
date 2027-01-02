@@ -11,6 +11,9 @@ from mealie.core.root_logger import get_logger
 from .openai import OpenAIService
 
 SUBTITLE_LANGS = ["en", "fr", "es", "de", "it"]
+# For an auto-dubbed YouTube video, yt-dlp selects a translated track for "<lang>". YouTube rejects most
+# requests for translated tracks with HTTP 429. "<lang>-orig" is an original track, so it comes first.
+SUBTITLE_TRACKS = [track for lang in SUBTITLE_LANGS for track in (f"{lang}-orig", lang)]
 
 logger = get_logger()
 
@@ -68,7 +71,7 @@ def download_video(url: str, temp_path: Path) -> TranscribedAudio:
         "quiet": True,
         "writesubtitles": True,
         "writeautomaticsub": True,
-        "subtitleslangs": SUBTITLE_LANGS,
+        "subtitleslangs": SUBTITLE_TRACKS,
         "skip_download": False,
         "ignoreerrors": True,
         # yt-dlp only enables Deno by default; the Docker image ships QuickJS
@@ -97,8 +100,8 @@ def download_video(url: str, temp_path: Path) -> TranscribedAudio:
                 )
 
             sub_path = None
-            for lang in SUBTITLE_LANGS:
-                potential_path = output_template.with_suffix(f".{lang}.vtt")
+            for track in SUBTITLE_TRACKS:
+                potential_path = output_template.with_suffix(f".{track}.vtt")
                 if potential_path.exists():
                     sub_path = potential_path
                     break
