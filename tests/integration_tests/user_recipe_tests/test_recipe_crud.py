@@ -2325,6 +2325,53 @@ def test_patch_recipe_instructions_without_ingredient_references(api_client: Tes
         ("tools", "organizers_tools"),
     ],
 )
+def test_patch_reuses_existing_organizer_sent_as_string(
+    api_client: TestClient, unique_user: TestUser, organizer_field: str, organizer_route: str
+):
+    """Regression for #8589: PATCH with a non-empty string organizer list must not 400.
+
+    After the organizer already exists, a later PATCH that sends it again as a plain string (or as
+    `{name, slug}` without an id) used to try another insert, hit the slug uniqueness constraint,
+    and return HTTP 400 "Recipe already exists".
+    """
+    first = random_string()
+    second = random_string()
+    first_slug = api_client.post(api_routes.recipes, json={"name": first}, headers=unique_user.token).json()
+    second_slug = api_client.post(api_routes.recipes, json={"name": second}, headers=unique_user.token).json()
+
+    response = api_client.patch(
+        api_routes.recipes_slug(first_slug), json={organizer_field: ["Vegetarian"]}, headers=unique_user.token
+    )
+    assert response.status_code == 200
+    assert [item["name"] for item in response.json()[organizer_field]] == ["Vegetarian"]
+
+    response = api_client.patch(
+        api_routes.recipes_slug(first_slug), json={organizer_field: ["Vegetarian"]}, headers=unique_user.token
+    )
+    assert response.status_code == 200
+    assert [item["name"] for item in response.json()[organizer_field]] == ["Vegetarian"]
+
+    response = api_client.patch(
+        api_routes.recipes_slug(second_slug),
+        json={organizer_field: [{"name": "Vegetarian", "slug": "vegetarian"}]},
+        headers=unique_user.token,
+    )
+    assert response.status_code == 200
+    assert [item["name"] for item in response.json()[organizer_field]] == ["Vegetarian"]
+
+    organizers = api_client.get(getattr(api_routes, organizer_route), headers=unique_user.token).json()["items"]
+    matching = [item for item in organizers if item["slug"] == "vegetarian"]
+    assert len(matching) == 1, matching
+
+
+@pytest.mark.parametrize(
+    ("organizer_field", "organizer_route"),
+    [
+        ("tags", "organizers_tags"),
+        ("recipeCategory", "organizers_categories"),
+        ("tools", "organizers_tools"),
+    ],
+)
 def test_patch_reuses_organizer_with_colliding_slug(
     api_client: TestClient, unique_user: TestUser, organizer_field: str, organizer_route: str
 ):

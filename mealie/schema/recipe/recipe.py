@@ -4,7 +4,6 @@ import datetime
 from numbers import Number
 from pathlib import Path
 from typing import Annotated, Any, ClassVar
-from uuid import uuid4
 
 from pydantic import UUID4, BaseModel, ConfigDict, Field, field_validator, model_validator
 from pydantic_core.core_schema import ValidationInfo
@@ -199,7 +198,10 @@ class RecipeDraft(MealieModel):
         if cats is None:
             return []
         if isinstance(cats, list) and cats and isinstance(cats[0], str):
-            return [TagDraft(id=uuid4(), name=c, slug=slugify(c)) for c in cats]
+            # Leave id unset. Inventing a random UUID made auto_init / update treat the tag as
+            # unknown, attempt a duplicate insert, and surface that as "Recipe already exists"
+            # (#8589). The repository resolves by name/slug (or creates) before save.
+            return [TagDraft(name=c) for c in cats]
         return cats
 
     @field_validator("recipe_category", mode="before")
@@ -207,7 +209,7 @@ class RecipeDraft(MealieModel):
         if cats is None:
             return []
         if isinstance(cats, list) and cats and isinstance(cats[0], str):
-            return [CategoryDraft(id=uuid4(), name=c, slug=slugify(c)) for c in cats]
+            return [CategoryDraft(name=c) for c in cats]
         return cats
 
     @field_validator("tools", mode="before")
@@ -215,7 +217,7 @@ class RecipeDraft(MealieModel):
         if tools is None:
             return []
         if isinstance(tools, list) and tools and isinstance(tools[0], str):
-            return [ToolDraft(id=uuid4(), name=t, slug=slugify(t)) for t in tools]
+            return [ToolDraft(name=t) for t in tools]
         return tools
 
     @field_validator("extras", mode="before")

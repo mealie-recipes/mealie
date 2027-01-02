@@ -35,6 +35,8 @@ def test_recipe_organizer_string_list_coercion(field: str):
     assert organizers is not None
     assert [o.name for o in organizers] == ["Ramen", "Japanese"]
     assert [o.slug for o in organizers] == ["ramen", "japanese"]
+    # Inventing ids for string organizers caused duplicate-slug inserts (#8589).
+    assert all(o.id is None for o in organizers)
 
 
 @pytest.mark.parametrize("field", ["recipe_servings", "recipe_yield_quantity"])
