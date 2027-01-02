@@ -17,6 +17,7 @@ const BASE_ALLOWED_TAGS = [
 const BASE_ALLOWED_ATTR = [
   "href", "src", "alt", "height", "width", "title",
   "cite", "datetime", "name", "abbr", "target", "border", "start", "style",
+  "colspan", "rowspan",
 ];
 
 // Attributes only meaningful on an <iframe>; added to the allowlist solely when iframe embeds

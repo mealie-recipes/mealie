@@ -14,6 +14,11 @@ describe("sanitizeMarkdownHtml", () => {
     expect(html).toContain("<em>water</em>");
   });
 
+  test("keeps merged table cells", () => {
+    const html = sanitizeMarkdownHtml("<table><tr><td rowspan=\"2\" colspan=\"3\">mix</td></tr></table>");
+    expect(html).toContain("<td rowspan=\"2\" colspan=\"3\">mix</td>");
+  });
+
   test("strips script tags and event handlers", () => {
     const html = sanitizeMarkdownHtml("<p onclick=\"alert(1)\">hi</p><script>alert(1)</script>");
     expect(html).not.toContain("script");
