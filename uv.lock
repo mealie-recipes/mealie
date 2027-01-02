@@ -1392,7 +1392,7 @@ requires-dist = [
     { name = "python-slugify", specifier = "==10.0.1" },
     { name = "pyyaml", specifier = "==6.0.5" },
     { name = "rapidfuzz", specifier = "==4.0.1" },
-    { name = "recipe-scrapers", specifier = "==15.15.0" },
+    { name = "recipe-scrapers", specifier = "==15.15.1" },
     { name = "requests", specifier = "==2.34.2" },
     { name = "sqlalchemy", specifier = "==2.1.10" },
     { name = "striprtf", specifier = "==0.0.35" },
@@ -2217,16 +2217,16 @@ wheels = [
 
 [[package]]
 name = "recipe-scrapers"
-version = "15.15.0"
+version = "15.15.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "beautifulsoup4" },
     { name = "extruct" },
     { name = "isodate" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/be/f8/920b7b8acbb8e9c6ed1c5c5af383dcaf109718c4d976c687db00366cfe53/recipe_scrapers-15.15.0.tar.gz", hash = "sha256:faf62ff433c8928ffa295270e1cdc4fcd03d280638f2f3d939d949d8a2a79b2b", size = 193020, upload-time = "2026-12-27T19:51:59.779Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/ea/7f/37c9e88af48a68a1ebc512b533d8c17cf2303456bc407ae352a704e63217/recipe_scrapers-15.15.1.tar.gz", hash = "sha256:6d980bf8681bbc2fdf41b91bf4f42fb6e68628731f518f92ec7d88c6f6348ec0", size = 192625, upload-time = "2026-12-28T00:06:29.476Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/f0/2b/64ea372661fb9f8102d894ba906982e444b1ec9f4fdcc63876501190fc7b/recipe_scrapers-15.15.0-py3-none-any.whl", hash = "sha256:a56877abc774086c8b8126cbd9ddc3dc33094d976ea15c3786db70804cd7e61a", size = 386007, upload-time = "2026-12-27T19:51:58.217Z" },
+    { url = "https://files.pythonhosted.org/packages/8c/4f/4d39dc2ac5e712e5d4127815d265ae87290f339484099683532dc9dc11eb/recipe_scrapers-15.15.1-py3-none-any.whl", hash = "sha256:6468df1ee57334a05bde0cf110a9e2fd0712e6e80615cfd1e9029854390260ad", size = 385893, upload-time = "2026-12-28T00:06:27.82Z" },
 ]
 
 [[package]]
