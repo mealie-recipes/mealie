@@ -1,7 +1,7 @@
 import json
 import os
 from dataclasses import dataclass, field
-from gzip import GzipFile
+from gzip import GzipFile, compress
 from io import BytesIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -379,7 +379,7 @@ def test_paprika_imports_notes(api_client: TestClient, unique_user_fn_scoped: Te
     assert recipe.notes[0].text == note_text
 
 
-def _zip_bytes(files: dict[str, str]) -> bytes:
+def _zip_bytes(files: dict[str, str | bytes]) -> bytes:
     archive = BytesIO()
     with ZipFile(archive, "w") as zip_file:
         for name, content in files.items():
@@ -387,10 +387,12 @@ def _zip_bytes(files: dict[str, str]) -> bytes:
     return archive.getvalue()
 
 
-def _run_migration(api_client: TestClient, user: TestUser, typ: SupportedMigrations, archive: bytes) -> dict:
+def _run_migration(
+    api_client: TestClient, user: TestUser, typ: SupportedMigrations, archive: bytes, add_migration_tag: bool = False
+) -> dict:
     response = api_client.post(
         api_routes.groups_migrations,
-        data={"migration_type": typ.value},
+        data={"migration_type": typ.value, "add_migration_tag": add_migration_tag},
         files={"archive": archive},
         headers=user.token,
     )
@@ -398,6 +400,36 @@ def _run_migration(api_client: TestClient, user: TestUser, typ: SupportedMigrati
 
     response = api_client.get(api_routes.groups_reports_item_id(response.json()["id"]), headers=user.token)
     return assert_deserialize(response)
+
+
+@pytest.mark.parametrize(
+    ("categories", "add_migration_tag", "expected_slugs"),
+    [
+        (["Dessert", "Quick", "Dessert"], False, ["dessert", "quick"]),
+        (["Main Course", "main-course"], False, ["main-course"]),
+        (["Paprika", "Quick"], True, ["paprika", "quick"]),
+    ],
+    ids=["same_name", "same_slug", "same_as_migration_tag"],
+)
+def test_paprika_imports_recipe_with_duplicate_tags(
+    api_client: TestClient,
+    unique_user_fn_scoped: TestUser,
+    categories: list[str],
+    add_migration_tag: bool,
+    expected_slugs: list[str],
+) -> None:
+    unique_user = unique_user_fn_scoped
+    name = random_string()
+    archive = _zip_bytes(
+        {"recipe.paprikarecipe": compress(json.dumps({"name": name, "categories": categories}).encode())}
+    )
+
+    report = _run_migration(api_client, unique_user, SupportedMigrations.paprika, archive, add_migration_tag)
+    assert [entry["success"] for entry in report["entries"]] == [True]
+
+    response = api_client.get(api_routes.recipes_slug(slugify(name)), headers=unique_user.token)
+    recipe = RecipeOut.model_validate(assert_deserialize(response))
+    assert sorted(tag.slug for tag in recipe.tags or []) == expected_slugs
 
 
 def test_mealie_alpha_migration_cannot_reach_another_group(
