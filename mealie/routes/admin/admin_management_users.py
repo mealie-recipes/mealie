@@ -68,6 +68,14 @@ class AdminUserManagementRoutes(BaseAdminController):
         if self.user.id == item_id and self.user.admin != data.admin:
             raise forbidden("you cannot demote yourself")
 
+        # A group change leaves the user's records in the old group, where no
+        # household can read them. The admin UI disables the group selector,
+        # so reject the change here too. The update resolves the group by
+        # name, so compare the name and the id.
+        existing_user = self.repo.get_one(item_id)
+        if existing_user and (data.group != existing_user.group or data.group_id != existing_user.group_id):
+            raise forbidden("you cannot change a user's group")
+
         return self.mixins.update_one(data, item_id)
 
     @router.delete("/{item_id}", response_model=UserOut)
