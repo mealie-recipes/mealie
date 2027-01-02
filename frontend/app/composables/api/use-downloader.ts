@@ -4,13 +4,19 @@ import { useGlobalI18n } from "~/composables/use-global-i18n";
 export function useDownloader() {
   /** Fetches `url` and saves it as `filename`. Resolves to false, after showing an error, if the request fails. */
   async function download(url: string, filename: string): Promise<boolean> {
+    const { locale, t } = useGlobalI18n();
     let blob: Blob;
     try {
-      blob = await $fetch<Blob>(url, { responseType: "blob" });
+      blob = await $fetch<Blob>(url, {
+        headers: {
+          "Accept-Language": locale.value,
+        },
+        responseType: "blob",
+      });
     }
     catch (error) {
       console.error("Download failed", error);
-      alert.error(useGlobalI18n().t("events.something-went-wrong"));
+      alert.error(t("events.something-went-wrong"));
       return false;
     }
 
