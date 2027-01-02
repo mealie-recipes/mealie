@@ -464,8 +464,8 @@ class RecipeScraperOpenAITranscription(ABCScraperStrategy):
                 video_data, openai_service, before_transcribe=report_transcribing
             )
 
-        if not video_data["transcription"]:
-            self.logger.error("Could not extract a transcript (no data)")
+        if not (video_data["transcription"] or video_data["description"]):
+            self.logger.error("Could not extract a transcript or a description (no data)")
             return None, None
 
         self.logger.debug(f"Transcription: {video_data['transcription'][:200]}...")
@@ -474,8 +474,9 @@ class RecipeScraperOpenAITranscription(ABCScraperStrategy):
         message_parts = [
             f"Title: {video_data['title']}",
             f"Description: {video_data['description']}",
-            f"Transcription: {video_data['transcription']}",
         ]
+        if video_data["transcription"]:
+            message_parts.append(f"Transcription: {video_data['transcription']}")
 
         if on_progress:
             await on_progress(self.translator.t("recipe.create-progress.creating-recipe-from-transcript-with-ai"))

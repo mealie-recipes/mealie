@@ -1,4 +1,4 @@
-from unittest.mock import Mock
+from unittest.mock import AsyncMock, Mock
 
 import pytest
 import yt_dlp
@@ -170,3 +170,19 @@ def test_download_video_falls_back_to_audio_only_format(settings_stub, fake_yt_d
 
     assert selected["vcodec"] == "none"
     assert selected["acodec"] != "none"
+
+
+@pytest.mark.asyncio
+async def test_resolve_transcription_returns_empty_string_for_silent_audio(tmp_path):
+    openai_service = Mock()
+    openai_service.transcribe_audio = AsyncMock(return_value="")
+    video_data = {
+        "audio": tmp_path / "mealie.mp3",
+        "subtitle": None,
+        "title": "A reel",
+        "description": "desc",
+        "thumbnail_url": None,
+        "transcription": "",
+    }
+
+    assert await transcription.resolve_transcription(video_data, openai_service) == ""
