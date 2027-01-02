@@ -13,6 +13,8 @@ from mealie.schema.user.user_passwords import PasswordResetTokenSave
 from mealie.services._base_service import BaseService
 from mealie.services.email import EmailService
 
+RESET_EMAIL_COOLDOWN = timedelta(minutes=5)
+
 
 class PasswordResetService(BaseService):
     def __init__(self, session: Session) -> None:
@@ -54,9 +56,27 @@ class PasswordResetService(BaseService):
 
         return token_row
 
+    def _token_issued_recently(self, email: str) -> bool:
+        user = self.db.users.get_one(email, "email", any_case=True)
+        if user is None:
+            return False
+
+        latest = self.db.session.scalars(
+            select(PasswordResetModel.created_at)
+            .where(PasswordResetModel.user_id == user.id)
+            .order_by(PasswordResetModel.created_at.desc())
+            .limit(1)
+        ).one_or_none()
+
+        return latest is not None and datetime.now(UTC) - latest < RESET_EMAIL_COOLDOWN
+
     def send_reset_email(self, email: str, accept_language: str | None = None) -> None:
         """Never raises: callers run this in the background and must not leak account existence."""
         try:
+            if self._token_issued_recently(email):
+                self.logger.info("skipped password reset email: the user received a reset link recently")
+                return
+
             token_entry = self.generate_reset_token(email)
             if token_entry is None:
                 return
