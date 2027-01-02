@@ -494,6 +494,37 @@ def test_migration_rejects_archive_over_entry_limit(
     assert [entry["message"] for entry in report["entries"]] == ["Archive is too large to import"]
 
 
+@pytest.mark.parametrize(
+    "typ",
+    # My Recipe Box and Plan to Eat also read plain text files, and already finish their report for this archive
+    [typ for typ in SupportedMigrations if typ not in (SupportedMigrations.myrecipebox, SupportedMigrations.plantoeat)],
+)
+def test_migration_reports_unreadable_archive(
+    api_client: TestClient, unique_user: TestUser, typ: SupportedMigrations
+) -> None:
+    report = _run_migration(api_client, unique_user, typ, b"\xff\xfe not an archive")
+
+    assert report["status"] == "failure"
+    assert [entry["message"] for entry in report["entries"]] == ["Migration stopped because of an unexpected error"]
+    assert report["entries"][0]["exception"]
+
+
+def test_migration_keeps_entries_from_before_an_unexpected_error(
+    api_client: TestClient, unique_user: TestUser, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def fail(*_, **__) -> None:
+        raise RuntimeError("disk is full")
+
+    monkeypatch.setattr(_migration_base.BaseMigrator, "import_image", fail)
+    archive = test_data.migrations_nextcloud.read_bytes()
+
+    report = _run_migration(api_client, unique_user, SupportedMigrations.nextcloud, archive)
+
+    assert report["status"] == "partial"
+    assert any(entry["success"] for entry in report["entries"])
+    assert [entry["exception"] for entry in report["entries"] if not entry["success"]] == ["RuntimeError: disk is full"]
+
+
 def test_paprika_migration_rejects_recipe_over_size_limit(
     api_client: TestClient, unique_user: TestUser, monkeypatch: pytest.MonkeyPatch
 ) -> None:
