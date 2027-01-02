@@ -1,7 +1,10 @@
+import time
+from collections.abc import Generator
 from datetime import UTC, datetime, timedelta
 from uuid import UUID
 
 import pytest
+from fastapi.testclient import TestClient
 from pydantic import UUID4
 
 from mealie.schema.household.webhook import WebhookSave, WebhookType
@@ -14,7 +17,7 @@ from mealie.services.event_bus_service.event_types import (
     EventWebhookData,
 )
 from mealie.services.scheduler.tasks.post_webhooks import post_group_webhooks
-from tests.utils import random_string
+from tests.utils import api_routes, random_string
 from tests.utils.factories import random_bool
 from tests.utils.fixture_schemas import TestUser
 
@@ -396,3 +399,59 @@ def test_post_group_webhooks_all_groups(
     finally:
         for user, meal in meals:
             user.repos.meals.delete(meal.id)
+
+
+@pytest.fixture()
+def timezone_on_another_day(monkeypatch: pytest.MonkeyPatch) -> Generator[None]:
+    """Set the server timezone so that the local date is never the UTC date. The sign in `Etc` names is inverted."""
+    monkeypatch.setenv("TZ", "Etc/GMT+12" if datetime.now(UTC).hour < 12 else "Etc/GMT-12")
+    time.tzset()
+    yield
+    monkeypatch.undo()
+    time.tzset()
+
+
+@pytest.mark.parametrize("rerun", [False, True])
+def test_webhooks_send_meals_of_the_local_day(
+    api_client: TestClient,
+    monkeypatch: pytest.MonkeyPatch,
+    unique_user_fn_scoped: TestUser,
+    timezone_on_another_day: None,
+    rerun: bool,
+):
+    user = unique_user_fn_scoped
+    posted: list[list[str]] = []
+
+    def mock_post(url: str, json: dict, **_):
+        if url == webhook.url:
+            posted.append([meal["title"] for meal in json["documentData"]["webhookBody"]])
+
+    monkeypatch.setattr("mealie.pkgs.safehttp.post", mock_post)
+
+    now = datetime.now(UTC)
+    local_day = now.astimezone().date()
+    assert local_day != now.date()
+
+    webhook = user.repos.webhooks.create(
+        webhook_factory(group_id=user.group_id, household_id=user.household_id, scheduled_time=now)
+    )
+    for days in (-1, 0, 1):
+        user.repos.meals.create(
+            {
+                "date": local_day + timedelta(days=days),
+                "entry_type": "dinner",
+                "title": f"day {days}",
+                "text": "",
+                "group_id": user.group_id,
+                "household_id": user.household_id,
+                "user_id": user.user_id,
+            }
+        )
+
+    if rerun:
+        response = api_client.post(api_routes.households_webhooks_rerun, headers=user.token)
+        assert response.status_code == 200
+    else:
+        post_group_webhooks(start_dt=now - timedelta(seconds=1), group_id=UUID(user.group_id))
+
+    assert posted == [["day 0"]]
