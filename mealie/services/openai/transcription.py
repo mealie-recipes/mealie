@@ -55,6 +55,25 @@ def parse_subtitle_content(subtitle_content: str) -> str:
     return content
 
 
+def _get_thumbnail_url(info: dict) -> str | None:
+    """
+    Gets the thumbnail URL from the yt-dlp info.
+
+    yt-dlp returns a post with more than one item (e.g. an Instagram carousel) as a playlist. A playlist
+    can have no thumbnail of its own, so this falls back to the first item that has one.
+    """
+
+    if thumbnail := info.get("thumbnail"):
+        return thumbnail
+
+    # with "ignoreerrors", yt-dlp sets an entry to None when it fails, e.g. for a photo
+    for entry in info.get("entries") or []:
+        if entry and (thumbnail := entry.get("thumbnail")):
+            return thumbnail
+
+    return None
+
+
 def download_video(url: str, temp_path: Path) -> TranscribedAudio:
     """Downloads audio and subtitles from a video URL."""
 
@@ -108,7 +127,7 @@ def download_video(url: str, temp_path: Path) -> TranscribedAudio:
                 "subtitle": sub_path,
                 "title": info.get("title", ""),
                 "description": info.get("description", ""),
-                "thumbnail_url": info.get("thumbnail") or None,
+                "thumbnail_url": _get_thumbnail_url(info),
                 "transcription": "",
             }
     except exceptions.VideoDownloadError:
