@@ -78,6 +78,19 @@
           {{ $t("group.ai-provider-settings.enrich-non-ai-imports-description") }}
         </v-card-subtitle>
       </v-col>
+      <v-col cols="12">
+        <v-checkbox
+          v-model="local.matchFoodsWithAi"
+          :disabled="!local.defaultProviderId"
+          :label="$t('group.ai-provider-settings.match-foods-with-ai')"
+          hide-details
+          density="compact"
+          color="primary"
+        />
+        <v-card-subtitle class="ml-3">
+          {{ $t("group.ai-provider-settings.match-foods-with-ai-description") }}
+        </v-card-subtitle>
+      </v-col>
     </v-row>
 
     <GroupAIProviderDialog

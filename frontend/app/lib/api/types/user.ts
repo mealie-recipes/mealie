@@ -82,11 +82,13 @@ export interface AIProviderSettingsOut {
   audioProviderId: string | null;
   imageProviderId: string | null;
   enrichNonAiImports: boolean;
+  matchFoodsWithAi: boolean;
   providers: AIProviderSummary[];
   aiEnabled: boolean;
   audioProviderEnabled: boolean;
   imageProviderEnabled: boolean;
   enrichNonAiImportsEnabled: boolean;
+  matchFoodsWithAiEnabled: boolean;
 }
 export interface AIProviderSummary {
   id: string;

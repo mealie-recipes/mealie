@@ -11,6 +11,14 @@ export interface OpenAICompiledSource {
   language?: string | null;
   image_url?: string | null;
 }
+export interface OpenAIFoodMatch {
+  name: string;
+  food?: string | null;
+  dropped?: string | null;
+}
+export interface OpenAIFoodMatches {
+  matches?: OpenAIFoodMatch[];
+}
 export interface OpenAIIngredient {
   quantity?: number | null;
   unit?: string | null;

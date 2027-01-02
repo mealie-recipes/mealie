@@ -4,6 +4,7 @@ Integration tests for AI provider CRUD, settings, permissions, and API key secur
 
 from uuid import uuid4
 
+import pytest
 from fastapi.testclient import TestClient
 
 from mealie.schema.group.ai_providers import (
@@ -365,7 +366,8 @@ def test_update_settings_clear_providers(api_client: TestClient, unique_user: Te
         api_client.delete(api_routes.groups_ai_providers_providers_provider_id(provider.id), headers=unique_user.token)
 
 
-def test_update_settings_enrich_non_ai_imports(api_client: TestClient, unique_user: TestUser):
+@pytest.mark.parametrize("setting", ["enrichNonAiImports", "matchFoodsWithAi"])
+def test_update_settings_ai_toggles(api_client: TestClient, unique_user: TestUser, setting: str):
     provider = unique_user.repos.group_ai_providers.create(
         AIProviderCreate(name=random_string(), model="gpt-4o", api_key="test-key")
     )
@@ -375,14 +377,14 @@ def test_update_settings_enrich_non_ai_imports(api_client: TestClient, unique_us
             "defaultProviderId": str(provider.id),
             "audioProviderId": None,
             "imageProviderId": None,
-            "enrichNonAiImports": True,
+            setting: True,
         }
         response = api_client.put(api_routes.groups_ai_providers_settings, json=update, headers=unique_user.token)
         assert response.status_code == 200
 
         settings = response.json()
-        assert settings["enrichNonAiImports"] is True
-        assert settings["enrichNonAiImportsEnabled"] is True
+        assert settings[setting] is True
+        assert settings[f"{setting}Enabled"] is True
 
         # the setting is kept without a default provider, but has no effect
         update["defaultProviderId"] = None
@@ -390,8 +392,8 @@ def test_update_settings_enrich_non_ai_imports(api_client: TestClient, unique_us
         assert response.status_code == 200
 
         settings = response.json()
-        assert settings["enrichNonAiImports"] is True
-        assert settings["enrichNonAiImportsEnabled"] is False
+        assert settings[setting] is True
+        assert settings[f"{setting}Enabled"] is False
     finally:
         unique_user.repos.group_ai_provider_settings.update(
             unique_user.repos.group_id,
