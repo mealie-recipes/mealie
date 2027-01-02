@@ -532,6 +532,10 @@ class ShoppingListService:
             # some recipes have the same ingredient multiple times, so we check to see if we can combine them
             merged = False
             for existing_item in list_items:
+                # items from a linked recipe belong to that recipe, so they keep their own reference
+                if existing_item.recipe_references[0].recipe_id != recipe_id:
+                    continue
+
                 if not self.can_merge(existing_item, new_item):
                     continue
 
