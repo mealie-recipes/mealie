@@ -421,6 +421,7 @@ class RecipeScraperOpenAI(ABCScraperStrategy):
             # normalized the same way as organizers read out of a page's structured data
             extras.set_tags(cleaner.clean_tags(ctx.organizer_names.tags))
             extras.set_categories(cleaner.clean_categories(ctx.organizer_names.categories))
+            extras.set_tools(cleaner.clean_tools(ctx.organizer_names.tools))
 
         return result.recipe, extras
 

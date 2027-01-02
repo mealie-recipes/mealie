@@ -30,6 +30,10 @@ class ScrapedExtras:
     def set_tools(self, tools: list[str]) -> None:
         self._tools = tools
 
+    @property
+    def has_tools(self) -> bool:
+        return bool(self._tools)
+
     def use_tags(self, ctx: ScraperContext) -> list[TagOut]:
         if not self._tags:
             return []
