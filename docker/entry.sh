@@ -11,6 +11,28 @@ add_user() {
     usermod -o -u "$PUID" abc
 }
 
+# A full pass on /app/data is slow when the folder contains many recipe images. The startup waits for the
+# full pass only if /app/data, or an item directly in it, has an incorrect owner.
+# chown -R changes the owner of a folder after its contents. Thus, this check also finds an interrupted pass.
+fix_ownership() {
+    find /app -path /app/data -prune -o -exec chown -h "$PUID:$PGID" {} +
+
+    if [ -n "$(find /app/data -maxdepth 1 \( ! -uid "$PUID" -o ! -gid "$PGID" \) -print -quit)" ]; then
+        echo "Set the owner of /app/data to $PUID:$PGID. This can take some minutes."
+        chown -R "$PUID:$PGID" /app/data
+    else
+        fix_ownership_later &
+    fi
+}
+
+# This function runs as root while the app operates. -execdir and -h prevent changes through symlinks.
+fix_ownership_later() {
+    sleep 600
+    ionice -c 3 nice -n 19 find /app/data \( ! -uid "$PUID" -o ! -gid "$PGID" \) \
+        -execdir chown -h "$PUID:$PGID" {} +
+    echo "The owner check of /app/data is complete"
+}
+
 change_user() {
     if [ "$(id -u)" = $PUID ]; then
         echo "
@@ -20,7 +42,7 @@ change_user() {
     elif [ "$(id -u)" = "0" ]; then
         # If container is started as root then create a new user and switch to it
         add_user
-        chown -R $PUID:$PGID /app
+        fix_ownership
 
         echo "Switching to dedicated user"
         exec gosu $PUID "$BASH_SOURCE" "$@"
