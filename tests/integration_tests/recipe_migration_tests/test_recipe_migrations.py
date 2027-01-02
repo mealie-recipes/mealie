@@ -122,9 +122,6 @@ test_cases = [
         archive=test_data.migrations_myrecipebox,
         search_slug="beef-cheese-piroshki",
         times=(6900, 5400, 1500),
-        nutrition_filter={
-            "cholesterolContent",
-        },
     ),
     MigrationTestData(
         typ=SupportedMigrations.recipekeeper,
@@ -341,6 +338,29 @@ def test_recipekeeper_imports_categories_and_yield(api_client: TestClient, uniqu
     recipe = get("baked-salmon-fillets-dijon")
     assert [c.name for c in recipe.recipe_category or []] == ["Fish"]
     assert recipe.recipe_servings == 4
+
+
+def test_recipekeeper_imports_nutrition(api_client: TestClient, unique_user_fn_scoped: TestUser) -> None:
+    unique_user = unique_user_fn_scoped
+    _run_migration(
+        api_client, unique_user, SupportedMigrations.recipekeeper, test_data.migrations_recipekeeper.read_bytes()
+    )
+
+    response = api_client.get(api_routes.recipes_slug("baked-salmon-fillets-dijon"), headers=unique_user.token)
+    recipe = RecipeOut.model_validate(assert_deserialize(response))
+
+    assert recipe.nutrition is not None
+    assert recipe.nutrition.model_dump(by_alias=True, exclude_none=True) == {
+        "calories": "330.6",
+        "carbohydrateContent": "7.5",
+        "cholesterolContent": "106.5",
+        "fatContent": "21.5",
+        "fiberContent": "0.4",
+        "proteinContent": "25",
+        "saturatedFatContent": "9.1",
+        "sodiumContent": "552.5",
+        "sugarContent": "0.4",
+    }
 
 
 def test_paprika_imports_notes(api_client: TestClient, unique_user_fn_scoped: TestUser) -> None:

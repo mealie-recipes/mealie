@@ -9,6 +9,18 @@ from ._migration_base import BaseMigrator
 from .utils.migration_alias import MigrationAlias
 from .utils.migration_helpers import extract_zip, safe_local_path
 
+nutrition_map = {
+    "Calories": "calories",
+    "TotalFat": "fatContent",
+    "SaturatedFat": "saturatedFatContent",
+    "Cholesterol": "cholesterolContent",
+    "Sodium": "sodiumContent",
+    "TotalCarbohydrate": "carbohydrateContent",
+    "DietaryFiber": "fiberContent",
+    "Sugars": "sugarContent",
+    "Protein": "proteinContent",
+}
+
 
 def clean_instructions(instructions: list[str]) -> list[str]:
     try:
@@ -38,7 +50,8 @@ def parse_recipe_div(recipe, image_path):
     nutrition = {}
     for k in meta:
         if k.startswith("recipeNut"):
-            nutrition[k.removeprefix("recipeNut")] = meta[k].strip()
+            key = k.removeprefix("recipeNut")
+            nutrition[nutrition_map.get(key, key)] = meta[k].strip()
     meta["nutrition"] = nutrition
     return meta
 
