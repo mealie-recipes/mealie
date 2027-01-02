@@ -17,6 +17,7 @@ export interface AdminAboutInfo {
   oidcRedirect: boolean;
   oidcProviderName: string;
   enableReverseProxyAuth: boolean;
+  enableFdc: boolean;
   tokenTime: number;
   allowedIframeHosts?: string[];
   brandingName?: string;
@@ -52,6 +53,7 @@ export interface AppInfo {
   oidcRedirect: boolean;
   oidcProviderName: string;
   enableReverseProxyAuth: boolean;
+  enableFdc: boolean;
   tokenTime: number;
   allowedIframeHosts?: string[];
   brandingName?: string;

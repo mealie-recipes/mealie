@@ -35,8 +35,13 @@ from .recipe_ingredient import (
     IngredientFoodAliasCreate,
     IngredientFoodCreate,
     IngredientFoodMerge,
+    IngredientFoodNutrient,
+    IngredientFoodNutritionData,
+    IngredientFoodNutritionOut,
     IngredientFoodOut,
     IngredientFoodPagination,
+    IngredientFoodPortion,
+    IngredientFoodPortionSource,
     IngredientFoodSave,
     IngredientFoodSubstitution,
     IngredientFoodSubstitutionCreate,
@@ -62,6 +67,13 @@ from .recipe_ingredient import (
 )
 from .recipe_notes import RecipeNote
 from .recipe_nutrition import Nutrition
+from .recipe_nutrition_calculation import (
+    NutritionCalculationOut,
+    NutritionCalculationRequest,
+    NutritionIngredientReference,
+    NutritionSkippedIngredient,
+    NutritionSkipReason,
+)
 from .recipe_organizers import (
     CategoryCreate,
     CategoryDraft,
@@ -152,8 +164,13 @@ __all__ = [
     "IngredientFoodAliasCreate",
     "IngredientFoodCreate",
     "IngredientFoodMerge",
+    "IngredientFoodNutrient",
+    "IngredientFoodNutritionData",
+    "IngredientFoodNutritionOut",
     "IngredientFoodOut",
     "IngredientFoodPagination",
+    "IngredientFoodPortion",
+    "IngredientFoodPortionSource",
     "IngredientFoodSave",
     "IngredientFoodSubstitution",
     "IngredientFoodSubstitutionCreate",
@@ -193,6 +210,11 @@ __all__ = [
     "ScrapeRecipeBase",
     "ScrapeRecipeData",
     "ScrapeRecipeTest",
+    "NutritionCalculationOut",
+    "NutritionCalculationRequest",
+    "NutritionIngredientReference",
+    "NutritionSkipReason",
+    "NutritionSkippedIngredient",
     "CategoryCreate",
     "CategoryDraft",
     "CategoryOut",

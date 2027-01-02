@@ -595,6 +595,16 @@ class AppSettings(AppLoggingSettings):
     YTDLP_COOKIEFILE: str | None = None
     """Path to a cookies file for yt_dlp (used for video transcription scraping)"""
 
+    # ===============================================
+    # USDA FoodData Central
+
+    FDC_API_KEY: MaskedNoneString = None
+    """API key for USDA FoodData Central. Lets users link foods to FDC foods to get their nutrition data."""
+
+    @property
+    def FDC_ENABLED(self) -> bool:
+        return bool(self.FDC_API_KEY)
+
 
 def app_settings_constructor(data_dir: Path, production: bool, env_file: Path, env_encoding="utf-8") -> AppSettings:
     """

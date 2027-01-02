@@ -6,7 +6,12 @@
 */
 
 export type ExportTypes = "json";
+export type StandardizedUnitType =
+  "fluid_ounce" | "cup" | "ounce" | "pound" | "milliliter" | "liter" | "gram" | "kilogram";
+export type IngredientFoodPortionSource = "fdc" | "user";
 export type RegisteredParser = "nlp" | "brute" | "openai";
+export type NutritionSkipReason =
+  "no_food" | "no_nutrition_data" | "unit_not_convertible" | "no_portion_weight" | "referenced_recipe";
 export type OrderByNullPosition = "first" | "last";
 export type OrderDirection = "asc" | "desc";
 export type TimelineEventType = "system" | "info" | "comment";
@@ -147,6 +152,8 @@ export interface IngredientFoodCreate {
   aliases?: IngredientFoodAliasCreate[];
   substitutions?: IngredientFoodSubstitutionCreate[];
   householdsWithIngredientFood?: string[];
+  fdcId?: string | null;
+  noNutrition?: boolean;
 }
 export interface IngredientFoodSubstitutionCreate {
   substituteFoodId?: string | null;
@@ -155,6 +162,29 @@ export interface IngredientFoodSubstitutionCreate {
 export interface IngredientFoodMerge {
   fromFood: string;
   toFood: string;
+}
+export interface IngredientFoodNutrient {
+  name: string;
+  value: number;
+}
+export interface IngredientFoodNutritionData {
+  nutrientBasis: StandardizedUnitType;
+  nutrients: IngredientFoodNutrient[];
+  portions?: IngredientFoodPortion[];
+}
+export interface IngredientFoodPortion {
+  amount: number;
+  unit: string;
+  gramWeight: number;
+  source?: IngredientFoodPortionSource;
+}
+export interface IngredientFoodNutritionOut {
+  id: string;
+  fdcId: string | null;
+  noNutrition: boolean;
+  nutrientBasis: StandardizedUnitType | null;
+  nutrients: IngredientFoodNutrient[];
+  portions: IngredientFoodPortion[];
 }
 export interface IngredientFoodOut {
   id: string;
@@ -168,6 +198,8 @@ export interface IngredientFoodOut {
   aliases: IngredientFoodAlias[];
   substitutions: IngredientFoodSubstitution[];
   householdsWithIngredientFood: string[];
+  fdcId: string | null;
+  noNutrition: boolean;
   label: MultiPurposeLabelSummary | null;
   recipeCount: number;
   createdAt: string | null;
@@ -201,6 +233,8 @@ export interface IngredientFoodSave {
   aliases?: IngredientFoodAliasCreate[];
   substitutions?: IngredientFoodSubstitutionCreate[];
   householdsWithIngredientFood?: string[];
+  fdcId?: string | null;
+  noNutrition?: boolean;
   groupId: string;
 }
 export interface IngredientReferences {
@@ -229,6 +263,7 @@ export interface IngredientUnitCreate {
   pluralAbbreviation?: string | null;
   useAbbreviation?: boolean;
   aliases?: IngredientUnitAliasCreate[];
+  countsPieces?: boolean;
   standardQuantity?: number | null;
   standardUnit?: string | null;
 }
@@ -249,6 +284,7 @@ export interface IngredientUnitOut {
   pluralAbbreviation: string | null;
   useAbbreviation: boolean;
   aliases: IngredientUnitAlias[];
+  countsPieces: boolean;
   standardQuantity: number | null;
   standardUnit: string | null;
   createdAt: string | null;
@@ -267,6 +303,7 @@ export interface IngredientUnitSave {
   pluralAbbreviation?: string | null;
   useAbbreviation?: boolean;
   aliases?: IngredientUnitAliasCreate[];
+  countsPieces?: boolean;
   standardQuantity?: number | null;
   standardUnit?: string | null;
   groupId: string;
@@ -291,28 +328,23 @@ export interface Nutrition {
   transFatContent?: string | null;
   unsaturatedFatContent?: string | null;
 }
-export interface OrganizerDraft {
-  id?: string | null;
-  groupId?: string | null;
-  name: string;
-  slug?: string | null;
-  recipeCount?: number;
+export interface NutritionCalculationOut {
+  nutrition: Nutrition;
+  skippedIngredients: NutritionSkippedIngredient[];
+  ingredientsWithoutAmount: NutritionIngredientReference[];
 }
-export interface OrganizerMerge {
-  fromId: string;
-  toId: string;
+export interface NutritionSkippedIngredient {
+  referenceId: string;
+  display: string;
+  reason: NutritionSkipReason;
 }
-export interface OrganizerOut {
-  id: string;
-  groupId: string;
-  name: string;
-  slug: string;
-  recipeCount: number;
+export interface NutritionIngredientReference {
+  referenceId: string;
+  display: string;
 }
-export interface ParsedIngredient {
-  input?: string | null;
-  confidence?: IngredientConfidence;
-  ingredient: RecipeIngredient;
+export interface NutritionCalculationRequest {
+  ingredients: RecipeIngredient[];
+  servings?: number | null;
 }
 export interface RecipeIngredient {
   quantity?: number | null;
@@ -410,6 +442,29 @@ export interface RecipeIngredientSubstitution {
   substituteFoodId?: string | null;
   note?: string | null;
   substituteFood?: IngredientFoodSummary | null;
+}
+export interface OrganizerDraft {
+  id?: string | null;
+  groupId?: string | null;
+  name: string;
+  slug?: string | null;
+  recipeCount?: number;
+}
+export interface OrganizerMerge {
+  fromId: string;
+  toId: string;
+}
+export interface OrganizerOut {
+  id: string;
+  groupId: string;
+  name: string;
+  slug: string;
+  recipeCount: number;
+}
+export interface ParsedIngredient {
+  input?: string | null;
+  confidence?: IngredientConfidence;
+  ingredient: RecipeIngredient;
 }
 export interface RecipeCommentCreate {
   recipeId: string;

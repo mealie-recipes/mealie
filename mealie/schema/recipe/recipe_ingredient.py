@@ -200,10 +200,19 @@ class IngredientFoodCreate(UnitFoodBase):
     aliases: list[IngredientFoodAliasCreate] = []
     substitutions: list[IngredientFoodSubstitutionCreate] = []
     households_with_ingredient_food: list[str] = []
+    fdc_id: str | None = None
+    no_nutrition: bool = False
+    """The food adds no nutrients to a recipe, e.g. water"""
 
     @field_validator("substitutions", mode="before")
     def remove_empty_substitutions(cls, v):
         return SubstitutionBase.prune(v)
+
+    @field_validator("fdc_id", mode="before")
+    def convert_blank_fdc_id_to_none(cls, v):
+        if isinstance(v, int):
+            v = str(v)
+        return (v.strip() or None) if isinstance(v, str) else v
 
     @model_validator(mode="after")
     def validate_no_self_substitution(self):
@@ -259,6 +268,58 @@ class IngredientFoodPagination(PaginationBase):
     items: list[IngredientFoodOut]
 
 
+class IngredientFoodNutrient(MealieModel):
+    name: str
+    """A field name of `Nutrition`, e.g. `protein_content`"""
+    value: float
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class IngredientFoodPortionSource(StrEnum):
+    fdc = "fdc"
+    user = "user"
+
+
+class IngredientFoodPortion(MealieModel):
+    amount: float = Field(gt=0)
+    unit: str = Field(min_length=1)
+    """What the amount counts, e.g. `cup` or `piece`"""
+    gram_weight: float = Field(gt=0)
+    source: IngredientFoodPortionSource = IngredientFoodPortionSource.user
+
+    model_config = ConfigDict(from_attributes=True)
+
+    @field_validator("unit", mode="before")
+    def strip_unit(cls, v):
+        return v.strip() if isinstance(v, str) else v
+
+
+class IngredientFoodNutritionData(MealieModel):
+    nutrient_basis: StandardizedUnitType
+    """The nutrient values are per 100 of this unit"""
+    nutrients: list[IngredientFoodNutrient]
+    portions: list[IngredientFoodPortion] = []
+
+
+class IngredientFoodNutritionOut(MealieOutModel):
+    id: UUID4
+    fdc_id: str | None = None
+    no_nutrition: bool = False
+    nutrient_basis: StandardizedUnitType | None = None
+    nutrients: list[IngredientFoodNutrient] = []
+    portions: list[IngredientFoodPortion] = []
+
+    model_config = ConfigDict(from_attributes=True)
+
+    @classmethod
+    def loader_options(cls) -> list[LoaderOption]:
+        return [
+            selectinload(IngredientFoodModel.nutrients),
+            selectinload(IngredientFoodModel.portions),
+        ]
+
+
 class IngredientUnitAliasCreate(MealieModel):
     name: str
 
@@ -274,6 +335,8 @@ class IngredientUnitCreate(UnitFoodBase):
     use_abbreviation: bool = False
 
     aliases: list[IngredientUnitAliasCreate] = []
+    counts_pieces: bool = False
+    """The unit counts whole items, e.g. `pcs`"""
     standard_quantity: float | None = None
     standard_unit: str | None = None
 

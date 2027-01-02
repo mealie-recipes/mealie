@@ -7,10 +7,11 @@ from sqlalchemy.orm import joinedload, with_expression
 from mealie.db.models.household.shopping_list import ShoppingListItem
 from mealie.db.models.recipe.ingredient import (
     IngredientFoodModel,
+    IngredientFoodPortionModel,
     RecipeIngredientModel,
     RecipeIngredientSubstitutionModel,
 )
-from mealie.schema.recipe.recipe_ingredient import IngredientFoodOut
+from mealie.schema.recipe.recipe_ingredient import IngredientFoodOut, IngredientFoodPortion
 
 from .repository_generic import GroupRepositoryGeneric
 
@@ -29,6 +30,14 @@ class RepositoryFood(GroupRepositoryGeneric[IngredientFoodOut, IngredientFoodMod
     def _get_food(self, id: UUID4) -> IngredientFoodModel:
         stmt = select(self.model).filter_by(**self._filter_builder(**{"id": id}))
         return self.session.execute(stmt).scalars().one()
+
+    def set_portions(self, food_id: UUID4, portions: list[IngredientFoodPortion]) -> None:
+        """Replaces the portion weights of a food and leaves its other fields as they are"""
+        food = self._get_food(food_id)
+        food.portions = [
+            IngredientFoodPortionModel(session=self.session, **portion.model_dump()) for portion in portions
+        ]
+        self.session.commit()
 
     def get_empty(self) -> Sequence[IngredientFoodModel]:
         # a food is only "unused" if it's absent from both recipe ingredients and

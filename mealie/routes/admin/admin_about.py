@@ -37,6 +37,7 @@ class AdminAboutController(BaseAdminController):
             oidc_redirect=settings.OIDC_AUTO_REDIRECT,
             oidc_provider_name=settings.OIDC_PROVIDER_NAME,
             enable_reverse_proxy_auth=settings.REVERSE_PROXY_AUTH_READY,
+            enable_fdc=settings.FDC_ENABLED,
         )
 
     @router.get("/statistics", response_model=AppStatistics)

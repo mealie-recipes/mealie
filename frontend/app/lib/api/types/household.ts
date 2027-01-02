@@ -320,6 +320,7 @@ export interface IngredientUnitOut {
   pluralAbbreviation: string | null;
   useAbbreviation: boolean;
   aliases: IngredientUnitAlias[];
+  countsPieces: boolean;
   standardQuantity: number | null;
   standardUnit: string | null;
   createdAt: string | null;
@@ -341,6 +342,7 @@ export interface IngredientUnitCreate {
   pluralAbbreviation?: string | null;
   useAbbreviation?: boolean;
   aliases?: IngredientUnitAliasCreate[];
+  countsPieces?: boolean;
   standardQuantity?: number | null;
   standardUnit?: string | null;
 }
@@ -359,6 +361,8 @@ export interface IngredientFoodOut {
   aliases: IngredientFoodAlias[];
   substitutions: IngredientFoodSubstitution[];
   householdsWithIngredientFood: string[];
+  fdcId: string | null;
+  noNutrition: boolean;
   label: MultiPurposeLabelSummary | null;
   recipeCount: number;
   createdAt: string | null;
@@ -395,6 +399,8 @@ export interface IngredientFoodCreate {
   aliases?: IngredientFoodAliasCreate[];
   substitutions?: IngredientFoodSubstitutionCreate[];
   householdsWithIngredientFood?: string[];
+  fdcId?: string | null;
+  noNutrition?: boolean;
 }
 export interface IngredientFoodAliasCreate {
   name: string;
