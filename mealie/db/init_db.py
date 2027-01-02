@@ -30,14 +30,22 @@ def init_db(session: orm.Session) -> None:
     settings = get_app_settings()
 
     instance_repos = get_repositories(session)
-    default_group = default_group_init(instance_repos, settings.DEFAULT_GROUP)
+    # Reuse the default group when it exists. With no default user (OIDC
+    # provides the admin) every start before the first OIDC login reaches
+    # this code again, and group names are unique.
+    default_group = instance_repos.groups.get_by_name(settings.DEFAULT_GROUP)
+    if default_group is None:
+        default_group = default_group_init(instance_repos, settings.DEFAULT_GROUP)
 
     group_repos = get_repositories(session, group_id=default_group.id, household_id=None)
     default_household = group_repos.households.get_by_name(settings.DEFAULT_HOUSEHOLD)
     if default_household is None:
         default_household = default_household_init(group_repos, settings.DEFAULT_HOUSEHOLD)
     household_repos = get_repositories(session, group_id=default_group.id, household_id=default_household.id)
-    default_user_init(household_repos)
+    if settings.OIDC_PROVIDES_ADMIN:
+        logger.info("OIDC admin group is configured, skipping default user creation")
+    else:
+        default_user_init(household_repos)
 
 
 def default_group_init(repos: AllRepositories, name: str) -> GroupOut:
