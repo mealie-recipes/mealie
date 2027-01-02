@@ -17,7 +17,7 @@ class UserRegistrationCreate(MealieModel):
     password: str
     password_confirm: str
     advanced: bool = False
-    private: bool = False
+    private: bool = True
 
     seed_data: bool = False
     locale: str = "en-US"
