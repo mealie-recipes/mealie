@@ -167,6 +167,8 @@ export class RecipeAPI extends BaseCRUDAPI<RecipeCreate, RecipeOut, RecipeDraft,
         payload: isFormData ? payload : JSON.stringify(payload),
         withCredentials: true,
         autoReconnect: false,
+        // Attach every listener before the stream starts.
+        start: false,
       });
 
       let settled = false;
@@ -175,20 +177,35 @@ export class RecipeAPI extends BaseCRUDAPI<RecipeCreate, RecipeOut, RecipeDraft,
           return;
         }
         settled = true;
-        sse.close();
+        try {
+          sse.close();
+        }
+        catch {
+          // The result stands even if the stream cannot close cleanly.
+        }
         resolve(result);
       };
 
       if (onProgress) {
         sse.addEventListener(SSEDataEventStatus.Progress, (e: SSEvent) => {
-          const { message } = JSON.parse(e.data) as SSEDataEventMessage;
-          onProgress(message);
+          try {
+            const { message } = JSON.parse(e.data) as SSEDataEventMessage;
+            onProgress(message);
+          }
+          catch {
+            // A bad progress event must not stop the done/error events.
+          }
         });
       }
 
       sse.addEventListener(SSEDataEventStatus.Done, (e: SSEvent) => {
-        const { slug } = JSON.parse(e.data) as SSEDataEventDone;
-        settle({ response: { status: 201, data: slug } as any, data: slug, error: null });
+        try {
+          const { slug } = JSON.parse(e.data) as SSEDataEventDone;
+          settle({ response: { status: 201, data: slug } as any, data: slug, error: null });
+        }
+        catch {
+          settle({ response: null, data: null, error: new Error("Recipe creation failed") });
+        }
       });
 
       sse.addEventListener(SSEDataEventStatus.Error, (e: SSEvent) => {
@@ -212,7 +229,13 @@ export class RecipeAPI extends BaseCRUDAPI<RecipeCreate, RecipeOut, RecipeDraft,
       });
 
       sse.stream();
-    });
+    }).catch((): RequestResponse<string> => ({
+      // Callers render the error in this response. A rejected promise
+      // reaches no error handler and the page shows no message.
+      response: null,
+      data: null,
+      error: new Error("Recipe creation failed"),
+    }));
   }
 
   async createOneByHtmlOrJson(
