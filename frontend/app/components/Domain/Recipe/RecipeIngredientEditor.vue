@@ -60,7 +60,7 @@
               item-title="name"
               :placeholder="$t('recipe.choose-unit')"
               clearable
-              :menu-props="{ attach: props.menuAttachTarget, maxHeight: '250px' }"
+              :menu-props="{ attach: props.menuAttachTarget, maxHeight: '250px', maxWidth: '0px' }"
               enterkeyhint="next"
               @keyup.enter="handleUnitEnter"
             >
@@ -113,7 +113,7 @@
               item-title="name"
               :placeholder="$t('recipe.choose-food')"
               clearable
-              :menu-props="{ attach: props.menuAttachTarget, maxHeight: '250px' }"
+              :menu-props="{ attach: props.menuAttachTarget, maxHeight: '250px', maxWidth: '0px' }"
               enterkeyhint="next"
               @keyup.enter="handleFoodEnter"
             >

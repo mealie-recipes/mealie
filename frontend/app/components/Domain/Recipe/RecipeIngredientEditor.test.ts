@@ -56,6 +56,7 @@ const VAutocomplete = defineComponent({
     modelValue: { type: null, default: undefined },
     search: { type: String, default: "" },
     items: { type: Array as () => { name: string }[], default: () => [] },
+    menuProps: { type: Object as () => Record<string, unknown>, default: () => ({}) },
   },
   emits: ["update:modelValue", "update:search"],
   computed: {
@@ -246,5 +247,13 @@ describe("RecipeIngredientEditor mobile keyboard", () => {
 
     expect(ingredient.value.unit).toMatchObject({ name: "cup" });
     expect(document.activeElement).toBe(unitInput.element);
+  });
+
+  test("bounds the unit and food dropdown menus to their input widths", () => {
+    const { wrapper } = mountEditor();
+    const autocompletes = wrapper.findAllComponents({ name: "VAutocomplete" });
+
+    expect(autocompletes[0]!.props("menuProps")).toMatchObject({ maxWidth: "0px" });
+    expect(autocompletes[1]!.props("menuProps")).toMatchObject({ maxWidth: "0px" });
   });
 });

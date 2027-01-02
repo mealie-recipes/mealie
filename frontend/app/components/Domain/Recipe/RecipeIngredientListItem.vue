@@ -65,7 +65,8 @@ const parsedIng = computed(() => {
 .ingredient-item {
   display: block;
   line-height: 1.5;
-  word-break: normal;
+  white-space: normal;
+  overflow-wrap: anywhere;
 
   .d-inline {
     display: inline;
