@@ -190,6 +190,35 @@ class ShoppingListService:
         )
         return set(self.repos.session.execute(stmt).scalars().all())
 
+    def get_nested_recipe_scales(self, recipe_id: UUID4, skip_recipe_ids: Iterable[UUID4] = ()) -> dict[UUID4, float]:
+        """
+        Get the scale of each recipe that one unit of this recipe adds to a list as an ingredient, at any depth
+
+        This follows the same links as `get_shopping_list_items_from_recipe`, except the links to `skip_recipe_ids`
+        """
+
+        # Recipes are household-scoped, but any recipe in the group is a valid source.
+        group_recipes_repo = get_repositories(
+            self.repos.session, group_id=self.repos.group_id, household_id=None
+        ).recipes
+        recipe = group_recipes_repo.get_one(recipe_id, "id")
+        scales: dict[UUID4, float] = {}
+
+        def add_scales(ingredients: list[RecipeIngredient], scale: float) -> None:
+            for ingredient in ingredients:
+                sub_recipe = ingredient.referenced_recipe
+                if sub_recipe is None or sub_recipe.id is None or sub_recipe.id in skip_recipe_ids:
+                    continue
+
+                sub_scale = (ingredient.quantity or 1) * scale
+                scales[sub_recipe.id] = scales.get(sub_recipe.id, 0) + sub_scale
+                add_scales(sub_recipe.recipe_ingredient, sub_scale)
+
+        if recipe is not None:
+            add_scales(recipe.recipe_ingredient, 1)
+
+        return scales
+
     def restore_recipe_references(self, shopping_list_id: UUID4, recipe_ids: set[UUID4]) -> None:
         """
         Create or increase the list-level references for these recipes, based on the unchecked items
@@ -635,7 +664,10 @@ class ShoppingListService:
         self, list_id: UUID4, recipe_id: UUID4, recipe_decrement: float = 1
     ) -> tuple[ShoppingListOut, ShoppingListItemsCollectionOut]:
         """
-        Removes a recipe's ingredients from a list
+        Removes a recipe's ingredients from a list, including the ingredients of its nested recipes
+
+        A nested recipe can also be on the list in its own right, or because another recipe uses it.
+        That part stays on the list.
 
         Returns a tuple of:
         - Updated Shopping List
@@ -645,6 +677,24 @@ class ShoppingListService:
         shopping_list = self.shopping_lists.get_one(list_id)
         if shopping_list is None:
             raise UnexpectedNone("Shopping list not found, cannot remove recipe ingredients")
+
+        list_quantities = {ref.recipe_id: ref.recipe_quantity or 0 for ref in shopping_list.recipe_references}
+
+        # never remove more of the nested recipes than this recipe can have added
+        nested_decrement = min(recipe_decrement, list_quantities.get(recipe_id, 0))
+        nested_decrements = {
+            nested_id: scale * nested_decrement for nested_id, scale in self.get_nested_recipe_scales(recipe_id).items()
+        }
+
+        # The part of each nested recipe that must stay on the list. A nested recipe without its own
+        # list-level reference came with the recipes that use it, so it counts towards those.
+        kept_scales = dict(list_quantities)
+        if nested_decrements:
+            for other_id, quantity in list_quantities.items():
+                if other_id == recipe_id:
+                    continue
+                for nested_id, scale in self.get_nested_recipe_scales(other_id, list_quantities).items():
+                    kept_scales[nested_id] = kept_scales.get(nested_id, 0) + scale * quantity
 
         update_items: list[ShoppingListItemUpdateBulk] = []
         delete_items: list[UUID4] = []
@@ -657,8 +707,9 @@ class ShoppingListService:
             found = False
 
             refs = cast(list[ShoppingListItemRecipeRefOut], item.recipe_references)
-            for ref in refs:
-                if ref.recipe_id != recipe_id:
+            # an item can reference both the recipe and its nested recipes, so check every reference
+            for ref in list(refs):
+                if ref.recipe_id != recipe_id and ref.recipe_id not in nested_decrements:
                     continue
 
                 # if the scale is missing we assume it's 1 for backwards compatibility
@@ -666,22 +717,30 @@ class ShoppingListService:
                 if ref.recipe_scale is None:
                     ref.recipe_scale = 1
 
+                if ref.recipe_id == recipe_id:
+                    decrement = recipe_decrement
+                else:
+                    removable = ref.recipe_scale - kept_scales.get(ref.recipe_id, 0)
+                    decrement = min(nested_decrements[ref.recipe_id], removable)
+                    if decrement <= 0:
+                        continue
+
                 # Set Quantity
-                if ref.recipe_scale > recipe_decrement:
+                if ref.recipe_scale > decrement:
                     # remove only part of the reference
-                    item.quantity -= recipe_decrement * ref.recipe_quantity
+                    item.quantity -= decrement * ref.recipe_quantity
 
                 else:
                     # remove everything that's left on the reference
                     item.quantity -= ref.recipe_scale * ref.recipe_quantity
 
                 # Set Reference Scale
-                ref.recipe_scale -= recipe_decrement
-                if ref.recipe_scale <= 0:
+                ref.recipe_scale -= decrement
+                # fractional scales can leave a tiny float remainder
+                if ref.recipe_scale < 1e-9:
                     item.recipe_references.remove(ref)
 
                 found = True
-                break
 
             if found:
                 # unit conversion can leave a tiny float remainder
