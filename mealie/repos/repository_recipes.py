@@ -18,7 +18,9 @@ from mealie.db.models._model_utils.datetime import NaiveDateTime
 from mealie.db.models.household import Household, HouseholdToRecipe
 from mealie.db.models.recipe.category import Category
 from mealie.db.models.recipe.ingredient import RecipeIngredientModel, RecipeIngredientSubstitutionModel
+from mealie.db.models.recipe.nutrition import Nutrition
 from mealie.db.models.recipe.recipe import RecipeModel
+from mealie.db.models.recipe.settings import RecipeSettings
 from mealie.db.models.recipe.tag import Tag
 from mealie.db.models.recipe.tool import Tool
 from mealie.db.models.users.user_to_recipe import UserToRecipe
@@ -190,6 +192,12 @@ class RepositoryRecipes(RecipeSuggestionMixin, HouseholdRepositoryGeneric[Recipe
 
         # remove the recipe
         try:
+            # The ORM loads only one row for a one-to-one relationship, so its cascade leaves duplicate rows behind.
+            # The foreign key on those rows blocks the delete on Postgres.
+            for model in (Nutrition, RecipeSettings):
+                self.session.execute(sa.delete(model).where(model.recipe_id == recipe.id))
+            self.session.expire(recipe, ["nutrition", "settings"])
+
             self.session.delete(recipe)
             self.session.commit()
         except Exception:
