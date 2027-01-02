@@ -62,6 +62,17 @@ class NextcloudMigrator(BaseMigrator):
         else:
             return potential_path
 
+    def _report_failure(self, dir_name: str, e: Exception) -> None:
+        self.logger.exception(e)
+        self.report_entries.append(
+            ReportEntryCreate(
+                report_id=self.report_id,
+                success=False,
+                message=f"Failed to import {dir_name}",
+                exception=f"{e.__class__.__name__}: {e}",
+            )
+        )
+
     def _migrate(self) -> None:
         # Unzip File into temp directory
 
@@ -71,7 +82,14 @@ class NextcloudMigrator(BaseMigrator):
 
             base_dir = self.get_zip_base_path(Path(tmpdir))
             potential_recipe_dirs = glob_walker(base_dir, glob_str="**/[!.]*.json", return_parent=True)
-            nextcloud_dirs = {y.slug: y for x in potential_recipe_dirs if (y := NextcloudDir.from_dir(x))}
+            nextcloud_dirs: dict[str, NextcloudDir] = {}
+            # a directory is listed once for each JSON file it contains
+            for recipe_dir in dict.fromkeys(potential_recipe_dirs):
+                try:
+                    if loaded_dir := NextcloudDir.from_dir(recipe_dir):
+                        nextcloud_dirs[loaded_dir.slug] = loaded_dir
+                except Exception as e:
+                    self._report_failure(recipe_dir.name, e)
 
             # kept in step with `all_recipes`, so each result can be paired with its source directory
             imported_dirs: list[NextcloudDir] = []
@@ -82,15 +100,7 @@ class NextcloudMigrator(BaseMigrator):
                     all_recipes.append(recipe)
                     imported_dirs.append(nc_dir)
                 except Exception as e:
-                    self.logger.exception(e)
-                    self.report_entries.append(
-                        ReportEntryCreate(
-                            report_id=self.report_id,
-                            success=False,
-                            message=f"Failed to import {nc_dir.name}",
-                            exception=f"{e.__class__.__name__}: {e}",
-                        )
-                    )
+                    self._report_failure(nc_dir.name, e)
 
             all_statuses = self.import_recipes_to_database(all_recipes)
 

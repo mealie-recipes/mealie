@@ -587,3 +587,32 @@ def test_mealie_alpha_reimport_copies_files_to_renamed_duplicate(
         response = api_client.get(api_routes.recipes_slug(recipe_slug), headers=unique_user.token)
         recipe_id = UUID(assert_deserialize(response)["id"])
         assert (RecipeOut.directory_from_id(recipe_id) / "assets" / "note.txt").read_text() == "kept"
+
+
+@pytest.mark.parametrize(
+    "bad_recipe",
+    ['{"name": "Lechon Asado"}\n- extra', '["not", "a", "recipe"]', ""],
+    ids=["extra-data", "not-an-object", "empty"],
+)
+def test_nextcloud_migration_skips_unreadable_recipe(
+    api_client: TestClient, unique_user_fn_scoped: TestUser, bad_recipe: str
+) -> None:
+    unique_user = unique_user_fn_scoped
+    name = random_string()
+    good_recipe = json.dumps({"name": name, "recipeIngredient": ["1 cup flour"], "recipeInstructions": ["Mix."]})
+    archive = _zip_bytes(
+        {
+            "Recipes/Bad/recipe.json": bad_recipe,
+            "Recipes/Bad/copy.json": bad_recipe,
+            "Recipes/Good/recipe.json": good_recipe,
+        }
+    )
+
+    report = _run_migration(api_client, unique_user, SupportedMigrations.nextcloud, archive)
+
+    assert report["status"] == "partial"
+    assert [entry["message"] for entry in report["entries"] if not entry["success"]] == ["Failed to import Bad"]
+    assert [entry["message"] for entry in report["entries"] if entry["success"]] == [f"Imported {name} successfully"]
+
+    response = api_client.get(api_routes.recipes_slug(slugify(name)), headers=unique_user.token)
+    assert assert_deserialize(response)["name"] == name
