@@ -34,6 +34,20 @@ function isBlackListedWord(word: string) {
   return blackListedText.includes(word) || word.match(blackListedRegexMatch);
 }
 
+const CJK = "[\\p{sc=Han}\\p{sc=Hiragana}\\p{sc=Katakana}\\p{sc=Hangul}ー]";
+const cjkWords = new RegExp(`${CJK}{2,}`, "gu");
+// for example "1개", "2 큰술", and "大さじ2"
+const cjkAmounts = new RegExp(`(\\s${CJK}+)?\\p{N}\\s*${CJK}*`, "gu");
+
+/**
+ * Chinese and Japanese text has no spaces between words, and Korean adds particles to the end of a word.
+ * For these languages, the text contains a word of the ingredient, but not as a separate word.
+ */
+function textContainsCjkIngredient(text: string, ingredient: RecipeIngredient): boolean {
+  const name = ingredient.food?.name || (ingredient.note || "").replace(cjkAmounts, " ");
+  return (name.toLowerCase().match(cjkWords) || []).some(word => text.includes(word));
+}
+
 export function useExtractIngredientReferences() {
   const { parseIngredientText } = useIngredientTextParser();
 
@@ -47,8 +61,12 @@ export function useExtractIngredientReferences() {
       .filter(ingredient => ingredient.referenceId !== undefined)
       .filter(ingredient => !activeRefs.includes(ingredient.referenceId as string));
 
-    const allMatchedIngredientIds: string[] = text
-      .toLowerCase()
+    const lowerCaseText = text.toLowerCase();
+    const matchedCjkIngredientIds = availableIngredients
+      .filter(ingredient => textContainsCjkIngredient(lowerCaseText, ingredient))
+      .map(ingredient => ingredient.referenceId as string);
+
+    const allMatchedIngredientIds: string[] = lowerCaseText
       .split(/\s/)
       .map(normalize)
       .filter(word => word.length > 2)
@@ -57,7 +75,7 @@ export function useExtractIngredientReferences() {
       .map(ingredient => ingredient.referenceId as string);
     //  deduplicate
 
-    return new Set<string>(allMatchedIngredientIds);
+    return new Set<string>([...allMatchedIngredientIds, ...matchedCjkIngredientIds]);
   }
 
   return {
