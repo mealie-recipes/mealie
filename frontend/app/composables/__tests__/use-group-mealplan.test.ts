@@ -1,5 +1,6 @@
-import { describe, expect, test, vi } from "vitest";
-import { getScaledRecipes, getWeekMeals, getWeekRange } from "../use-group-mealplan";
+import { format } from "date-fns";
+import { afterEach, describe, expect, test, vi } from "vitest";
+import { getRangeDays, getScaledRecipes, getWeekMeals, getWeekRange } from "../use-group-mealplan";
 import type { PlanEntryOut } from "~/lib/api/types/meal-plan";
 import { makePlanEntry, makeRecipeSummary } from "~/tests/factories";
 
@@ -54,6 +55,34 @@ describe("getScaledRecipes", () => {
       createMeal(1, { title: "Leftovers" }),
       createMeal(2, { title: "Eat out", recipe: null }),
     ])).toEqual([]);
+  });
+});
+
+describe("getRangeDays", () => {
+  const systemTimeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+
+  // removing TZ isn't enough, the last time zone would stay in use
+  afterEach(() => {
+    vi.stubEnv("TZ", systemTimeZone);
+  });
+
+  test.each([
+    ["the week the clocks go forward", "America/New_York", [2027, 2, 14]],
+    ["the week the clocks go forward", "Europe/London", [2027, 2, 28]],
+    ["the week the clocks go back", "America/New_York", [2027, 10, 7]],
+    ["a week without a clock change", "America/New_York", [2027, 5, 6]],
+  ] as const)("has all seven days of %s in %s", (_, timeZone, [year, month, day]) => {
+    vi.stubEnv("TZ", timeZone);
+
+    const days = getRangeDays(getWeekRange(new Date(year, month, day), 0));
+
+    expect(days.map(date => format(date, "EEE"))).toEqual(["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]);
+    expect(days[0]!.getDate()).toBe(day);
+  });
+
+  test("has one day when the range starts and ends on the same day", () => {
+    const day = new Date(2027, 2, 14);
+    expect(getRangeDays({ start: day, end: day })).toEqual([day]);
   });
 });
 

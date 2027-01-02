@@ -1,4 +1,4 @@
-import { addDays, format, isWithinInterval, startOfWeek } from "date-fns";
+import { addDays, eachDayOfInterval, format, isWithinInterval, startOfWeek } from "date-fns";
 import type { Day } from "date-fns";
 import { useHouseholdSelf } from "./use-households";
 import { useAsyncKey } from "./use-utils";
@@ -48,6 +48,14 @@ export interface DateRange {
 export function getWeekRange(date: Date, firstDayOfWeek: number): DateRange {
   const start = startOfWeek(date, { weekStartsOn: firstDayOfWeek as Day });
   return { start, end: addDays(start, 6) };
+}
+
+/**
+ * Every day of `range`, including both ends. Counts calendar days rather than hours, because the day the clocks
+ * change isn't 24 hours long.
+ */
+export function getRangeDays({ start, end }: DateRange): Date[] {
+  return eachDayOfInterval({ start, end });
 }
 
 /**

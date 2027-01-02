@@ -181,7 +181,7 @@ import GroupMealPlanCalendarDialog from "~/components/Domain/Household/GroupMeal
 import RecipeDialogAddToShoppingList from "~/components/Domain/Recipe/RecipeDialogAddToShoppingList.vue";
 import { useAddToShoppingListDialog } from "~/composables/shopping-list-page/use-add-to-shopping-list-dialog";
 import type { MealsByDate } from "~/composables/use-group-mealplan";
-import { getScaledRecipes, getWeekRange, useMealplans } from "~/composables/use-group-mealplan";
+import { getRangeDays, getScaledRecipes, getWeekRange, useMealplans } from "~/composables/use-group-mealplan";
 import { useHouseholdSelf } from "~/composables/use-households";
 import { useUserMealPlanPreferences } from "~/composables/use-users/preferences";
 
@@ -350,21 +350,7 @@ function filterMealByDate(date: Date) {
   });
 }
 
-const days = computed(() => {
-  const numDays
-    = Math.floor((visibleRange.value.end.getTime() - visibleRange.value.start.getTime()) / (1000 * 60 * 60 * 24)) + 1;
-
-  // Calculate absolute value
-  if (numDays < 0) return [];
-
-  return Array.from(Array(numDays).keys()).map(
-    (i) => {
-      const date = new Date(visibleRange.value.start.getTime());
-      date.setDate(date.getDate() + i);
-      return date;
-    },
-  );
-});
+const days = computed(() => getRangeDays(visibleRange.value));
 
 const mealsByDate = computed(() => {
   return days.value.map((day) => {
