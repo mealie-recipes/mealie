@@ -384,33 +384,42 @@ async function consolidateRecipesIntoSections(recipes: RecipeWithScale[]) {
       }
     }
 
-    recipeSectionMap.set(key, {
-      recipeId: subRecipe.id || "",
-      recipeName: subRecipe.name || "",
-      recipeScale: parentQuantity * parentScale,
-      ingredientSections: buildIngredientSections(ownIngs),
-      parentRecipe,
-    });
+    const existingSection = recipeSectionMap.get(key);
+    if (existingSection) {
+      existingSection.recipeScale += parentQuantity * parentScale;
+    }
+    else {
+      recipeSectionMap.set(key, {
+        recipeId: subRecipe.id || "",
+        recipeName: subRecipe.name || "",
+        recipeScale: parentQuantity * parentScale,
+        ingredientSections: buildIngredientSections(ownIngs),
+        parentRecipe,
+      });
+    }
 
     subRefIngs.forEach(subIng => addSubRecipeToMap(subIng, (ing.quantity || 1) * (subIng.quantity || 1), parentScale, subRecipe));
   }
 
+  const recipesBySlug = new Map<string, RecipeWithScale>();
   for (const recipe of recipes) {
     if (!recipe.slug) {
       continue;
     }
 
-    if (recipeSectionMap.has(recipe.slug)) {
-      const existingSection = recipeSectionMap.get(recipe.slug);
-      if (existingSection) {
-        existingSection.recipeScale += recipe.scale;
-      }
-      continue;
+    const existingRecipe = recipesBySlug.get(recipe.slug);
+    if (existingRecipe) {
+      existingRecipe.scale += recipe.scale;
     }
+    else {
+      recipesBySlug.set(recipe.slug, { ...recipe });
+    }
+  }
 
+  for (const [slug, recipe] of recipesBySlug) {
     let recipeData: RecipeOut | RecipeWithScale = recipe;
     if (!(recipe.id && recipe.name && recipe.recipeIngredient)) {
-      const { data } = await api.recipes.getOne(recipe.slug);
+      const { data } = await api.recipes.getOne(slug);
       if (!data) {
         continue;
       }
@@ -437,7 +446,7 @@ async function consolidateRecipesIntoSections(recipes: RecipeWithScale[]) {
       }
     });
 
-    recipeSectionMap.set(recipe.slug, {
+    recipeSectionMap.set(slug, {
       recipeId: recipeData.id,
       recipeName: recipeData.name,
       recipeScale: recipe.scale,
