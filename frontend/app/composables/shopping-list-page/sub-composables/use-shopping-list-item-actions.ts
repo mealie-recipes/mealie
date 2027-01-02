@@ -179,12 +179,28 @@ export function useShoppingListItemActions(shoppingListId: string) {
     }
   }
 
-  function checkUpdateState(list: ShoppingListOut) {
+  /**
+   * Once the list has moved on without us, drops the queued changes to items that changed on the server since.
+   * Changes to all other items are still safe to send.
+   */
+  function discardOutdatedChanges(serverList: ShoppingListOut) {
     const cutoffDate = new Date(queue.lastUpdate + queueTimeout).toISOString();
-    if (list.updatedAt && list.updatedAt > cutoffDate) {
-      // If the queue is too far behind the shopping list to reliably do updates, we clear the queue
-      console.log("Out of sync with server; clearing queue");
-      clearQueueItems("all");
+    if (!serverList.updatedAt || serverList.updatedAt <= cutoffDate) {
+      return;
+    }
+
+    const serverItems = new Map(serverList.listItems?.map(item => [item.id, item]));
+    const outdatedItemIds = [...queue.update, ...queue.delete]
+      .filter((item) => {
+        const serverUpdatedAt = serverItems.get(item.id)?.updatedAt;
+        return serverUpdatedAt && item.updatedAt && serverUpdatedAt > item.updatedAt;
+      })
+      .map(item => item.id);
+
+    if (outdatedItemIds.length) {
+      console.log("Out of sync with server; discarding outdated changes");
+      clearQueueItems("update", outdatedItemIds);
+      clearQueueItems("delete", outdatedItemIds);
     }
   }
 
@@ -267,11 +283,12 @@ export function useShoppingListItemActions(shoppingListId: string) {
       return;
     }
 
-    const data = await getList();
-    if (!data) {
+    // getList merges the queue into the list, but here we need the items as they are on the server
+    const { data: serverList } = await api.shopping.lists.getOne(shoppingListId);
+    if (!serverList) {
       return;
     }
-    checkUpdateState(data);
+    discardOutdatedChanges(serverList);
     failedWriteInRun = false;
 
     // We send each bulk request one at a time, since the backend may merge items
